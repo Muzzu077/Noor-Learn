@@ -1,0 +1,3507 @@
+{
+  "version": 1,
+  "title": "Noorani Qaida (Complete 17 Chapters)",
+  "chapters": [
+    {
+      "chapterNumber": 1,
+      "title": "Individual Letters (Mufradat)",
+      "arabicTitle": "الدرس ١: الحروف الهجائية المفردة",
+      "subtitle": "29 Arabic Alphabet Letters + Laam-Alif",
+      "ruleExplanation": "Learn each letter cleanly from its exact articulation point (Makhraj). Tap any letter to hear authentic offline pronunciation, and notice Heavy (Tafkheem) vs Light (Tarqeeq) letters.",
+      "items": [
+        {
+          "id": "ch1_1",
+          "arabic": "ا",
+          "transliteration": "Alif",
+          "pronunciationTip": "Straight upright sound from empty space of mouth (Jawf).",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ألف"
+        },
+        {
+          "id": "ch1_2",
+          "arabic": "ب",
+          "transliteration": "Baa",
+          "pronunciationTip": "Firmly press wet inner part of both lips together.",
+          "ruleTag": "Lips",
+          "audioAssets": [
+            "qaida_audio/ba.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "باء"
+        },
+        {
+          "id": "ch1_3",
+          "arabic": "ت",
+          "transliteration": "Taa",
+          "pronunciationTip": "Tip of tongue touches upper gum line behind front teeth.",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/taa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "تاء"
+        },
+        {
+          "id": "ch1_4",
+          "arabic": "ث",
+          "transliteration": "Thaa",
+          "pronunciationTip": "Gentle breath: tip of tongue lightly touches edges of upper incisors.",
+          "ruleTag": "Soft Tip",
+          "audioAssets": [
+            "qaida_audio/tha.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ثاء"
+        },
+        {
+          "id": "ch1_5",
+          "arabic": "ج",
+          "transliteration": "Jeem",
+          "pronunciationTip": "Center of tongue presses middle of hard palate (crisp J, no D).",
+          "ruleTag": "Mid-Tongue",
+          "audioAssets": [
+            "qaida_audio/jeem.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "جيم"
+        },
+        {
+          "id": "ch1_6",
+          "arabic": "ح",
+          "transliteration": "Haa",
+          "pronunciationTip": "Clean breathy constriction from the middle of the throat.",
+          "ruleTag": "Throat",
+          "audioAssets": [
+            "qaida_audio/haa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "حاء"
+        },
+        {
+          "id": "ch1_7",
+          "arabic": "خ",
+          "transliteration": "Khaa",
+          "pronunciationTip": "Full-mouth raspy sound from the upper (nearest) throat.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/khaa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "خاء"
+        },
+        {
+          "id": "ch1_8",
+          "arabic": "د",
+          "transliteration": "Daal",
+          "pronunciationTip": "Tongue tip touches upper gum ridge cleanly without puffing air.",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/dal.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "دال"
+        },
+        {
+          "id": "ch1_9",
+          "arabic": "ذ",
+          "transliteration": "Dhaal",
+          "pronunciationTip": "Soft voiced tip of tongue touching lower edge of upper teeth.",
+          "ruleTag": "Soft Tip",
+          "audioAssets": [
+            "qaida_audio/dhal.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ذال"
+        },
+        {
+          "id": "ch1_10",
+          "arabic": "ر",
+          "transliteration": "Raa",
+          "pronunciationTip": "Rounded tongue tip lightly vibrates once against upper palate ridge.",
+          "ruleTag": "Light / Heavy",
+          "audioAssets": [
+            "qaida_audio/raa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "راء"
+        },
+        {
+          "id": "ch1_11",
+          "arabic": "ز",
+          "transliteration": "Zaa / Zaay",
+          "pronunciationTip": "Sharp whistling vibration with tongue tip behind lower teeth.",
+          "ruleTag": "Whistle",
+          "audioAssets": [
+            "qaida_audio/jaa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "زاي"
+        },
+        {
+          "id": "ch1_12",
+          "arabic": "س",
+          "transliteration": "Seen",
+          "pronunciationTip": "Crisp, light whistling S between front teeth; relax tongue.",
+          "ruleTag": "Whistle",
+          "audioAssets": [
+            "qaida_audio/seen.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "سين"
+        },
+        {
+          "id": "ch1_13",
+          "arabic": "ش",
+          "transliteration": "Sheen",
+          "pronunciationTip": "Center of tongue spreads air softly across upper palate.",
+          "ruleTag": "Spreading",
+          "audioAssets": [
+            "qaida_audio/sheen.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "شين"
+        },
+        {
+          "id": "ch1_14",
+          "arabic": "ص",
+          "transliteration": "Saad",
+          "pronunciationTip": "Heavy full-mouth whistling S; back of tongue rises.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/saad.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "صاد"
+        },
+        {
+          "id": "ch1_15",
+          "arabic": "ض",
+          "transliteration": "Daad",
+          "pronunciationTip": "Edge of tongue presses upper back molars; unique heavy resonance.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/dhaad.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ضاد"
+        },
+        {
+          "id": "ch1_16",
+          "arabic": "ط",
+          "transliteration": "Taa (Heavy)",
+          "pronunciationTip": "Deep, bold T with back of tongue raised toward upper palate.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/toa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "طاء"
+        },
+        {
+          "id": "ch1_17",
+          "arabic": "ظ",
+          "transliteration": "Zhaa (Heavy)",
+          "pronunciationTip": "Heavy voiced tip-tooth sound with raised back tongue.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/dhaa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ظاء"
+        },
+        {
+          "id": "ch1_18",
+          "arabic": "ع",
+          "transliteration": "Ayn",
+          "pronunciationTip": "Deep voiced squeeze from the middle throat.",
+          "ruleTag": "Throat",
+          "audioAssets": [
+            "qaida_audio/ain.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "عين"
+        },
+        {
+          "id": "ch1_19",
+          "arabic": "غ",
+          "transliteration": "Ghayn",
+          "pronunciationTip": "Deep gargled resonance from top of the throat; heavy sound.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/ghain.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "غين"
+        },
+        {
+          "id": "ch1_20",
+          "arabic": "ف",
+          "transliteration": "Faa",
+          "pronunciationTip": "Upper teeth gently touch inner wet edge of the lower lip.",
+          "ruleTag": "Lips",
+          "audioAssets": [
+            "qaida_audio/faa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "فاء"
+        },
+        {
+          "id": "ch1_21",
+          "arabic": "ق",
+          "transliteration": "Qaaf",
+          "pronunciationTip": "Deepest back of tongue touches soft rear uvula; heavy tone.",
+          "ruleTag": "Heavy",
+          "audioAssets": [
+            "qaida_audio/qaaf.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "قاف"
+        },
+        {
+          "id": "ch1_22",
+          "arabic": "ك",
+          "transliteration": "Kaaf",
+          "pronunciationTip": "Back of tongue touches hard palate slightly forward of Qaaf.",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/kaaf.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "كاف"
+        },
+        {
+          "id": "ch1_23",
+          "arabic": "ل",
+          "transliteration": "Laam",
+          "pronunciationTip": "Curved front edge of tongue touches gums behind upper teeth.",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/laam.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "لام"
+        },
+        {
+          "id": "ch1_24",
+          "arabic": "م",
+          "transliteration": "Meem",
+          "pronunciationTip": "Gently close both lips dryly; nasal resonance through nose.",
+          "ruleTag": "Lips",
+          "audioAssets": [
+            "qaida_audio/meem.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ميم"
+        },
+        {
+          "id": "ch1_25",
+          "arabic": "ن",
+          "transliteration": "Noon",
+          "pronunciationTip": "Tongue tip taps upper gums while gentle hum passes through nose.",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/noon.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "نون"
+        },
+        {
+          "id": "ch1_26",
+          "arabic": "ه",
+          "transliteration": "Haa (Soft)",
+          "pronunciationTip": "Open airy breath from the deepest part of the throat near chest.",
+          "ruleTag": "Throat",
+          "audioAssets": [
+            "qaida_audio/ha.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "هاء"
+        },
+        {
+          "id": "ch1_27",
+          "arabic": "و",
+          "transliteration": "Waaw",
+          "pronunciationTip": "Round both lips cleanly forward into an O shape without closing.",
+          "ruleTag": "Lips",
+          "audioAssets": [
+            "qaida_audio/waw.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "واو"
+        },
+        {
+          "id": "ch1_28",
+          "arabic": "ء",
+          "transliteration": "Hamzah",
+          "pronunciationTip": "Crisp glottal stop released cleanly from the deepest throat.",
+          "ruleTag": "Throat",
+          "audioAssets": [
+            "qaida_audio/hamza.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "همزة"
+        },
+        {
+          "id": "ch1_29",
+          "arabic": "ي",
+          "transliteration": "Yaa",
+          "pronunciationTip": "Center of tongue lifts lightly toward hard palate without closing.",
+          "ruleTag": "Light",
+          "audioAssets": [
+            "qaida_audio/yaa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ياء"
+        },
+        {
+          "id": "ch1_30",
+          "arabic": "لا",
+          "transliteration": "Laam-Alif",
+          "pronunciationTip": "Classic ligature combining Laam and Alif smoothly.",
+          "ruleTag": "Compound",
+          "audioAssets": [
+            "qaida_audio/laam_alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "لام ألف"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 2,
+      "title": "Compound Joined Letters (Murakkabat)",
+      "arabicTitle": "الدرس ٢: الحروف المركبة",
+      "subtitle": "Initial, Medial & Final Connected Shapes",
+      "ruleExplanation": "In Arabic script, letters connect like cursive. Each tile plays the constituent letter names in sequence so you recognize dot counts and joined forms effortlessly.",
+      "items": [
+        {
+          "id": "ch2_1",
+          "arabic": "لا",
+          "transliteration": "Laam - Alif",
+          "pronunciationTip": "Alif curves softly inside the base of Laam.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/laam.mp3",
+            "qaida_audio/alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "لام ألف"
+        },
+        {
+          "id": "ch2_2",
+          "arabic": "با",
+          "transliteration": "Baa - Alif",
+          "pronunciationTip": "Initial Baa (one dot below) connects upward into Alif.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/ba.mp3",
+            "qaida_audio/alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "باء ألف"
+        },
+        {
+          "id": "ch2_3",
+          "arabic": "تا",
+          "transliteration": "Taa - Alif",
+          "pronunciationTip": "Initial Taa (two dots above) sweeps up into Alif.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/taa.mp3",
+            "qaida_audio/alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "تاء ألف"
+        },
+        {
+          "id": "ch2_4",
+          "arabic": "ثا",
+          "transliteration": "Thaa - Alif",
+          "pronunciationTip": "Initial Thaa (three dots above) joins into Alif.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/tha.mp3",
+            "qaida_audio/alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ثاء ألف"
+        },
+        {
+          "id": "ch2_5",
+          "arabic": "لح",
+          "transliteration": "Laam - Haa",
+          "pronunciationTip": "Laam steps downward smoothly onto medial/final Haa.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/laam.mp3",
+            "qaida_audio/haa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "لام حاء"
+        },
+        {
+          "id": "ch2_6",
+          "arabic": "بج",
+          "transliteration": "Baa - Jeem",
+          "pronunciationTip": "Initial Baa sits gracefully above final Jeem (dot inside curve).",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/ba.mp3",
+            "qaida_audio/jeem.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "باء جيم"
+        },
+        {
+          "id": "ch2_7",
+          "arabic": "يخ",
+          "transliteration": "Yaa - Khaa",
+          "pronunciationTip": "Initial Yaa (two dots below) leads into final Khaa.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/yaa.mp3",
+            "qaida_audio/khaa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ياء خاء"
+        },
+        {
+          "id": "ch2_8",
+          "arabic": "تث",
+          "transliteration": "Taa - Thaa",
+          "pronunciationTip": "Distinguish 2 dots above (Taa) from 3 dots above (Thaa).",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/taa.mp3",
+            "qaida_audio/tha.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "تاء ثاء"
+        },
+        {
+          "id": "ch2_9",
+          "arabic": "نن",
+          "transliteration": "Noon - Noon",
+          "pronunciationTip": "Notice initial Noon keeps one dot high; final Noon wraps low.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/noon.mp3",
+            "qaida_audio/noon.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "نون نون"
+        },
+        {
+          "id": "ch2_10",
+          "arabic": "كلا",
+          "transliteration": "Kaaf - Laam - Alif",
+          "pronunciationTip": "Kaaf changes shape sharply when joined before Laam-Alif.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/kaaf.mp3",
+            "qaida_audio/laam_alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "كاف لام ألف"
+        },
+        {
+          "id": "ch2_11",
+          "arabic": "بسم",
+          "transliteration": "Baa - Seen - Meem",
+          "pronunciationTip": "Practice flowing teeth of Seen smoothly into round final Meem.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/ba.mp3",
+            "qaida_audio/seen.mp3",
+            "qaida_audio/meem.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "باء سين ميم"
+        },
+        {
+          "id": "ch2_12",
+          "arabic": "كلم",
+          "transliteration": "Kaaf - Laam - Meem",
+          "pronunciationTip": "Slanted initial Kaaf drops onto Laam and rounded Meem.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/kaaf.mp3",
+            "qaida_audio/laam.mp3",
+            "qaida_audio/meem.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "كاف لام ميم"
+        },
+        {
+          "id": "ch2_13",
+          "arabic": "عظ",
+          "transliteration": "Ayn - Zhaa",
+          "pronunciationTip": "Open Ayn eye-loop sits at the start, closed eye in middle.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/ain.mp3",
+            "qaida_audio/dhaa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "عين ظاء"
+        },
+        {
+          "id": "ch2_14",
+          "arabic": "مغ",
+          "transliteration": "Meem - Ghayn",
+          "pronunciationTip": "Medial Ghayn forms a crisp closed triangle loop before tail.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/meem.mp3",
+            "qaida_audio/ghain.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ميم غين"
+        },
+        {
+          "id": "ch2_15",
+          "arabic": "فص",
+          "transliteration": "Faa - Saad",
+          "pronunciationTip": "Remember Saad retains its oval tooth after rising.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/faa.mp3",
+            "qaida_audio/saad.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "فاء صاد"
+        },
+        {
+          "id": "ch2_16",
+          "arabic": "قض",
+          "transliteration": "Qaaf - Daad",
+          "pronunciationTip": "Distinguish 2-dot Qaaf leading into 1-dot Daad.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/qaaf.mp3",
+            "qaida_audio/dhaad.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "قاف ضاد"
+        },
+        {
+          "id": "ch2_17",
+          "arabic": "طا",
+          "transliteration": "Taa - Alif",
+          "pronunciationTip": "Full loop of heavy Taa stays grounded before tall Alif.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/toa.mp3",
+            "qaida_audio/alif.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "طاء ألف"
+        },
+        {
+          "id": "ch2_18",
+          "arabic": "سك",
+          "transliteration": "Seen - Kaaf",
+          "pronunciationTip": "Three small Seen teeth transition smoothly up into Kaaf.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/seen.mp3",
+            "qaida_audio/kaaf.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "سين كاف"
+        },
+        {
+          "id": "ch2_19",
+          "arabic": "له",
+          "transliteration": "Laam - Haa",
+          "pronunciationTip": "Notice how final Haa closes into a soft teardrop loop.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/laam.mp3",
+            "qaida_audio/ha.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "لام هاء"
+        },
+        {
+          "id": "ch2_20",
+          "arabic": "حمد",
+          "transliteration": "Haa - Meem - Daal",
+          "pronunciationTip": "Haa sits cleanly atop Meem before resting on Daal.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/haa.mp3",
+            "qaida_audio/meem.mp3",
+            "qaida_audio/dal.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "حاء ميم دال"
+        },
+        {
+          "id": "ch2_21",
+          "arabic": "نور",
+          "transliteration": "Noon - Waaw - Raa",
+          "pronunciationTip": "Waaw and Raa connect on the right side only — never forward.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/noon.mp3",
+            "qaida_audio/waw.mp3",
+            "qaida_audio/raa.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "نون واو راء"
+        },
+        {
+          "id": "ch2_22",
+          "arabic": "قلب",
+          "transliteration": "Qaaf - Laam - Baa",
+          "pronunciationTip": "2 dots on Qaaf, tall stroke for Laam, 1 dot below Baa.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/qaaf.mp3",
+            "qaida_audio/laam.mp3",
+            "qaida_audio/ba.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "قاف لام باء"
+        },
+        {
+          "id": "ch2_23",
+          "arabic": "شهد",
+          "transliteration": "Sheen - Haa - Daal",
+          "pronunciationTip": "Medial Haa butterfly shape connects Sheen into Daal.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/sheen.mp3",
+            "qaida_audio/ha.mp3",
+            "qaida_audio/dal.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "شين هاء دال"
+        },
+        {
+          "id": "ch2_24",
+          "arabic": "أب",
+          "transliteration": "Hamzah-Alif - Baa",
+          "pronunciationTip": "Alif never joins the following letter on the left.",
+          "ruleTag": "Spelling",
+          "audioAssets": [
+            "qaida_audio/alif.mp3",
+            "qaida_audio/ba.mp3"
+          ],
+          "audioUrls": [],
+          "ttsText": "ألف باء"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 3,
+      "title": "Huroof Muqatta'at (Disjointed Letters)",
+      "arabicTitle": "الدرس ٣: الحروف المقطعة",
+      "subtitle": "14 Sacred Opening Letter Combinations",
+      "ruleExplanation": "Found at the openings of 29 Surahs, each letter is recited by its full letter name with exact Tajweed stretching (2 or 6 counts) and Qari audio.",
+      "items": [
+        {
+          "id": "ch3_1",
+          "arabic": "الٓمٓ",
+          "transliteration": "alif-lam-meem",
+          "pronunciationTip": "Say Alif cleanly (no stretch), then stretch Laam (6) merging into Meem (6).",
+          "ruleTag": "Madd Lazim 6",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_001_001.mp3"
+          ],
+          "ttsText": "الٓمٓ"
+        },
+        {
+          "id": "ch3_2",
+          "arabic": "الٓمٓصٓ",
+          "transliteration": "alif-lam-meem-sad",
+          "pronunciationTip": "Stretch Laam (6), Meem (6), and Saad (6) ending with Qalqalah echo on Dal.",
+          "ruleTag": "Madd + Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/007_001_001.mp3"
+          ],
+          "ttsText": "الٓمٓصٓ"
+        },
+        {
+          "id": "ch3_3",
+          "arabic": "الٓر ۚ",
+          "transliteration": "Alif - Laaam - Raa",
+          "pronunciationTip": "Alif (no stretch), Laam (6 counts), Raa (2 counts natural madd).",
+          "ruleTag": "6 + 2 Counts",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/010_001_001.mp3"
+          ],
+          "ttsText": "الٓر ۚ"
+        },
+        {
+          "id": "ch3_4",
+          "arabic": "الٓمٓر ۚ",
+          "transliteration": "Alif - Laaam - Meeem - Raa",
+          "pronunciationTip": "Alif, Laam (6), Meem (6), Raa (2 counts).",
+          "ruleTag": "Madd Lazim",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/013_001_001.mp3"
+          ],
+          "ttsText": "الٓمٓر ۚ"
+        },
+        {
+          "id": "ch3_5",
+          "arabic": "كٓهيعٓصٓ",
+          "transliteration": "kaf-ha-ya-ain-sad",
+          "pronunciationTip": "Kaaf (6), Haa (2), Yaa (2), Ayn (4 or 6 with Ikhfa), Saad (6).",
+          "ruleTag": "5 Letters",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/019_001_001.mp3"
+          ],
+          "ttsText": "كٓهيعٓصٓ"
+        },
+        {
+          "id": "ch3_6",
+          "arabic": "طه",
+          "transliteration": "Taa - Haa",
+          "pronunciationTip": "Both Taa and Haa stretch smoothly for 2 counts each.",
+          "ruleTag": "Madd 2 Counts",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/020_001_001.mp3"
+          ],
+          "ttsText": "طه"
+        },
+        {
+          "id": "ch3_7",
+          "arabic": "طسٓمٓ",
+          "transliteration": "tta-seen-meem",
+          "pronunciationTip": "Taa (2), Seen (6 with Idgham into Meem), Meem (6).",
+          "ruleTag": "6 Counts",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/026_001_001.mp3"
+          ],
+          "ttsText": "طسٓمٓ"
+        },
+        {
+          "id": "ch3_8",
+          "arabic": "طسٓ ۚ",
+          "transliteration": "Taa - Seeen",
+          "pronunciationTip": "Taa (2 counts), Seen (6 counts crisp ending).",
+          "ruleTag": "Madd Lazim",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/027_001_001.mp3"
+          ],
+          "ttsText": "طسٓ ۚ"
+        },
+        {
+          "id": "ch3_9",
+          "arabic": "يسٓ",
+          "transliteration": "ya-seen",
+          "pronunciationTip": "Yaa (2 counts), Seen (6 counts).",
+          "ruleTag": "Madd 2 + 6",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/036_001_001.mp3"
+          ],
+          "ttsText": "يسٓ"
+        },
+        {
+          "id": "ch3_10",
+          "arabic": "صٓ ۚ",
+          "transliteration": "Saaad",
+          "pronunciationTip": "Hold Saad for 6 counts, finishing with soft Qalqalah on final Dal.",
+          "ruleTag": "Madd + Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/038_001_001.mp3"
+          ],
+          "ttsText": "صٓ ۚ"
+        },
+        {
+          "id": "ch3_11",
+          "arabic": "حمٓ",
+          "transliteration": "hha-meem",
+          "pronunciationTip": "Haa (2 counts breathy), Meem (6 counts).",
+          "ruleTag": "Madd 2 + 6",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/040_001_001.mp3"
+          ],
+          "ttsText": "حمٓ"
+        },
+        {
+          "id": "ch3_12",
+          "arabic": "عٓسٓقٓ",
+          "transliteration": "ain-seen-qaf",
+          "pronunciationTip": "Ayn (4 or 6 counts) + Ikhfa before Seen (6) + Ikhfa before Qaaf (6).",
+          "ruleTag": "Madd + Ikhfa",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/042_002_001.mp3"
+          ],
+          "ttsText": "عٓسٓقٓ"
+        },
+        {
+          "id": "ch3_13",
+          "arabic": "قٓ ۚ",
+          "transliteration": "Qaaaf",
+          "pronunciationTip": "Stretch Qaaf for 6 counts cleanly.",
+          "ruleTag": "Madd 6 Counts",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/050_001_001.mp3"
+          ],
+          "ttsText": "قٓ ۚ"
+        },
+        {
+          "id": "ch3_14",
+          "arabic": "نٓ ۚ",
+          "transliteration": "Nooon",
+          "pronunciationTip": "Stretch Noon for 6 counts without adding extra vowel.",
+          "ruleTag": "Madd 6 Counts",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/068_001_001.mp3"
+          ],
+          "ttsText": "نٓ ۚ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 4,
+      "title": "Harakat — Short Vowels",
+      "arabicTitle": "الدرس ٤: الحركات (فتحة • كسرة • ضمة)",
+      "subtitle": "Fatha (a), Kasra (i), and Damma (u)",
+      "ruleExplanation": "Short vowels last strictly 1 crisp beat without stretching into a long Madd. Keep Fatha open, Kasra lowered, and Damma with fully rounded lips.",
+      "items": [
+        {
+          "id": "ch4_1",
+          "arabic": "بَ بِ بُ",
+          "transliteration": "Ba - Bi - Bu",
+          "pronunciationTip": "Snap each short vowel briskly — 1 quick count only.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "بَ بِ بُ"
+        },
+        {
+          "id": "ch4_2",
+          "arabic": "تَ تِ تُ",
+          "transliteration": "Ta - Ti - Tu",
+          "pronunciationTip": "Keep mouth clean without lengthening into Taa.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "تَ تِ تُ"
+        },
+        {
+          "id": "ch4_3",
+          "arabic": "ثَ ثِ ثُ",
+          "transliteration": "Tha - Thi - Thu",
+          "pronunciationTip": "Gentle tongue tip; round lips tightly only on Thu.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "ثَ ثِ ثُ"
+        },
+        {
+          "id": "ch4_4",
+          "arabic": "جَ جِ جُ",
+          "transliteration": "Ja - Ji - Ju",
+          "pronunciationTip": "Middle-tongue clarity for all three short vowels.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "جَ جِ جُ"
+        },
+        {
+          "id": "ch4_5",
+          "arabic": "حَ حِ حُ",
+          "transliteration": "Ha - Hi - Hu",
+          "pronunciationTip": "Clean breath from middle throat on Fatha, Kasra, Damma.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "حَ حِ حُ"
+        },
+        {
+          "id": "ch4_6",
+          "arabic": "خَ خِ خُ",
+          "transliteration": "Kha - Khi - Khu",
+          "pronunciationTip": "Upper throat resonance stays rich even on Kasra.",
+          "ruleTag": "Heavy",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "خَ خِ خُ"
+        },
+        {
+          "id": "ch4_7",
+          "arabic": "دَ دِ دُ",
+          "transliteration": "Da - Di - Du",
+          "pronunciationTip": "Crisp tongue tap; avoid dragging vowel sounds.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "دَ دِ دُ"
+        },
+        {
+          "id": "ch4_8",
+          "arabic": "رَ رِ رُ",
+          "transliteration": "Ra - Ri - Ru",
+          "pronunciationTip": "Heavy on Fatha & Damma (Ra, Ru); light & smiling on Kasra (Ri).",
+          "ruleTag": "Light/Heavy",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "رَ رِ رُ"
+        },
+        {
+          "id": "ch4_9",
+          "arabic": "سَ سِ سُ",
+          "transliteration": "Sa - Si - Su",
+          "pronunciationTip": "Sharp light whistle across all 3 short movements.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "سَ سِ سُ"
+        },
+        {
+          "id": "ch4_10",
+          "arabic": "صَ صِ صُ",
+          "transliteration": "Sa - Si - Su (Heavy)",
+          "pronunciationTip": "Keep back of tongue elevated throughout.",
+          "ruleTag": "Heavy",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "صَ صِ صُ"
+        },
+        {
+          "id": "ch4_11",
+          "arabic": "عَ عِ عُ",
+          "transliteration": "A - I - U (Ayn)",
+          "pronunciationTip": "Engage middle throat distinctly — different from Alif/Hamzah.",
+          "ruleTag": "Throat",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "عَ عِ عُ"
+        },
+        {
+          "id": "ch4_12",
+          "arabic": "قَ قِ قُ",
+          "transliteration": "Qa - Qi - Qu",
+          "pronunciationTip": "Deep uvular sound; never substitute ordinary K.",
+          "ruleTag": "Heavy",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "قَ قِ قُ"
+        },
+        {
+          "id": "ch4_13",
+          "arabic": "كَ كِ كُ",
+          "transliteration": "Ka - Ki - Ku",
+          "pronunciationTip": "Light forward K; open smile on Ki, rounded lips on Ku.",
+          "ruleTag": "Light",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "كَ كِ كُ"
+        },
+        {
+          "id": "ch4_14",
+          "arabic": "لَ لِ لُ",
+          "transliteration": "La - Li - Lu",
+          "pronunciationTip": "Clean crisp Laam without heavy mouth thickness.",
+          "ruleTag": "Light",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "لَ لِ لُ"
+        },
+        {
+          "id": "ch4_15",
+          "arabic": "مَ مِ مُ",
+          "transliteration": "Ma - Mi - Mu",
+          "pronunciationTip": "Close lips lightly and release briskly.",
+          "ruleTag": "1 Count",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "مَ مِ مُ"
+        },
+        {
+          "id": "ch4_16",
+          "arabic": "هَ هِ هُ",
+          "transliteration": "Ha - Hi - Hu",
+          "pronunciationTip": "Open gentle breath from deep throat.",
+          "ruleTag": "Throat",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "هَ هِ هُ"
+        },
+        {
+          "id": "ch4_17",
+          "arabic": "خَلَقَ",
+          "transliteration": "khalaqa",
+          "pronunciationTip": "Three Fathas in a row: Kha (heavy) - la (light) - qa (heavy).",
+          "ruleTag": "Fatha Word",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/087_002_002.mp3"
+          ],
+          "ttsText": "خَلَقَ"
+        },
+        {
+          "id": "ch4_18",
+          "arabic": "فَعَلَ",
+          "transliteration": "faʿala",
+          "pronunciationTip": "Practice smooth brisk Fatha sequence: Fa - 'a - la.",
+          "ruleTag": "Fatha Word",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_001_004.mp3"
+          ],
+          "ttsText": "فَعَلَ"
+        },
+        {
+          "id": "ch4_19",
+          "arabic": "هُوَ",
+          "transliteration": "huwa",
+          "pronunciationTip": "Hear Damma on Haa then crisp Fatha on Waaw: Huwa.",
+          "ruleTag": "Damma + Fatha",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_001_002.mp3"
+          ],
+          "ttsText": "هُوَ"
+        },
+        {
+          "id": "ch4_20",
+          "arabic": "أَحَدٌ",
+          "transliteration": "aḥadun",
+          "pronunciationTip": "Hear Hamzah-Fatha, Haa-Fatha, and final Dammah word: A-ha-dun.",
+          "ruleTag": "3 Short Vowels",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_001_004.mp3"
+          ],
+          "ttsText": "أَحَدٌ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 5,
+      "title": "Tanween — Double Vowels",
+      "arabicTitle": "الدرس ٥: التنوين (ـً ـٍ ـٌ)",
+      "subtitle": "-an, -in, and -un Endings",
+      "ruleExplanation": "Two Fathas (-an), two Kasras (-in), or two Dammas (-un) sound like a brisk Noon Sukoon at the end of a noun.",
+      "items": [
+        {
+          "id": "ch5_1",
+          "arabic": "بً بٍ بٌ",
+          "transliteration": "Ban - Bin - Bun",
+          "pronunciationTip": "Tanween sounds like adding a crisp Noon Sakinah at the end (no actual Noon letter).",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "بً بٍ بٌ"
+        },
+        {
+          "id": "ch5_2",
+          "arabic": "تً تٍ تٌ",
+          "transliteration": "Tan - Tin - Tun",
+          "pronunciationTip": "Fathatain (-an), Kasratain (-in), Dammatain (-un).",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "تً تٍ تٌ"
+        },
+        {
+          "id": "ch5_3",
+          "arabic": "حً حٍ حٌ",
+          "transliteration": "Han - Hin - Hun",
+          "pronunciationTip": "Keep throat Haa crisp before ending with clean -n sound.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "حً حٍ حٌ"
+        },
+        {
+          "id": "ch5_4",
+          "arabic": "دً دٍ دٌ",
+          "transliteration": "Dan - Din - Dun",
+          "pronunciationTip": "Observe trailing silent Alif often written after Fathatain.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "دً دٍ دٌ"
+        },
+        {
+          "id": "ch5_5",
+          "arabic": "قً قٍ قٌ",
+          "transliteration": "Qan - Qin - Qun",
+          "pronunciationTip": "Heavy Qaaf maintains full resonance across all three.",
+          "ruleTag": "Heavy",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "قً قٍ قٌ"
+        },
+        {
+          "id": "ch5_6",
+          "arabic": "مً مٍ مٌ",
+          "transliteration": "Man - Min - Mun",
+          "pronunciationTip": "Round lips tightly on -un; open cleanly on -an.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "مً مٍ مٌ"
+        },
+        {
+          "id": "ch5_7",
+          "arabic": "ضَبْحًۭا",
+          "transliteration": "ḍabḥan",
+          "pronunciationTip": "Fathatain (-an) on Haa at the end of a Sukoon word.",
+          "ruleTag": "Fathatain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/100_001_002.mp3"
+          ],
+          "ttsText": "ضَبْحًۭا"
+        },
+        {
+          "id": "ch5_8",
+          "arabic": "يُسْرًا",
+          "transliteration": "yus'ran",
+          "pronunciationTip": "Fathatain (-an) following Raa: Yusran.",
+          "ruleTag": "Fathatain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/094_005_004.mp3"
+          ],
+          "ttsText": "يُسْرًا"
+        },
+        {
+          "id": "ch5_9",
+          "arabic": "خُسْرٍ",
+          "transliteration": "khus'rin",
+          "pronunciationTip": "Kasratain (-in) on Raa: Khusrin.",
+          "ruleTag": "Kasratain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/103_002_004.mp3"
+          ],
+          "ttsText": "خُسْرٍ"
+        },
+        {
+          "id": "ch5_10",
+          "arabic": "لَهَبٍۢ",
+          "transliteration": "lahabin",
+          "pronunciationTip": "Kasratain (-in) with Baa: Lahabin.",
+          "ruleTag": "Kasratain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_001_004.mp3"
+          ],
+          "ttsText": "لَهَبٍۢ"
+        },
+        {
+          "id": "ch5_11",
+          "arabic": "ذَرَّةٍ",
+          "transliteration": "dharratin",
+          "pronunciationTip": "Kasratain (-in) on Taa Marbutah (sounded as T): Dharratin.",
+          "ruleTag": "Taa Marbutah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/099_007_004.mp3"
+          ],
+          "ttsText": "ذَرَّةٍ"
+        },
+        {
+          "id": "ch5_12",
+          "arabic": "سِنَةٌۭ",
+          "transliteration": "sinatun",
+          "pronunciationTip": "Dammatain (-un) on Taa Marbutah: Sinatun.",
+          "ruleTag": "Dammatain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_255_011.mp3"
+          ],
+          "ttsText": "سِنَةٌۭ"
+        },
+        {
+          "id": "ch5_13",
+          "arabic": "أَحَدٌ",
+          "transliteration": "aḥadun",
+          "pronunciationTip": "Dammatain (-un) closing Ahadun cleanly.",
+          "ruleTag": "Dammatain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_001_004.mp3"
+          ],
+          "ttsText": "أَحَدٌ"
+        },
+        {
+          "id": "ch5_14",
+          "arabic": "عَظِيمٌۭ",
+          "transliteration": "ʿaẓīmun",
+          "pronunciationTip": "Dammatain (-un) closing a long Yaa-Madd word: 'Azeemun.",
+          "ruleTag": "Dammatain",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_007_014.mp3"
+          ],
+          "ttsText": "عَظِيمٌۭ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 6,
+      "title": "Word Practice: Harakat & Tanween",
+      "arabicTitle": "الدرس ٦: تدريبات على الحركات والتنوين",
+      "subtitle": "16 Real Qur'an Words with Qari Audio",
+      "ruleExplanation": "Put Chapters 4 and 5 together in real Qur'anic words without over-stretching short vowels. Tap any word for Qari word-by-word pronunciation.",
+      "items": [
+        {
+          "id": "ch6_1",
+          "arabic": "خَلَقَ",
+          "transliteration": "khalaqa",
+          "pronunciationTip": "Short Fathas only — balance heavy Kha/Qaf with light Laam.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/087_002_002.mp3"
+          ],
+          "ttsText": "خَلَقَ"
+        },
+        {
+          "id": "ch6_2",
+          "arabic": "فَعَلَ",
+          "transliteration": "faʿala",
+          "pronunciationTip": "Practice deep Ayn vowel cleanly between Faa and Laam.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_001_004.mp3"
+          ],
+          "ttsText": "فَعَلَ"
+        },
+        {
+          "id": "ch6_3",
+          "arabic": "كَسَبَ",
+          "transliteration": "kasaba",
+          "pronunciationTip": "Three clean Fathas: Ka - sa - ba.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_002_006.mp3"
+          ],
+          "ttsText": "كَسَبَ"
+        },
+        {
+          "id": "ch6_4",
+          "arabic": "خَلَقَ",
+          "transliteration": "khalaqa",
+          "pronunciationTip": "Kha - la - qa: crisp articulation on each letter.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_002_004.mp3"
+          ],
+          "ttsText": "خَلَقَ"
+        },
+        {
+          "id": "ch6_5",
+          "arabic": "وَقَبَ",
+          "transliteration": "waqaba",
+          "pronunciationTip": "Wa - qa - ba: avoid adding any elongation.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_003_005.mp3"
+          ],
+          "ttsText": "وَقَبَ"
+        },
+        {
+          "id": "ch6_6",
+          "arabic": "حَسَدَ",
+          "transliteration": "ḥasada",
+          "pronunciationTip": "Ha (throat) - sa - da: distinguish clean Haa clearly.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_005_005.mp3"
+          ],
+          "ttsText": "حَسَدَ"
+        },
+        {
+          "id": "ch6_7",
+          "arabic": "بِرَبِّ",
+          "transliteration": "birabbi",
+          "pronunciationTip": "Kasra then Fatha then Shaddah on Baa: Bi-rabbi.",
+          "ruleTag": "Harakat",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_001_003.mp3"
+          ],
+          "ttsText": "بِرَبِّ"
+        },
+        {
+          "id": "ch6_8",
+          "arabic": "هُمَزَةٍۢ",
+          "transliteration": "humazatin",
+          "pronunciationTip": "Damma - Fatha - Fatha - Kasratain: Hu-ma-za-tin.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/104_001_003.mp3"
+          ],
+          "ttsText": "هُمَزَةٍۢ"
+        },
+        {
+          "id": "ch6_9",
+          "arabic": "لُّمَزَةٍ",
+          "transliteration": "lumazatin",
+          "pronunciationTip": "Damma - Fatha - Fatha - Kasratain: Lu-ma-za-tin.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/104_001_004.mp3"
+          ],
+          "ttsText": "لُّمَزَةٍ"
+        },
+        {
+          "id": "ch6_10",
+          "arabic": "حَاسِدٍ",
+          "transliteration": "ḥāsidin",
+          "pronunciationTip": "Madd Alif + Kasra + Kasratain: Haa-si-din.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_005_003.mp3"
+          ],
+          "ttsText": "حَاسِدٍ"
+        },
+        {
+          "id": "ch6_11",
+          "arabic": "غَاسِقٍ",
+          "transliteration": "ghāsiqin",
+          "pronunciationTip": "Heavy Ghayn-Fatha-Alif + Kasra + Tanween: Ghaa-si-qin.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_003_003.mp3"
+          ],
+          "ttsText": "غَاسِقٍ"
+        },
+        {
+          "id": "ch6_12",
+          "arabic": "طَيْرًا",
+          "transliteration": "ṭayran",
+          "pronunciationTip": "Yaa Leen + Fathatain: Tay-ran.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_003_003.mp3"
+          ],
+          "ttsText": "طَيْرًا"
+        },
+        {
+          "id": "ch6_13",
+          "arabic": "أَبَابِيلَ",
+          "transliteration": "abābīla",
+          "pronunciationTip": "Two Alif stretches cleanly: A-baa-bee-la.",
+          "ruleTag": "Word Drill",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_003_004.mp3"
+          ],
+          "ttsText": "أَبَابِيلَ"
+        },
+        {
+          "id": "ch6_14",
+          "arabic": "مُّبِينٍ",
+          "transliteration": "mubīnin",
+          "pronunciationTip": "Madd Yaa + Kasratain: Mu-bee-nin.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/027_001_007.mp3"
+          ],
+          "ttsText": "مُّبِينٍ"
+        },
+        {
+          "id": "ch6_15",
+          "arabic": "نَارًۭا",
+          "transliteration": "nāran",
+          "pronunciationTip": "Alif stretch + Fathatain: Naa-ran.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_003_002.mp3"
+          ],
+          "ttsText": "نَارًۭا"
+        },
+        {
+          "id": "ch6_16",
+          "arabic": "أَفْوَاجًۭا",
+          "transliteration": "afwājan",
+          "pronunciationTip": "Sukoon + Alif + Fathatain: Af-waa-jan.",
+          "ruleTag": "Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/110_002_007.mp3"
+          ],
+          "ttsText": "أَفْوَاجًۭا"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 7,
+      "title": "Standing Vowels (Khada Zabar & Allies)",
+      "arabicTitle": "الدرس ٧: الحروف الصغيرة",
+      "subtitle": "Standing Fatha, Standing Kasra & Inverted Damma",
+      "ruleExplanation": "Small vertical strokes or a tiny inverted Waw represent a 2-count natural stretch equivalent to Alif, Yaa, or Waw Maddah.",
+      "items": [
+        {
+          "id": "ch7_1",
+          "arabic": "بٰ بٖ بٗ",
+          "transliteration": "Baa - Bee - Buu",
+          "pronunciationTip": "Vertical marks equal Alif Maddah, Yaa Maddah, Waw Maddah — hold 2 counts.",
+          "ruleTag": "2 Counts",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "بٰ بٖ بٗ"
+        },
+        {
+          "id": "ch7_2",
+          "arabic": "مٰ لِ كِ",
+          "transliteration": "Maa - Li - Ki",
+          "pronunciationTip": "Standing Fatha on Meem holds 2 counts like مَا.",
+          "ruleTag": "2 Counts",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "مٰ لِ كِ"
+        },
+        {
+          "id": "ch7_3",
+          "arabic": "هٰ ذَا",
+          "transliteration": "Haa - Dhaa",
+          "pronunciationTip": "Common Qur'an demonstratives carry standing Fatha cleanly.",
+          "ruleTag": "2 Counts",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "هٰ ذَا"
+        },
+        {
+          "id": "ch7_4",
+          "arabic": "لَهُٗ",
+          "transliteration": "La-huu",
+          "pronunciationTip": "Small Waw after Haa pronoun (Madd Silah Sughra) stretches 2 counts.",
+          "ruleTag": "2 Counts",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "لَهُٗ"
+        },
+        {
+          "id": "ch7_5",
+          "arabic": "مَـٰلِكِ",
+          "transliteration": "māliki",
+          "pronunciationTip": "Standing Fatha on Meem: Maa-li-ki (2 counts).",
+          "ruleTag": "Khada Zabar",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_004_001.mp3"
+          ],
+          "ttsText": "مَـٰلِكِ"
+        },
+        {
+          "id": "ch7_6",
+          "arabic": "ٱلرَّحْمَـٰنِ",
+          "transliteration": "l-raḥmāni",
+          "pronunciationTip": "Standing Fatha on Meem in Ar-Rahmaa-ni (2 counts).",
+          "ruleTag": "Khada Zabar",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_001_003.mp3"
+          ],
+          "ttsText": "ٱلرَّحْمَـٰنِ"
+        },
+        {
+          "id": "ch7_7",
+          "arabic": "إِلَـٰهِ",
+          "transliteration": "ilāhi",
+          "pronunciationTip": "Standing Fatha on Laam: I-laa-hi.",
+          "ruleTag": "Khada Zabar",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_003_001.mp3"
+          ],
+          "ttsText": "إِلَـٰهِ"
+        },
+        {
+          "id": "ch7_8",
+          "arabic": "ذَٰلِكَ",
+          "transliteration": "dhālika",
+          "pronunciationTip": "Standing Fatha on Dhaal: Dhaa-li-ka.",
+          "ruleTag": "Khada Zabar",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_002_001.mp3"
+          ],
+          "ttsText": "ذَٰلِكَ"
+        },
+        {
+          "id": "ch7_9",
+          "arabic": "وَٱلضُّحَىٰ",
+          "transliteration": "wal-ḍuḥā",
+          "pronunciationTip": "Standing Fatha over Yaa chair (Alif Maqsurah): Wad-Du-haa.",
+          "ruleTag": "Khada Zabar",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/093_001_001.mp3"
+          ],
+          "ttsText": "وَٱلضُّحَىٰ"
+        },
+        {
+          "id": "ch7_10",
+          "arabic": "لِإِيلَـٰفِ",
+          "transliteration": "liīlāfi",
+          "pronunciationTip": "Standing Kasra (small Yaa) & Standing Fatha together: Li-ee-laa-fi.",
+          "ruleTag": "Khadi Zair",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_001_001.mp3"
+          ],
+          "ttsText": "لِإِيلَـٰفِ"
+        },
+        {
+          "id": "ch7_11",
+          "arabic": "إِۦلَـٰفِهِمْ",
+          "transliteration": "īlāfihim",
+          "pronunciationTip": "Inverted/standing Kasra on initial Hamzah: Ee-laa-fi-him.",
+          "ruleTag": "Khadi Zair",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_002_001.mp3"
+          ],
+          "ttsText": "إِۦلَـٰفِهِمْ"
+        },
+        {
+          "id": "ch7_12",
+          "arabic": "مَالُهُۥ",
+          "transliteration": "māluhu",
+          "pronunciationTip": "Small Waw after Haa pronoun (Ulta Pesh): Maa-lu-huu.",
+          "ruleTag": "Ulta Pesh",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_002_004.mp3"
+          ],
+          "ttsText": "مَالُهُۥ"
+        },
+        {
+          "id": "ch7_13",
+          "arabic": "مَوَٰزِينُهُۥ",
+          "transliteration": "mawāzīnuhu",
+          "pronunciationTip": "Standing Fatha + Small Waw ending: Ma-waa-zee-nu-huu.",
+          "ruleTag": "Both",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/101_006_004.mp3"
+          ],
+          "ttsText": "مَوَٰزِينُهُۥ"
+        },
+        {
+          "id": "ch7_14",
+          "arabic": "يَرَهُۥ",
+          "transliteration": "yarahu",
+          "pronunciationTip": "Ulta Pesh on final Haa: Ya-ra-huu.",
+          "ruleTag": "Ulta Pesh",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/099_007_006.mp3"
+          ],
+          "ttsText": "يَرَهُۥ"
+        },
+        {
+          "id": "ch7_15",
+          "arabic": "لَّهُۥ",
+          "transliteration": "lahu",
+          "pronunciationTip": "Small Waw on La-huu (2 counts).",
+          "ruleTag": "Ulta Pesh",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_255_015.mp3"
+          ],
+          "ttsText": "لَّهُۥ"
+        },
+        {
+          "id": "ch7_16",
+          "arabic": "أَلْهَىٰكُمُ",
+          "transliteration": "alhākumu",
+          "pronunciationTip": "Standing Fatha on Haa in Al-haa-ku-mu.",
+          "ruleTag": "Khada Zabar",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/102_001_001.mp3"
+          ],
+          "ttsText": "أَلْهَىٰكُمُ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 8,
+      "title": "Huroof Maddah & Huroof Leen",
+      "arabicTitle": "الدرس ٨: حروف المد واللين",
+      "subtitle": "Long 2-Count Stretches & Soft Glides",
+      "ruleExplanation": "Maddah (Alif after Fatha, Waw after Damma, Yaa after Kasra) stretches calmly for 2 counts. Leen (Waw/Yaa Sukoon after Fatha) glides softly.",
+      "items": [
+        {
+          "id": "ch8_1",
+          "arabic": "بَا بُو بِي",
+          "transliteration": "Baa - Buu - Bee",
+          "pronunciationTip": "Huroof Maddah: Alif after Fatha, Waw-Sukoon after Damma, Yaa-Sukoon after Kasra (2 counts).",
+          "ruleTag": "Maddah 2",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "بَا بُو بِي"
+        },
+        {
+          "id": "ch8_2",
+          "arabic": "تَا تُو تِي",
+          "transliteration": "Taa - Tuu - Tee",
+          "pronunciationTip": "Keep sound flowing purely — no nasal hum during Maddah.",
+          "ruleTag": "Maddah 2",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "تَا تُو تِي"
+        },
+        {
+          "id": "ch8_3",
+          "arabic": "بَوْ بَيْ",
+          "transliteration": "Baw - Bay",
+          "pronunciationTip": "Huroof Leen: Waw-Sukoon or Yaa-Sukoon preceded by Fatha glides softly without jerk.",
+          "ruleTag": "Leen",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "بَوْ بَيْ"
+        },
+        {
+          "id": "ch8_4",
+          "arabic": "خَوْ كَيْ",
+          "transliteration": "Khaw - Kay",
+          "pronunciationTip": "Maintain round/wide clarity on Leen transitions.",
+          "ruleTag": "Leen",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "خَوْ كَيْ"
+        },
+        {
+          "id": "ch8_5",
+          "arabic": "إِذَا",
+          "transliteration": "idhā",
+          "pronunciationTip": "Alif Maddah after Dhaal: I-dhaa (2 counts).",
+          "ruleTag": "Alif Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/093_002_002.mp3"
+          ],
+          "ttsText": "إِذَا"
+        },
+        {
+          "id": "ch8_6",
+          "arabic": "مَا",
+          "transliteration": "mā",
+          "pronunciationTip": "Pure Alif Maddah on Meem: Maa (2 counts).",
+          "ruleTag": "Alif Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_002_003.mp3"
+          ],
+          "ttsText": "مَا"
+        },
+        {
+          "id": "ch8_7",
+          "arabic": "يَكُونُ",
+          "transliteration": "yakūnu",
+          "pronunciationTip": "Waw Maddah after Kaaf: Ya-kuu-nu (2 counts).",
+          "ruleTag": "Waw Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/101_004_002.mp3"
+          ],
+          "ttsText": "يَكُونُ"
+        },
+        {
+          "id": "ch8_8",
+          "arabic": "يُولَدْ",
+          "transliteration": "yūlad",
+          "pronunciationTip": "Waw Maddah after Yaa: Yuu-lad (2 counts).",
+          "ruleTag": "Waw Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_003_004.mp3"
+          ],
+          "ttsText": "يُولَدْ"
+        },
+        {
+          "id": "ch8_9",
+          "arabic": "وَٱلتِّينِ",
+          "transliteration": "wal-tīni",
+          "pronunciationTip": "Yaa Maddah after Taa: Wat-tee-ni (2 counts).",
+          "ruleTag": "Yaa Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/095_001_001.mp3"
+          ],
+          "ttsText": "وَٱلتِّينِ"
+        },
+        {
+          "id": "ch8_10",
+          "arabic": "ٱلرَّحِيمِ",
+          "transliteration": "l-raḥīmi",
+          "pronunciationTip": "Yaa Maddah on Haa: Ar-Ra-hee-mi.",
+          "ruleTag": "Yaa Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_001_004.mp3"
+          ],
+          "ttsText": "ٱلرَّحِيمِ"
+        },
+        {
+          "id": "ch8_11",
+          "arabic": "خَوْفٍۭ",
+          "transliteration": "khawfin",
+          "pronunciationTip": "Waw Leen after Fatha on Khaa: Khaw-fin.",
+          "ruleTag": "Waw Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_004_007.mp3"
+          ],
+          "ttsText": "خَوْفٍۭ"
+        },
+        {
+          "id": "ch8_12",
+          "arabic": "يَوْمَ",
+          "transliteration": "yawma",
+          "pronunciationTip": "Waw Leen at start of Yaw-ma.",
+          "ruleTag": "Waw Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/101_004_001.mp3"
+          ],
+          "ttsText": "يَوْمَ"
+        },
+        {
+          "id": "ch8_13",
+          "arabic": "وَٱلصَّيْفِ",
+          "transliteration": "wal-ṣayfi",
+          "pronunciationTip": "Yaa Leen after Saad: Was-say-fi.",
+          "ruleTag": "Yaa Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_002_004.mp3"
+          ],
+          "ttsText": "وَٱلصَّيْفِ"
+        },
+        {
+          "id": "ch8_14",
+          "arabic": "كَيْفَ",
+          "transliteration": "kayfa",
+          "pronunciationTip": "Yaa Leen after Kaaf: Kay-fa.",
+          "ruleTag": "Yaa Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_001_003.mp3"
+          ],
+          "ttsText": "كَيْفَ"
+        },
+        {
+          "id": "ch8_15",
+          "arabic": "وَٱلَّيْلِ",
+          "transliteration": "wa-al-layli",
+          "pronunciationTip": "Yaa Leen after Laam: Wal-lay-li.",
+          "ruleTag": "Yaa Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/093_002_001.mp3"
+          ],
+          "ttsText": "وَٱلَّيْلِ"
+        },
+        {
+          "id": "ch8_16",
+          "arabic": "قُرَيْشٍ",
+          "transliteration": "qurayshin",
+          "pronunciationTip": "Yaa Leen on Raa: Qu-ray-shin.",
+          "ruleTag": "Yaa Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_001_002.mp3"
+          ],
+          "ttsText": "قُرَيْشٍ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 9,
+      "title": "Maddah, Leen & Tanween Exercises",
+      "arabicTitle": "الدرس ٩: تدريبات المد واللين",
+      "subtitle": "Balanced Vowel Length Mastery",
+      "ruleExplanation": "Compare 1-beat Harakat side by side with 2-beat Maddah and soft Leen inside longer Qur'an vocabulary.",
+      "items": [
+        {
+          "id": "ch9_1",
+          "arabic": "ٱلْعَـٰلَمِينَ",
+          "transliteration": "l-ʿālamīna",
+          "pronunciationTip": "Alif Standing + Yaa Madd: Al-'aa-la-mee-na.",
+          "ruleTag": "Mixed Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_002_004.mp3"
+          ],
+          "ttsText": "ٱلْعَـٰلَمِينَ"
+        },
+        {
+          "id": "ch9_2",
+          "arabic": "نَسْتَعِينُ",
+          "transliteration": "nastaʿīnu",
+          "pronunciationTip": "Sukoon + Madd Yaa: Nas-ta-'ee-nu.",
+          "ruleTag": "Exercise",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_005_004.mp3"
+          ],
+          "ttsText": "نَسْتَعِينُ"
+        },
+        {
+          "id": "ch9_3",
+          "arabic": "ٱلْمُسْتَقِيمَ",
+          "transliteration": "l-mus'taqīma",
+          "pronunciationTip": "Sukoon + Madd Yaa: Al-Mus-ta-qee-ma.",
+          "ruleTag": "Exercise",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_006_003.mp3"
+          ],
+          "ttsText": "ٱلْمُسْتَقِيمَ"
+        },
+        {
+          "id": "ch9_4",
+          "arabic": "ٱلْمَغْضُوبِ",
+          "transliteration": "l-maghḍūbi",
+          "pronunciationTip": "Sukoon + Heavy Daad Madd Waw: Al-Magh-duu-bi.",
+          "ruleTag": "Exercise",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_007_006.mp3"
+          ],
+          "ttsText": "ٱلْمَغْضُوبِ"
+        },
+        {
+          "id": "ch9_5",
+          "arabic": "وَبِٱلْـَٔاخِرَةِ",
+          "transliteration": "wabil-ākhirati",
+          "pronunciationTip": "Alif standing after Hamzah + Kasra + Taa: Bil-aa-khi-ra-ti.",
+          "ruleTag": "Exercise",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_004_010.mp3"
+          ],
+          "ttsText": "وَبِٱلْـَٔاخِرَةِ"
+        },
+        {
+          "id": "ch9_6",
+          "arabic": "يُوقِنُونَ",
+          "transliteration": "yūqinūna",
+          "pronunciationTip": "Waw Madd + Kasra + Waw Madd: Yuu-qi-nuu-na.",
+          "ruleTag": "Madd Waw",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_004_012.mp3"
+          ],
+          "ttsText": "يُوقِنُونَ"
+        },
+        {
+          "id": "ch9_7",
+          "arabic": "ٱلْكِتَـٰبُ",
+          "transliteration": "l-kitābu",
+          "pronunciationTip": "Standing Fatha + Sukoon: Al-Ki-taa-bu.",
+          "ruleTag": "Standing",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_002_002.mp3"
+          ],
+          "ttsText": "ٱلْكِتَـٰبُ"
+        },
+        {
+          "id": "ch9_8",
+          "arabic": "لِّلْمُتَّقِينَ",
+          "transliteration": "lil'muttaqīna",
+          "pronunciationTip": "Shaddah + Standing Fatha + Yaa Madd: Lil-Mut-ta-qee-na.",
+          "ruleTag": "Mixed",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_002_009.mp3"
+          ],
+          "ttsText": "لِّلْمُتَّقِينَ"
+        },
+        {
+          "id": "ch9_9",
+          "arabic": "رَزَقْنَـٰهُمْ",
+          "transliteration": "razaqnāhum",
+          "pronunciationTip": "Qalqalah Qaf + Standing Fatha + Sukoon Meem: Ra-zaq-naa-hum.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_003_007.mp3"
+          ],
+          "ttsText": "رَزَقْنَـٰهُمْ"
+        },
+        {
+          "id": "ch9_10",
+          "arabic": "أَعْطَيْنَـٰكَ",
+          "transliteration": "aʿṭaynāka",
+          "pronunciationTip": "Fatha + Sukoon + Yaa Leen + Standing Fatha: A'-tay-naa-ka.",
+          "ruleTag": "Leen + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/108_001_002.mp3"
+          ],
+          "ttsText": "أَعْطَيْنَـٰكَ"
+        },
+        {
+          "id": "ch9_11",
+          "arabic": "سَيَصْلَىٰ",
+          "transliteration": "sayaṣlā",
+          "pronunciationTip": "Standing Alif Maqsurah on Laam: Sa-yas-laa.",
+          "ruleTag": "Standing",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_003_001.mp3"
+          ],
+          "ttsText": "سَيَصْلَىٰ"
+        },
+        {
+          "id": "ch9_12",
+          "arabic": "وَٱلزَّيْتُونِ",
+          "transliteration": "wal-zaytūni",
+          "pronunciationTip": "Yaa Leen + Waw Madd + Yaa Madd: Waz-zay-tuu-ni.",
+          "ruleTag": "Leen + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/095_001_002.mp3"
+          ],
+          "ttsText": "وَٱلزَّيْتُونِ"
+        },
+        {
+          "id": "ch9_13",
+          "arabic": "ٱلتَّكَاثُرُ",
+          "transliteration": "l-takāthuru",
+          "pronunciationTip": "Alif Madd twice cleanly: At-ta-kaa-thu-ru.",
+          "ruleTag": "Maddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/102_001_002.mp3"
+          ],
+          "ttsText": "ٱلتَّكَاثُرُ"
+        },
+        {
+          "id": "ch9_14",
+          "arabic": "يَدْخُلُونَ",
+          "transliteration": "yadkhulūna",
+          "pronunciationTip": "Sukoon + Waw Madd + Fatha: Yad-khu-luu-na.",
+          "ruleTag": "Mixed",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/110_002_003.mp3"
+          ],
+          "ttsText": "يَدْخُلُونَ"
+        },
+        {
+          "id": "ch9_15",
+          "arabic": "مُخْلِصِينَ",
+          "transliteration": "mukh'liṣīna",
+          "pronunciationTip": "Kh/Sukoon + Yaa Madd: Mukh-li-see-na.",
+          "ruleTag": "Mixed",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/098_005_006.mp3"
+          ],
+          "ttsText": "مُخْلِصِينَ"
+        },
+        {
+          "id": "ch9_16",
+          "arabic": "يَسْطُرُونَ",
+          "transliteration": "yasṭurūna",
+          "pronunciationTip": "Sukoon Seen + Waw Madd: Yas-tu-ruu-na.",
+          "ruleTag": "Sukoon + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/068_001_005.mp3"
+          ],
+          "ttsText": "يَسْطُرُونَ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 10,
+      "title": "Sukoon (Jazm) & Qalqalah",
+      "arabicTitle": "الدرس ١٠: السكون والقلقلة",
+      "subtitle": "Resting Consonants & 5 Echo Letters (ق ط ب ج د)",
+      "ruleExplanation": "Sukoon joins a resting consonant directly to the vowel before it. When ق ط ب ج د carry Sukoon, bounce cleanly (Qalqalah) without adding a vowel.",
+      "items": [
+        {
+          "id": "ch10_1",
+          "arabic": "أَبْ إِبْ أُبْ",
+          "transliteration": "Ab - Ib - Ub",
+          "pronunciationTip": "Baa carries Sukoon — bounce lightly with Qalqalah echo without adding a vowel!",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "أَبْ إِبْ أُبْ"
+        },
+        {
+          "id": "ch10_2",
+          "arabic": "أَجْ إِجْ أُجْ",
+          "transliteration": "Aj - Ij - Uj",
+          "pronunciationTip": "Jeem is a Qalqalah letter — bounce softly when resting with Sukoon.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "أَجْ إِجْ أُجْ"
+        },
+        {
+          "id": "ch10_3",
+          "arabic": "أَدْ إِدْ أُدْ",
+          "transliteration": "Ad - Id - Ud",
+          "pronunciationTip": "Daal bounces softly at tongue tip when stopped with Sukoon.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "أَدْ إِدْ أُدْ"
+        },
+        {
+          "id": "ch10_4",
+          "arabic": "أَطْ إِطْ أُطْ",
+          "transliteration": "At - It - Ut",
+          "pronunciationTip": "Heavy Taa bounces strongly with full-mouth Qalqalah.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "أَطْ إِطْ أُطْ"
+        },
+        {
+          "id": "ch10_5",
+          "arabic": "أَقْ إِقْ أُقْ",
+          "transliteration": "Aq - Iq - Uq",
+          "pronunciationTip": "Heavy Qaaf echoes sharply from rear uvula.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "أَقْ إِقْ أُقْ"
+        },
+        {
+          "id": "ch10_6",
+          "arabic": "لَمْ",
+          "transliteration": "lam",
+          "pronunciationTip": "Sukoon on Meem — keep lips lightly touching without vowel or echo.",
+          "ruleTag": "Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_003_001.mp3"
+          ],
+          "ttsText": "لَمْ"
+        },
+        {
+          "id": "ch10_7",
+          "arabic": "يَلِدْ",
+          "transliteration": "yalid",
+          "pronunciationTip": "Qalqalah echo at the end of Daal Sukoon: Ya-lid.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_003_002.mp3"
+          ],
+          "ttsText": "يَلِدْ"
+        },
+        {
+          "id": "ch10_8",
+          "arabic": "يُولَدْ",
+          "transliteration": "yūlad",
+          "pronunciationTip": "Waw Madd followed by Qalqalah on final Daal: Yuu-lad.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_003_004.mp3"
+          ],
+          "ttsText": "يُولَدْ"
+        },
+        {
+          "id": "ch10_9",
+          "arabic": "قَدْ",
+          "transliteration": "qad",
+          "pronunciationTip": "Classic short Qalqalah on Daal: Qad.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/087_014_001.mp3"
+          ],
+          "ttsText": "قَدْ"
+        },
+        {
+          "id": "ch10_10",
+          "arabic": "ضَبْحًۭا",
+          "transliteration": "ḍabḥan",
+          "pronunciationTip": "Middle-word Qalqalah on Baa Sukoon: Dab-han.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/100_001_002.mp3"
+          ],
+          "ttsText": "ضَبْحًۭا"
+        },
+        {
+          "id": "ch10_11",
+          "arabic": "حَبْلٌۭ",
+          "transliteration": "ḥablun",
+          "pronunciationTip": "Middle-word Qalqalah on Baa Sukoon: Hab-lun.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_005_003.mp3"
+          ],
+          "ttsText": "حَبْلٌۭ"
+        },
+        {
+          "id": "ch10_12",
+          "arabic": "يَجْعَلْ",
+          "transliteration": "yajʿal",
+          "pronunciationTip": "Middle-word Qalqalah on Jeem Sukoon: Yaj-'al.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_002_002.mp3"
+          ],
+          "ttsText": "يَجْعَلْ"
+        },
+        {
+          "id": "ch10_13",
+          "arabic": "أَطْعَمَهُم",
+          "transliteration": "aṭʿamahum",
+          "pronunciationTip": "Middle-word Qalqalah on heavy Taa Sukoon: At-'a-ma-hum.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_004_002.mp3"
+          ],
+          "ttsText": "أَطْعَمَهُم"
+        },
+        {
+          "id": "ch10_14",
+          "arabic": "ٱلْفَلَقِ",
+          "transliteration": "l-falaqi",
+          "pronunciationTip": "When pausing at verse end on Qaaf: Al-Fa-laq (strong Qalqalah).",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_001_004.mp3"
+          ],
+          "ttsText": "ٱلْفَلَقِ"
+        },
+        {
+          "id": "ch10_15",
+          "arabic": "تَبَّتْ",
+          "transliteration": "tabbat",
+          "pronunciationTip": "Clear breathy release (Hams) on Taa Sukoon: Tab-bat.",
+          "ruleTag": "Hams",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_001_001.mp3"
+          ],
+          "ttsText": "تَبَّتْ"
+        },
+        {
+          "id": "ch10_16",
+          "arabic": "وَٱنْحَرْ",
+          "transliteration": "wa-in'ḥar",
+          "pronunciationTip": "Sharp throat Haa Sukoon: Wan-har.",
+          "ruleTag": "Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/108_002_003.mp3"
+          ],
+          "ttsText": "وَٱنْحَرْ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 11,
+      "title": "Sukoon Word Drills",
+      "arabicTitle": "الدرس ١١: تدريبات على السكون",
+      "subtitle": "Reading Multi-Syllable Words Smoothly",
+      "ruleExplanation": "Avoid inserting accidental vowel bursts on ordinary resting consonants like Lam, Meem, Noon, Seen, or Haa.",
+      "items": [
+        {
+          "id": "ch11_1",
+          "arabic": "ٱلْحَمْدُ",
+          "transliteration": "al-ḥamdu",
+          "pronunciationTip": "Hamzatul Wasl -> Laam Sukoon -> Meem Sukoon: Al-ham-du.",
+          "ruleTag": "Sukoon Word",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_002_001.mp3"
+          ],
+          "ttsText": "ٱلْحَمْدُ"
+        },
+        {
+          "id": "ch11_2",
+          "arabic": "نَعْبُدُ",
+          "transliteration": "naʿbudu",
+          "pronunciationTip": "Ayn Sukoon clearly squeezed mid-throat: Na'-bu-du.",
+          "ruleTag": "Throat Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_005_002.mp3"
+          ],
+          "ttsText": "نَعْبُدُ"
+        },
+        {
+          "id": "ch11_3",
+          "arabic": "ٱهْدِنَا",
+          "transliteration": "ih'dinā",
+          "pronunciationTip": "Deep chest breath on Haa Sukoon: Ih-di-naa.",
+          "ruleTag": "Haa Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_006_001.mp3"
+          ],
+          "ttsText": "ٱهْدِنَا"
+        },
+        {
+          "id": "ch11_4",
+          "arabic": "أَنْعَمْتَ",
+          "transliteration": "anʿamta",
+          "pronunciationTip": "Clear Noon Sukoon + Ayn Sukoon + Meem Sukoon: An-'am-ta.",
+          "ruleTag": "3 Sukoons",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_007_003.mp3"
+          ],
+          "ttsText": "أَنْعَمْتَ"
+        },
+        {
+          "id": "ch11_5",
+          "arabic": "نَشْرَحْ",
+          "transliteration": "nashraḥ",
+          "pronunciationTip": "Sheen spreading Sukoon + throat Haa Sukoon: Nash-rah.",
+          "ruleTag": "Sukoon Word",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/094_001_002.mp3"
+          ],
+          "ttsText": "نَشْرَحْ"
+        },
+        {
+          "id": "ch11_6",
+          "arabic": "ٱلْعُسْرِ",
+          "transliteration": "l-ʿus'ri",
+          "pronunciationTip": "Laam Sukoon + Seen Sukoon clearly whistled: Al-'us-ri.",
+          "ruleTag": "Sukoon Word",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/094_005_003.mp3"
+          ],
+          "ttsText": "ٱلْعُسْرِ"
+        },
+        {
+          "id": "ch11_7",
+          "arabic": "وَٱلْعَصْرِ",
+          "transliteration": "wal-ʿaṣri",
+          "pronunciationTip": "Laam Sukoon + Ayn Sukoon + Saad Sukoon: Wal-'as-ri.",
+          "ruleTag": "Sukoon Word",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/103_001_001.mp3"
+          ],
+          "ttsText": "وَٱلْعَصْرِ"
+        },
+        {
+          "id": "ch11_8",
+          "arabic": "رِحْلَةَ",
+          "transliteration": "riḥ'lata",
+          "pronunciationTip": "Deep Haa Sukoon: Rih-la-ta.",
+          "ruleTag": "Haa Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_002_002.mp3"
+          ],
+          "ttsText": "رِحْلَةَ"
+        },
+        {
+          "id": "ch11_9",
+          "arabic": "مِثْقَالَ",
+          "transliteration": "mith'qāla",
+          "pronunciationTip": "Soft tongue-edge Thaa Sukoon: Mith-qaa-la.",
+          "ruleTag": "Soft Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/099_007_003.mp3"
+          ],
+          "ttsText": "مِثْقَالَ"
+        },
+        {
+          "id": "ch11_10",
+          "arabic": "ٱلْأَبْتَرُ",
+          "transliteration": "l-abtaru",
+          "pronunciationTip": "Baa Qalqalah Sukoon inside word: Al-ab-taru.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/108_003_004.mp3"
+          ],
+          "ttsText": "ٱلْأَبْتَرُ"
+        },
+        {
+          "id": "ch11_11",
+          "arabic": "ٱلْمَبْثُوثِ",
+          "transliteration": "l-mabthūthi",
+          "pronunciationTip": "Baa Qalqalah Sukoon inside word: Al-mab-thuu-thi.",
+          "ruleTag": "Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/101_004_005.mp3"
+          ],
+          "ttsText": "ٱلْمَبْثُوثِ"
+        },
+        {
+          "id": "ch11_12",
+          "arabic": "بِإِذْنِ",
+          "transliteration": "bi-idh'ni",
+          "pronunciationTip": "Soft Dhaal Sukoon without bouncing: Bi-idh-ni.",
+          "ruleTag": "Soft Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/097_004_005.mp3"
+          ],
+          "ttsText": "بِإِذْنِ"
+        },
+        {
+          "id": "ch11_13",
+          "arabic": "تَضْلِيلٍۢ",
+          "transliteration": "taḍlīlin",
+          "pronunciationTip": "Heavy Daad Sukoon without bouncing: Tad-lee-lin.",
+          "ruleTag": "Heavy Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_002_005.mp3"
+          ],
+          "ttsText": "تَضْلِيلٍۢ"
+        },
+        {
+          "id": "ch11_14",
+          "arabic": "ٱلْوَسْوَاسِ",
+          "transliteration": "l-waswāsi",
+          "pronunciationTip": "Seen Sukoon whisper: Al-was-waa-si.",
+          "ruleTag": "Whistle Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_004_003.mp3"
+          ],
+          "ttsText": "ٱلْوَسْوَاسِ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 12,
+      "title": "Tashdeed (Shaddah) & Wajib Ghunnah",
+      "arabicTitle": "الدرس ١٢: التشديد والغنة الواجبة",
+      "subtitle": "Doubled Consonants & Mandatory Nasal Hold (نّ / مّ)",
+      "ruleExplanation": "Shaddah merges two identical letters cleanly into one firm double sound. On نّ and مّ, always hold a clear 2-count nasal hum (Wajib Ghunnah).",
+      "items": [
+        {
+          "id": "ch12_1",
+          "arabic": "إِنَّ",
+          "transliteration": "In-na",
+          "pronunciationTip": "Shaddah doubles the consonant cleanly; hold Noon Mushaddadah nasal hum (Wajib Ghunnah) for 2 counts!",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "إِنَّ"
+        },
+        {
+          "id": "ch12_2",
+          "arabic": "ثُمَّ",
+          "transliteration": "Thum-ma",
+          "pronunciationTip": "Close lips softly and hold Meem Mushaddadah nasal hum for 2 counts!",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "ثُمَّ"
+        },
+        {
+          "id": "ch12_3",
+          "arabic": "رَبِّ",
+          "transliteration": "Rab-bi",
+          "pronunciationTip": "Hold Baa momentarily as Sukoon then release with Kasra — strong & clear.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "رَبِّ"
+        },
+        {
+          "id": "ch12_4",
+          "arabic": "إِنَّ",
+          "transliteration": "inna",
+          "pronunciationTip": "Hold Noon Shaddah for 2 counts of nasal Ghunnah: In-na.",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/103_002_001.mp3"
+          ],
+          "ttsText": "إِنَّ"
+        },
+        {
+          "id": "ch12_5",
+          "arabic": "ثُمَّ",
+          "transliteration": "thumma",
+          "pronunciationTip": "Hold Meem Shaddah for 2 counts of nasal Ghunnah: Thum-ma.",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/102_008_001.mp3"
+          ],
+          "ttsText": "ثُمَّ"
+        },
+        {
+          "id": "ch12_6",
+          "arabic": "فَأَمَّا",
+          "transliteration": "fa-ammā",
+          "pronunciationTip": "Hold Meem Shaddah cleanly: Fa-am-maa.",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/101_006_001.mp3"
+          ],
+          "ttsText": "فَأَمَّا"
+        },
+        {
+          "id": "ch12_7",
+          "arabic": "ٱلنَّاسِ",
+          "transliteration": "l-nāsi",
+          "pronunciationTip": "2-count Ghunnah on Noon Mushaddadah: An-naa-si.",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_001_004.mp3"
+          ],
+          "ttsText": "ٱلنَّاسِ"
+        },
+        {
+          "id": "ch12_8",
+          "arabic": "ٱلْجِنَّةِ",
+          "transliteration": "l-jinati",
+          "pronunciationTip": "2-count Ghunnah on Noon Shaddah: Al-jin-na-ti.",
+          "ruleTag": "Wajib Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_006_002.mp3"
+          ],
+          "ttsText": "ٱلْجِنَّةِ"
+        },
+        {
+          "id": "ch12_9",
+          "arabic": "رَبِّ",
+          "transliteration": "rabbi",
+          "pronunciationTip": "Stress Baa twice cleanly: Rab-bi.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_002_003.mp3"
+          ],
+          "ttsText": "رَبِّ"
+        },
+        {
+          "id": "ch12_10",
+          "arabic": "إِيَّاكَ",
+          "transliteration": "iyyāka",
+          "pronunciationTip": "Double Yaa stress without swallowing vowel: Iy-yaa-ka.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_005_001.mp3"
+          ],
+          "ttsText": "إِيَّاكَ"
+        },
+        {
+          "id": "ch12_11",
+          "arabic": "ٱلرَّحْمَـٰنِ",
+          "transliteration": "al-raḥmāni",
+          "pronunciationTip": "Raa Shaddah (Sun letter assimilation) + Haa Sukoon: Ar-Rah-maa-ni.",
+          "ruleTag": "Sun Letter",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_003_001.mp3"
+          ],
+          "ttsText": "ٱلرَّحْمَـٰنِ"
+        },
+        {
+          "id": "ch12_12",
+          "arabic": "وَٱلشَّمْسِ",
+          "transliteration": "wal-shamsi",
+          "pronunciationTip": "Waaw skips silent Alif/Laam straight onto doubled Sheen: Wash-sham-si.",
+          "ruleTag": "Sun Letter",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/091_001_001.mp3"
+          ],
+          "ttsText": "وَٱلشَّمْسِ"
+        },
+        {
+          "id": "ch12_13",
+          "arabic": "وَٱلتِّينِ",
+          "transliteration": "wal-tīni",
+          "pronunciationTip": "Sun letter Taa Shaddah: Wat-tee-ni.",
+          "ruleTag": "Sun Letter",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/095_001_001.mp3"
+          ],
+          "ttsText": "وَٱلتِّينِ"
+        },
+        {
+          "id": "ch12_14",
+          "arabic": "شَرِّ",
+          "transliteration": "sharri",
+          "pronunciationTip": "Doubled heavy-light Raa with Kasra: Shar-ri.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_002_002.mp3"
+          ],
+          "ttsText": "شَرِّ"
+        },
+        {
+          "id": "ch12_15",
+          "arabic": "لِّكُلِّ",
+          "transliteration": "likulli",
+          "pronunciationTip": "Doubled Laam cleanly stressed: Li-kul-li.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/104_001_002.mp3"
+          ],
+          "ttsText": "لِّكُلِّ"
+        },
+        {
+          "id": "ch12_16",
+          "arabic": "تَزَكَّىٰ",
+          "transliteration": "tazakkā",
+          "pronunciationTip": "Doubled Kaaf + Standing Fatha: Ta-zak-kaa.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/087_014_004.mp3"
+          ],
+          "ttsText": "تَزَكَّىٰ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 13,
+      "title": "Tashdeed Exercises",
+      "arabicTitle": "الدرس ١٣: تدريبات التشديد",
+      "subtitle": "Combining Shaddah, Sukoon & Madd",
+      "ruleExplanation": "Listen closely to how the stressed Shaddah holds momentarily before moving cleanly into Maddah or Tanween.",
+      "items": [
+        {
+          "id": "ch13_1",
+          "arabic": "وَٱلضُّحَىٰ",
+          "transliteration": "wal-ḍuḥā",
+          "pronunciationTip": "Sun letter heavy Daad Shaddah + Standing Fatha: Wad-Du-haa.",
+          "ruleTag": "Shaddah + Standing",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/093_001_001.mp3"
+          ],
+          "ttsText": "وَٱلضُّحَىٰ"
+        },
+        {
+          "id": "ch13_2",
+          "arabic": "فَسَوَّىٰ",
+          "transliteration": "fasawwā",
+          "pronunciationTip": "Waaw Shaddah + Standing Alif: Fa-saw-waa.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/087_002_003.mp3"
+          ],
+          "ttsText": "فَسَوَّىٰ"
+        },
+        {
+          "id": "ch13_3",
+          "arabic": "حَمَّالَةَ",
+          "transliteration": "ḥammālata",
+          "pronunciationTip": "Wajib Ghunnah on Meem Shaddah + Alif Madd: Ham-maa-la-ta.",
+          "ruleTag": "Ghunnah + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_004_002.mp3"
+          ],
+          "ttsText": "حَمَّالَةَ"
+        },
+        {
+          "id": "ch13_4",
+          "arabic": "تَبَّتْ",
+          "transliteration": "tabbat",
+          "pronunciationTip": "Baa Shaddah followed by crisp Taa Sukoon: Tab-bat.",
+          "ruleTag": "Shaddah + Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_001_001.mp3"
+          ],
+          "ttsText": "تَبَّتْ"
+        },
+        {
+          "id": "ch13_5",
+          "arabic": "يُكَذِّبُ",
+          "transliteration": "yukadhibu",
+          "pronunciationTip": "Dhaal Shaddah clearly stressed mid-tongue tip: Yu-kadh-dhi-bu.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/107_001_003.mp3"
+          ],
+          "ttsText": "يُكَذِّبُ"
+        },
+        {
+          "id": "ch13_6",
+          "arabic": "بِٱلدِّينِ",
+          "transliteration": "bil-dīni",
+          "pronunciationTip": "Baa -> doubled Daal + Yaa Madd: Bid-dee-ni.",
+          "ruleTag": "Shaddah + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/107_001_004.mp3"
+          ],
+          "ttsText": "بِٱلدِّينِ"
+        },
+        {
+          "id": "ch13_7",
+          "arabic": "سِجِّيلٍۢ",
+          "transliteration": "sijjīlin",
+          "pronunciationTip": "Jeem Shaddah + Yaa Madd + Kasratain: Sij-jee-lin.",
+          "ruleTag": "Shaddah + Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_004_004.mp3"
+          ],
+          "ttsText": "سِجِّيلٍۢ"
+        },
+        {
+          "id": "ch13_8",
+          "arabic": "ٱلنَّفَّـٰثَـٰتِ",
+          "transliteration": "l-nafāthāti",
+          "pronunciationTip": "Noon Wajib Ghunnah + Faa Shaddah + double Standing Fatha: An-naf-faa-thaa-ti.",
+          "ruleTag": "Multiple Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_004_003.mp3"
+          ],
+          "ttsText": "ٱلنَّفَّـٰثَـٰتِ"
+        },
+        {
+          "id": "ch13_9",
+          "arabic": "ٱلصَّمَدُ",
+          "transliteration": "l-ṣamadu",
+          "pronunciationTip": "Heavy Saad Shaddah cleanly rounded: As-Sa-mad.",
+          "ruleTag": "Sun Letter",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_002_002.mp3"
+          ],
+          "ttsText": "ٱلصَّمَدُ"
+        },
+        {
+          "id": "ch13_10",
+          "arabic": "ٱلْحَقُّ",
+          "transliteration": "l-ḥaqu",
+          "pronunciationTip": "Strong Qalqalah pause if stopping on Qaaf Shaddah: Al-Haqq.",
+          "ruleTag": "Shaddah + Qalqalah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/013_001_012.mp3"
+          ],
+          "ttsText": "ٱلْحَقُّ"
+        },
+        {
+          "id": "ch13_11",
+          "arabic": "ٱلْقَيُّومُ ۚ",
+          "transliteration": "l-qayūmu",
+          "pronunciationTip": "Yaa Shaddah + Waw Madd: Al-Qay-yuu-mu.",
+          "ruleTag": "Shaddah + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_255_007.mp3"
+          ],
+          "ttsText": "ٱلْقَيُّومُ ۚ"
+        },
+        {
+          "id": "ch13_12",
+          "arabic": "ٱلْعَلِىُّ",
+          "transliteration": "l-ʿaliyu",
+          "pronunciationTip": "Doubled Yaa at end: Al-'A-liyyu.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_255_057.mp3"
+          ],
+          "ttsText": "ٱلْعَلِىُّ"
+        },
+        {
+          "id": "ch13_13",
+          "arabic": "كُرْسِيُّهُ",
+          "transliteration": "kur'siyyuhu",
+          "pronunciationTip": "Raa Sukoon + Yaa Shaddah: Kur-siy-yu-hu.",
+          "ruleTag": "Sukoon + Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_255_048.mp3"
+          ],
+          "ttsText": "كُرْسِيُّهُ"
+        },
+        {
+          "id": "ch13_14",
+          "arabic": "نَزَّلْنَا",
+          "transliteration": "nazzalnā",
+          "pronunciationTip": "Zaa Shaddah + Laam Sukoon + Madd Alif: Naz-zal-naa.",
+          "ruleTag": "Shaddah + Sukoon",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_023_006.mp3"
+          ],
+          "ttsText": "نَزَّلْنَا"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 14,
+      "title": "Shaddah After Madd & Double Shaddah",
+      "arabicTitle": "الدرس ١٤: التشديد مع المد",
+      "subtitle": "6-Count Heavy Stretch & Linked Shaddahs",
+      "ruleExplanation": "When a Madd letter comes directly before a Shaddah inside one word (like الضَّآلِّينَ), hold the Madd for 6 full counts before pressing the Shaddah.",
+      "items": [
+        {
+          "id": "ch14_1",
+          "arabic": "وَلَا ٱلضَّآلِّينَ",
+          "transliteration": "walā l-ḍālīna",
+          "pronunciationTip": "Madd Lazim Kalimi Muthaqqal: stretch Alif after Daad for 6 counts THEN hold Laam Shaddah cleanly!",
+          "ruleTag": "Madd Lazim 6",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_007_008.mp3",
+            "https://audio.qurancdn.com/wbw/001_007_009.mp3"
+          ],
+          "ttsText": "وَلَا ٱلضَّآلِّينَ"
+        },
+        {
+          "id": "ch14_2",
+          "arabic": "شَرِّ غَاسِقٍ",
+          "transliteration": "sharri ghāsiqin",
+          "pronunciationTip": "Check Raa Shaddah followed immediately by Ghayn.",
+          "ruleTag": "Shaddah Phrase",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_003_002.mp3",
+            "https://audio.qurancdn.com/wbw/113_003_003.mp3"
+          ],
+          "ttsText": "شَرِّ غَاسِقٍ"
+        },
+        {
+          "id": "ch14_3",
+          "arabic": "شَرِّ ٱلْوَسْوَاسِ",
+          "transliteration": "sharri l-waswāsi",
+          "pronunciationTip": "Shar-ril-was-waa-si: link Shaddah seamlessly into Laam Sukoon.",
+          "ruleTag": "Linked Phrase",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_004_002.mp3",
+            "https://audio.qurancdn.com/wbw/114_004_003.mp3"
+          ],
+          "ttsText": "شَرِّ ٱلْوَسْوَاسِ"
+        },
+        {
+          "id": "ch14_4",
+          "arabic": "ٱلْخَنَّاسِ",
+          "transliteration": "l-khanāsi",
+          "pronunciationTip": "Hold Noon Wajib Ghunnah 2 counts in Al-Khan-naa-si.",
+          "ruleTag": "Ghunnah + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_004_004.mp3"
+          ],
+          "ttsText": "ٱلْخَنَّاسِ"
+        },
+        {
+          "id": "ch14_5",
+          "arabic": "تَنَزَّلُ",
+          "transliteration": "tanazzalu",
+          "pronunciationTip": "Double consonant movement before Zaa Shaddah: Ta-naz-za-lu.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/097_004_001.mp3"
+          ],
+          "ttsText": "تَنَزَّلُ"
+        },
+        {
+          "id": "ch14_6",
+          "arabic": "وَٱلرُّوحُ",
+          "transliteration": "wal-rūḥu",
+          "pronunciationTip": "Sun letter Raa Shaddah + Waw Madd: War-ruu-hu.",
+          "ruleTag": "Sun + Madd",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/097_004_003.mp3"
+          ],
+          "ttsText": "وَٱلرُّوحُ"
+        },
+        {
+          "id": "ch14_7",
+          "arabic": "لَتُسْـَٔلُنَّ",
+          "transliteration": "latus'alunna",
+          "pronunciationTip": "Noon Wajib Ghunnah Shaddah at ending: La-tus-'a-lun-na.",
+          "ruleTag": "Ghunnah + Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/102_008_002.mp3"
+          ],
+          "ttsText": "لَتُسْـَٔلُنَّ"
+        },
+        {
+          "id": "ch14_8",
+          "arabic": "ٱلْقَيِّمَةِ",
+          "transliteration": "l-qayimati",
+          "pronunciationTip": "Yaa Shaddah inside Al-Qay-yi-ma-ti.",
+          "ruleTag": "Shaddah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/098_005_017.mp3"
+          ],
+          "ttsText": "ٱلْقَيِّمَةِ"
+        },
+        {
+          "id": "ch14_9",
+          "arabic": "ٱلشِّتَآءِ",
+          "transliteration": "l-shitāi",
+          "pronunciationTip": "Madd Muttasil (4-5 counts) after Sheen Shaddah: Ash-shi-taa-i.",
+          "ruleTag": "Shaddah + Madd 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_002_003.mp3"
+          ],
+          "ttsText": "ٱلشِّتَآءِ"
+        },
+        {
+          "id": "ch14_10",
+          "arabic": "وَٱلصَّيْفِ",
+          "transliteration": "wal-ṣayfi",
+          "pronunciationTip": "Heavy Saad Shaddah into Yaa Leen: Was-say-fi.",
+          "ruleTag": "Shaddah + Leen",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_002_004.mp3"
+          ],
+          "ttsText": "وَٱلصَّيْفِ"
+        },
+        {
+          "id": "ch14_11",
+          "arabic": "كَصَيِّبٍۢ",
+          "transliteration": "kaṣayyibin",
+          "pronunciationTip": "Yaa Shaddah + Kasra + Tanween: Ka-say-yi-bin.",
+          "ruleTag": "Shaddah + Tanween",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_019_002.mp3"
+          ],
+          "ttsText": "كَصَيِّبٍۢ"
+        },
+        {
+          "id": "ch14_12",
+          "arabic": "بِرَبِّ ٱلنَّاسِ",
+          "transliteration": "birabbi l-nāsi",
+          "pronunciationTip": "Connect two Shaddahs across word boundary cleanly: Bi-rab-bin-naas.",
+          "ruleTag": "Double Phrase",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_001_003.mp3",
+            "https://audio.qurancdn.com/wbw/114_001_004.mp3"
+          ],
+          "ttsText": "بِرَبِّ ٱلنَّاسِ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 15,
+      "title": "Noon Sakinah & Tanween (4 Pillars)",
+      "arabicTitle": "الدرس ١٥: أحكام النون الساكنة والتنوين",
+      "subtitle": "Izhar • Idgham • Iqlab • Ikhfa",
+      "ruleExplanation": "Master all 4 classic Tajweed rules when Noon Sukoon or Tanween meets the following letter: Throat clarity (Izhar), Merging (Idgham), Switching to Meem (Iqlab), or Concealing (Ikhfa).",
+      "items": [
+        {
+          "id": "ch15_1",
+          "arabic": "مِّنْ خَوْفٍۭ",
+          "transliteration": "min khawfin",
+          "pronunciationTip": "IZHAR: Noon Sukoon before throat Khaa — pronounce 'min' crisply without nasal linger!",
+          "ruleTag": "Izhar (Throat)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_004_006.mp3",
+            "https://audio.qurancdn.com/wbw/106_004_007.mp3"
+          ],
+          "ttsText": "مِّنْ خَوْفٍۭ"
+        },
+        {
+          "id": "ch15_2",
+          "arabic": "ذَرَّةٍ خَيْرًۭا",
+          "transliteration": "dharratin khayran",
+          "pronunciationTip": "IZHAR: Tanween before Khaa — pronounce '-tin' clearly, then Khaa.",
+          "ruleTag": "Izhar (Throat)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/099_007_004.mp3",
+            "https://audio.qurancdn.com/wbw/099_007_005.mp3"
+          ],
+          "ttsText": "ذَرَّةٍ خَيْرًۭا"
+        },
+        {
+          "id": "ch15_3",
+          "arabic": "كُفُوًا أَحَدٌۢ",
+          "transliteration": "kufuwan aḥadun",
+          "pronunciationTip": "IZHAR: Tanween before Hamzah — crisp '-wan', then 'Ahadun'.",
+          "ruleTag": "Izhar (Throat)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_004_004.mp3",
+            "https://audio.qurancdn.com/wbw/112_004_005.mp3"
+          ],
+          "ttsText": "كُفُوًا أَحَدٌۢ"
+        },
+        {
+          "id": "ch15_4",
+          "arabic": "عَنْهُ",
+          "transliteration": "ʿanhu",
+          "pronunciationTip": "IZHAR: Noon Sukoon before throat Haa inside one word: 'An-hu.",
+          "ruleTag": "Izhar (Throat)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_002_003.mp3"
+          ],
+          "ttsText": "عَنْهُ"
+        },
+        {
+          "id": "ch15_5",
+          "arabic": "أَنْعَمْتَ",
+          "transliteration": "anʿamta",
+          "pronunciationTip": "IZHAR: Noon Sukoon before throat Ayn inside one word: An-'amta.",
+          "ruleTag": "Izhar (Throat)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_007_003.mp3"
+          ],
+          "ttsText": "أَنْعَمْتَ"
+        },
+        {
+          "id": "ch15_6",
+          "arabic": "فَمَن يَعْمَلْ",
+          "transliteration": "faman yaʿmal",
+          "pronunciationTip": "IDGHAM + GHUNNAH: Merge Noon into Yaa with 2-count nasal sound: Fa-may-ya'-mal.",
+          "ruleTag": "Idgham Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/099_007_001.mp3",
+            "https://audio.qurancdn.com/wbw/099_007_002.mp3"
+          ],
+          "ttsText": "فَمَن يَعْمَلْ"
+        },
+        {
+          "id": "ch15_7",
+          "arabic": "لَهَبٍۢ وَتَبَّ",
+          "transliteration": "lahabin watabba",
+          "pronunciationTip": "IDGHAM + GHUNNAH: Merge Tanween into Waaw with nasal hold: La-ha-biw-wa-tabb.",
+          "ruleTag": "Idgham Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_001_004.mp3",
+            "https://audio.qurancdn.com/wbw/111_001_005.mp3"
+          ],
+          "ttsText": "لَهَبٍۢ وَتَبَّ"
+        },
+        {
+          "id": "ch15_8",
+          "arabic": "بِحِجَارَةٍۢ مِّن",
+          "transliteration": "biḥijāratin min",
+          "pronunciationTip": "IDGHAM + GHUNNAH: Merge Tanween into Meem with 2-count nasal hold: Bi-hi-jaa-ra-tim-min.",
+          "ruleTag": "Idgham Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_004_002.mp3",
+            "https://audio.qurancdn.com/wbw/105_004_003.mp3"
+          ],
+          "ttsText": "بِحِجَارَةٍۢ مِّن"
+        },
+        {
+          "id": "ch15_9",
+          "arabic": "مِّن مَّسَدٍۭ",
+          "transliteration": "min masadin",
+          "pronunciationTip": "IDGHAM + GHUNNAH: Merge Noon into Meem with 2-count hold: Mim-ma-sad.",
+          "ruleTag": "Idgham Ghunnah",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_005_004.mp3",
+            "https://audio.qurancdn.com/wbw/111_005_005.mp3"
+          ],
+          "ttsText": "مِّن مَّسَدٍۭ"
+        },
+        {
+          "id": "ch15_10",
+          "arabic": "مِّن رَّبِّهِمْ ۖ",
+          "transliteration": "min rabbihim",
+          "pronunciationTip": "IDGHAM WITHOUT GHUNNAH: Merge Noon completely into Raa (0 nasal hum): Mir-rab-bi-him.",
+          "ruleTag": "Idgham Pure",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_005_004.mp3",
+            "https://audio.qurancdn.com/wbw/002_005_005.mp3"
+          ],
+          "ttsText": "مِّن رَّبِّهِمْ ۖ"
+        },
+        {
+          "id": "ch15_11",
+          "arabic": "هُدًۭى لِّلْمُتَّقِينَ",
+          "transliteration": "hudan lil'muttaqīna",
+          "pronunciationTip": "IDGHAM WITHOUT GHUNNAH: Merge Tanween completely into Laam (0 nasal hum): Hu-dal-lil-mut-ta-qeen.",
+          "ruleTag": "Idgham Pure",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_002_008.mp3",
+            "https://audio.qurancdn.com/wbw/002_002_009.mp3"
+          ],
+          "ttsText": "هُدًۭى لِّلْمُتَّقِينَ"
+        },
+        {
+          "id": "ch15_12",
+          "arabic": "مِنۢ بَعْدِ",
+          "transliteration": "min baʿdi",
+          "pronunciationTip": "IQLAB: Small Meem marks converting Noon before Baa into concealed 2-count 'mim-ba'di'.",
+          "ruleTag": "Iqlab (Change)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_027_005.mp3",
+            "https://audio.qurancdn.com/wbw/002_027_006.mp3"
+          ],
+          "ttsText": "مِنۢ بَعْدِ"
+        },
+        {
+          "id": "ch15_13",
+          "arabic": "مُحِيطٌۢ بِٱلْكَـٰفِرِينَ",
+          "transliteration": "muḥīṭun bil-kāfirīna",
+          "pronunciationTip": "IQLAB: Tanween before Baa flips smoothly to soft 'mu-hee-tum-bil-kaa-fi-reen'.",
+          "ruleTag": "Iqlab (Change)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_019_019.mp3",
+            "https://audio.qurancdn.com/wbw/002_019_020.mp3"
+          ],
+          "ttsText": "مُحِيطٌۢ بِٱلْكَـٰفِرِينَ"
+        },
+        {
+          "id": "ch15_14",
+          "arabic": "مِن شَرِّ",
+          "transliteration": "min sharri",
+          "pronunciationTip": "IKHFA: Hover tongue near Sheen (not touching Noon) with 2-count nasal sound: Min shar-ri.",
+          "ruleTag": "Ikhfa (Hide)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/113_002_001.mp3",
+            "https://audio.qurancdn.com/wbw/113_002_002.mp3"
+          ],
+          "ttsText": "مِن شَرِّ"
+        },
+        {
+          "id": "ch15_15",
+          "arabic": "مِّن كُلِّ",
+          "transliteration": "min kulli",
+          "pronunciationTip": "IKHFA: Prepare back of tongue at Kaaf while humming 2 counts: Ming kul-li.",
+          "ruleTag": "Ikhfa (Hide)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/097_004_007.mp3",
+            "https://audio.qurancdn.com/wbw/097_004_008.mp3"
+          ],
+          "ttsText": "مِّن كُلِّ"
+        },
+        {
+          "id": "ch15_16",
+          "arabic": "ٱلْإِنسَـٰنَ",
+          "transliteration": "l-insāna",
+          "pronunciationTip": "IKHFA: Noon concealed before Seen inside one word: Al-Ing-saa-na.",
+          "ruleTag": "Ikhfa (Hide)",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/103_002_002.mp3"
+          ],
+          "ttsText": "ٱلْإِنسَـٰنَ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 16,
+      "title": "Meem Sakinah & Rules of Madd",
+      "arabicTitle": "الدرس ١٦: أحكام الميم الساكنة والمدود",
+      "subtitle": "Ikhfa/Idgham/Izhar Shafawi & Long Madd (4-6 Counts)",
+      "ruleExplanation": "Master lip-based Meem Sakinah rules alongside Connected (Muttasil 4-5), Separated (Munfasil 4-5), and Compulsory (Lazim 6) Madd.",
+      "items": [
+        {
+          "id": "ch16_1",
+          "arabic": "تَرْمِيهِم بِحِجَارَةٍۢ",
+          "transliteration": "tarmīhim biḥijāratin",
+          "pronunciationTip": "IKHFA SHAFAWI: Meem Sukoon before Baa — lightly rest lips with 2-count Ghunnah: Tar-mee-him bi-hi-jaa-ra-tin.",
+          "ruleTag": "Ikhfa Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_004_001.mp3",
+            "https://audio.qurancdn.com/wbw/105_004_002.mp3"
+          ],
+          "ttsText": "تَرْمِيهِم بِحِجَارَةٍۢ"
+        },
+        {
+          "id": "ch16_2",
+          "arabic": "رَبَّهُم بِٱلْغَيْبِ",
+          "transliteration": "rabbahum bil-ghaybi",
+          "pronunciationTip": "IKHFA SHAFAWI: Meem Sukoon before Baa: Rab-ba-hum bil-ghaybi.",
+          "ruleTag": "Ikhfa Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/067_012_004.mp3",
+            "https://audio.qurancdn.com/wbw/067_012_005.mp3"
+          ],
+          "ttsText": "رَبَّهُم بِٱلْغَيْبِ"
+        },
+        {
+          "id": "ch16_3",
+          "arabic": "عَلَيْهِم مُّؤْصَدَةٌۭ",
+          "transliteration": "ʿalayhim mu'ṣadatun",
+          "pronunciationTip": "IDGHAM SHAFAWI: Meem Sukoon merges into next Meem with 2-count Ghunnah: 'A-lay-him-mu'-sa-dah.",
+          "ruleTag": "Idgham Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/104_008_002.mp3",
+            "https://audio.qurancdn.com/wbw/104_008_003.mp3"
+          ],
+          "ttsText": "عَلَيْهِم مُّؤْصَدَةٌۭ"
+        },
+        {
+          "id": "ch16_4",
+          "arabic": "لَهُم مَّغْفِرَةٌۭ",
+          "transliteration": "lahum maghfiratun",
+          "pronunciationTip": "IDGHAM SHAFAWI: La-hum magh-fi-ra-tun (merge both Meems cleanly for 2 counts).",
+          "ruleTag": "Idgham Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/067_012_006.mp3",
+            "https://audio.qurancdn.com/wbw/067_012_007.mp3"
+          ],
+          "ttsText": "لَهُم مَّغْفِرَةٌۭ"
+        },
+        {
+          "id": "ch16_5",
+          "arabic": "أَطْعَمَهُم مِّن",
+          "transliteration": "aṭʿamahum min",
+          "pronunciationTip": "IDGHAM SHAFAWI: At-'a-ma-hum min (2 counts).",
+          "ruleTag": "Idgham Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/106_004_002.mp3",
+            "https://audio.qurancdn.com/wbw/106_004_003.mp3"
+          ],
+          "ttsText": "أَطْعَمَهُم مِّن"
+        },
+        {
+          "id": "ch16_6",
+          "arabic": "أَلَمْ تَرَ",
+          "transliteration": "alam tara",
+          "pronunciationTip": "IZHAR SHAFAWI: Meem Sukoon before Taa — pronounce Meem clearly with 0 extra hold!",
+          "ruleTag": "Izhar Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_001_001.mp3",
+            "https://audio.qurancdn.com/wbw/105_001_002.mp3"
+          ],
+          "ttsText": "أَلَمْ تَرَ"
+        },
+        {
+          "id": "ch16_7",
+          "arabic": "كَيْدَهُمْ فِى",
+          "transliteration": "kaydahum fī",
+          "pronunciationTip": "IZHAR SHAFAWI: Especially avoid hiding Meem before Faa/Waaw: Kay-da-hum fee.",
+          "ruleTag": "Izhar Shafawi",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/105_002_003.mp3",
+            "https://audio.qurancdn.com/wbw/105_002_004.mp3"
+          ],
+          "ttsText": "كَيْدَهُمْ فِى"
+        },
+        {
+          "id": "ch16_8",
+          "arabic": "جَآءَ",
+          "transliteration": "jāa",
+          "pronunciationTip": "MADD MUTTASIL (4-5 counts): Madd letter + Hamzah in SAME word: Jaaa-'a.",
+          "ruleTag": "Madd Muttasil 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/110_001_002.mp3"
+          ],
+          "ttsText": "جَآءَ"
+        },
+        {
+          "id": "ch16_9",
+          "arabic": "ٱلسَّمَآءِ",
+          "transliteration": "l-samāi",
+          "pronunciationTip": "MADD MUTTASIL (4-5 counts): As-sa-maaa-i.",
+          "ruleTag": "Madd Muttasil 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_019_004.mp3"
+          ],
+          "ttsText": "ٱلسَّمَآءِ"
+        },
+        {
+          "id": "ch16_10",
+          "arabic": "ٱلْمَلَـٰٓئِكَةُ",
+          "transliteration": "l-malāikatu",
+          "pronunciationTip": "MADD MUTTASIL (4-5 counts): Al-ma-laaa-i-ka-tu.",
+          "ruleTag": "Madd Muttasil 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/097_004_002.mp3"
+          ],
+          "ttsText": "ٱلْمَلَـٰٓئِكَةُ"
+        },
+        {
+          "id": "ch16_11",
+          "arabic": "إِنَّآ أَعْطَيْنَـٰكَ",
+          "transliteration": "innā aʿṭaynāka",
+          "pronunciationTip": "MADD MUNFASIL (4-5 counts): Madd ends one word, Hamzah begins the next: In-naaa a'-tay-naa-ka.",
+          "ruleTag": "Madd Munfasil 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/108_001_001.mp3",
+            "https://audio.qurancdn.com/wbw/108_001_002.mp3"
+          ],
+          "ttsText": "إِنَّآ أَعْطَيْنَـٰكَ"
+        },
+        {
+          "id": "ch16_12",
+          "arabic": "يَـٰٓأَيُّهَا",
+          "transliteration": "yāayyuhā",
+          "pronunciationTip": "MADD MUNFASIL (4-5 counts): Yaaa ay-yu-haa.",
+          "ruleTag": "Madd Munfasil 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/109_001_002.mp3"
+          ],
+          "ttsText": "يَـٰٓأَيُّهَا"
+        },
+        {
+          "id": "ch16_13",
+          "arabic": "يَدَآ أَبِى",
+          "transliteration": "yadā abī",
+          "pronunciationTip": "MADD MUNFASIL (4-5 counts): Ya-daaa a-bee.",
+          "ruleTag": "Madd Munfasil 4-5",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/111_001_002.mp3",
+            "https://audio.qurancdn.com/wbw/111_001_003.mp3"
+          ],
+          "ttsText": "يَدَآ أَبِى"
+        },
+        {
+          "id": "ch16_14",
+          "arabic": "ٱلضَّآلِّينَ",
+          "transliteration": "l-ḍālīna",
+          "pronunciationTip": "MADD LAZIM (6 counts): Stretch before Shaddah full 6 beats: Ad-Daaal-leen.",
+          "ruleTag": "Madd Lazim 6",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_007_009.mp3"
+          ],
+          "ttsText": "ٱلضَّآلِّينَ"
+        }
+      ]
+    },
+    {
+      "chapterNumber": 17,
+      "title": "Waqf (Stopping Signs) & Surah Practice",
+      "arabicTitle": "الدرس ١٧: علامات الوقف وتطبيق عملي",
+      "subtitle": "Pause Symbols & Fluency Check",
+      "ruleExplanation": "Recognize standard Mushaf pause markers (مـ، لا، ج، قلى، صلى، ۛ ۛ) and practice full smooth verses like a confident reader.",
+      "items": [
+        {
+          "id": "ch17_1",
+          "arabic": "مـ",
+          "transliteration": "Waqf Lazim (Mandatory Stop)",
+          "pronunciationTip": "Compulsory pause: continuing may distort meaning.",
+          "ruleTag": "Must Stop",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "قف لزوما"
+        },
+        {
+          "id": "ch17_2",
+          "arabic": "لا",
+          "transliteration": "Laa (Do Not Stop)",
+          "pronunciationTip": "Avoid pausing here; read straight into the following word.",
+          "ruleTag": "Keep Going",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "لا تقف"
+        },
+        {
+          "id": "ch17_3",
+          "arabic": "ج",
+          "transliteration": "Waqf Ja'iz (Optional Stop)",
+          "pronunciationTip": "Permissible to either stop cleanly or continue.",
+          "ruleTag": "Optional Stop",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "وقف جائز"
+        },
+        {
+          "id": "ch17_4",
+          "arabic": "قلى",
+          "transliteration": "Al-Waqfu Awla (Stopping Preferred)",
+          "pronunciationTip": "Stopping here is better, though continuing is allowed.",
+          "ruleTag": "Stop Preferred",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "الوقف أولى"
+        },
+        {
+          "id": "ch17_5",
+          "arabic": "صلى",
+          "transliteration": "Al-Waslu Awla (Continuing Preferred)",
+          "pronunciationTip": "Continuing in one breath is better, though stopping is allowed.",
+          "ruleTag": "Continue Preferred",
+          "audioAssets": [],
+          "audioUrls": [],
+          "ttsText": "الوصل أولى"
+        },
+        {
+          "id": "ch17_6",
+          "arabic": "لَا رَيْبَ ۛ فِيهِ ۛ",
+          "transliteration": "lā rayba fīhi",
+          "pronunciationTip": "MU'ANAQAH (ۛ ۛ): Stop at EITHER marked spot (laa rayb — OR — feeh), never both!",
+          "ruleTag": "Embracing Stop",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/002_002_003.mp3",
+            "https://audio.qurancdn.com/wbw/002_002_004.mp3",
+            "https://audio.qurancdn.com/wbw/002_002_006.mp3"
+          ],
+          "ttsText": "لَا رَيْبَ ۛ فِيهِ ۛ"
+        },
+        {
+          "id": "ch17_7",
+          "arabic": "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+          "transliteration": "bis'mi l-lahi l-raḥmāni l-raḥīmi",
+          "pronunciationTip": "Practice Basmalah cleanly; pause on last syllable with 2/4/6 Madd 'Arid lis-Sukoon.",
+          "ruleTag": "Guided Practice",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_001_001.mp3",
+            "https://audio.qurancdn.com/wbw/001_001_002.mp3",
+            "https://audio.qurancdn.com/wbw/001_001_003.mp3",
+            "https://audio.qurancdn.com/wbw/001_001_004.mp3"
+          ],
+          "ttsText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+        },
+        {
+          "id": "ch17_8",
+          "arabic": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
+          "transliteration": "al-ḥamdu lillahi rabbi l-ʿālamīna",
+          "pronunciationTip": "Al-Fatiha 1:2 — keep Sukoon, Shaddah, and final Waqf stretch steady.",
+          "ruleTag": "Guided Practice",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/001_002_001.mp3",
+            "https://audio.qurancdn.com/wbw/001_002_002.mp3",
+            "https://audio.qurancdn.com/wbw/001_002_003.mp3",
+            "https://audio.qurancdn.com/wbw/001_002_004.mp3"
+          ],
+          "ttsText": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ"
+        },
+        {
+          "id": "ch17_9",
+          "arabic": "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+          "transliteration": "qul huwa l-lahu aḥadun",
+          "pronunciationTip": "Al-Ikhlas 112:1 — apply Qalqalah on final Daal when stopping on 'Ahad'.",
+          "ruleTag": "Guided Practice",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_001_001.mp3",
+            "https://audio.qurancdn.com/wbw/112_001_002.mp3",
+            "https://audio.qurancdn.com/wbw/112_001_003.mp3",
+            "https://audio.qurancdn.com/wbw/112_001_004.mp3"
+          ],
+          "ttsText": "قُلْ هُوَ ٱللَّهُ أَحَدٌ"
+        },
+        {
+          "id": "ch17_10",
+          "arabic": "ٱللَّهُ ٱلصَّمَدُ",
+          "transliteration": "al-lahu l-ṣamadu",
+          "pronunciationTip": "Al-Ikhlas 112:2 — Allaa-hus-Sa-mad (strong Qalqalah when stopping on Daal).",
+          "ruleTag": "Guided Practice",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_002_001.mp3",
+            "https://audio.qurancdn.com/wbw/112_002_002.mp3"
+          ],
+          "ttsText": "ٱللَّهُ ٱلصَّمَدُ"
+        },
+        {
+          "id": "ch17_11",
+          "arabic": "لَمْ يَلِدْ وَلَمْ يُولَدْ",
+          "transliteration": "lam yalid walam yūlad",
+          "pronunciationTip": "Al-Ikhlas 112:3 — keep Izhar Shafawi crisp and end on Qalqalah 'yuu-lad'.",
+          "ruleTag": "Guided Practice",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/112_003_001.mp3",
+            "https://audio.qurancdn.com/wbw/112_003_002.mp3",
+            "https://audio.qurancdn.com/wbw/112_003_003.mp3",
+            "https://audio.qurancdn.com/wbw/112_003_004.mp3"
+          ],
+          "ttsText": "لَمْ يَلِدْ وَلَمْ يُولَدْ"
+        },
+        {
+          "id": "ch17_12",
+          "arabic": "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ",
+          "transliteration": "qul aʿūdhu birabbi l-nāsi",
+          "pronunciationTip": "An-Naas 114:1 — apply 2-count Wajib Ghunnah and 4-count Waqf stretch on 'naas'.",
+          "ruleTag": "Guided Practice",
+          "audioAssets": [],
+          "audioUrls": [
+            "https://audio.qurancdn.com/wbw/114_001_001.mp3",
+            "https://audio.qurancdn.com/wbw/114_001_002.mp3",
+            "https://audio.qurancdn.com/wbw/114_001_003.mp3",
+            "https://audio.qurancdn.com/wbw/114_001_004.mp3"
+          ],
+          "ttsText": "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ"
+        }
+      ]
+    }
+  ]
+}

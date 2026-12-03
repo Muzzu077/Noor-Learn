@@ -16,14 +16,14 @@ class ProphetRepositoryImpl @Inject constructor(
         try {
             val response = supabaseClient.postgrest["prophets"].select().decodeList<ProphetDto>()
             if (response.isNotEmpty()) {
-                return@withContext response.map { dto ->
+                return@withContext response.sortedBy { it.id }.map { dto ->
                     Prophet(
-                        id = dto.id.toIntOrNull() ?: dto.id.hashCode(),
-                        name = dto.nameEnglish,
-                        arabicName = dto.nameArabic,
-                        period = dto.timelineEra,
-                        summary = dto.shortSummary,
-                        moralLesson = dto.fullStory,
+                        id = dto.id,
+                        name = dto.name,
+                        arabicName = dto.arabicName,
+                        period = dto.period,
+                        summary = dto.summary,
+                        moralLesson = dto.moralLesson,
                         imageUrl = dto.imageUrl,
                         audioUrl = dto.audioUrl
                     )

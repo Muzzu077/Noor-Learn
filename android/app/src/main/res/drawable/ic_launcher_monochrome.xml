@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Single-tone silhouette with open book cutout for Android 13+ themed icons -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,25.7 L62.3,34 L74,34 L74,45.7 L82.3,54 L74,62.3 L74,74 L62.3,74 L54,82.3 L45.7,74 L34,74 L34,62.3 L25.7,54 L34,45.7 L34,34 L45.7,34 Z M53.3,51 C48.8,48.2 43.2,48.2 38.8,50.2 L38.8,65.6 C43.2,63.7 48.8,63.8 53.3,66.4 Z M54.7,51 C59.2,48.2 64.8,48.2 69.2,50.2 L69.2,65.6 C64.8,63.7 59.2,63.8 54.7,66.4 Z" />
+</vector>

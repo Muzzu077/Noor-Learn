@@ -1,7 +1,8 @@
 -- SQL Migration for NoorLearn (Supabase)
+-- Safe to run multiple times (idempotent) on an existing Supabase project.
 
 -- User Profiles table
-create table public.user_profiles (
+create table if not exists public.user_profiles (
   id uuid references auth.users(id) on delete cascade not null primary key,
   name text,
   role_mode text,
@@ -16,12 +17,17 @@ create table public.user_profiles (
 
 -- Enable RLS for user_profiles
 alter table public.user_profiles enable row level security;
+drop policy if exists "Users can view own profile" on public.user_profiles;
 create policy "Users can view own profile" on public.user_profiles for select using (auth.uid() = id);
+drop policy if exists "Users can insert own profile" on public.user_profiles;
 create policy "Users can insert own profile" on public.user_profiles for insert with check (auth.uid() = id);
+drop policy if exists "Users can update own profile" on public.user_profiles;
 create policy "Users can update own profile" on public.user_profiles for update using (auth.uid() = id);
+drop policy if exists "Users can delete own profile" on public.user_profiles;
+create policy "Users can delete own profile" on public.user_profiles for delete using (auth.uid() = id);
 
 -- Surahs table
-create table public.surahs (
+create table if not exists public.surahs (
   id integer primary key,
   name_arabic text not null,
   name_english_translation text not null,
@@ -29,10 +35,11 @@ create table public.surahs (
   number_of_ayahs integer not null
 );
 alter table public.surahs enable row level security;
+drop policy if exists "Surahs are public" on public.surahs;
 create policy "Surahs are public" on public.surahs for select using (true);
 
 -- Ayahs table
-create table public.ayahs (
+create table if not exists public.ayahs (
   id integer primary key,
   surah_id integer references public.surahs(id) on delete cascade,
   ayah_number integer not null,
@@ -41,10 +48,11 @@ create table public.ayahs (
   audio_url text
 );
 alter table public.ayahs enable row level security;
+drop policy if exists "Ayahs are public" on public.ayahs;
 create policy "Ayahs are public" on public.ayahs for select using (true);
 
 -- Hadiths table
-create table public.hadiths (
+create table if not exists public.hadiths (
   id text primary key,
   collection_id text not null,
   hadith_number text not null,
@@ -53,22 +61,26 @@ create table public.hadiths (
   is_daily boolean default false
 );
 alter table public.hadiths enable row level security;
+drop policy if exists "Hadiths are public" on public.hadiths;
 create policy "Hadiths are public" on public.hadiths for select using (true);
 
 -- Prophets table
-create table public.prophets (
-  id text primary key,
-  name_arabic text not null,
-  name_english text not null,
-  short_summary text not null,
-  full_story text not null,
-  timeline_era text not null
+create table if not exists public.prophets (
+  id integer primary key,
+  name text not null,
+  arabic_name text not null,
+  period text,
+  summary text,
+  moral_lesson text,
+  image_url text,
+  audio_url text
 );
 alter table public.prophets enable row level security;
+drop policy if exists "Prophets are public" on public.prophets;
 create policy "Prophets are public" on public.prophets for select using (true);
 
 -- Bookmarks table
-create table public.bookmarks (
+create table if not exists public.bookmarks (
   id text primary key,
   user_id uuid references auth.users(id) on delete cascade,
   type text not null,
@@ -76,12 +88,34 @@ create table public.bookmarks (
   timestamp bigint not null
 );
 alter table public.bookmarks enable row level security;
+drop policy if exists "Users manage own bookmarks" on public.bookmarks;
 create policy "Users manage own bookmarks" on public.bookmarks for select using (auth.uid() = user_id);
+drop policy if exists "Users can insert bookmarks" on public.bookmarks;
 create policy "Users can insert bookmarks" on public.bookmarks for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can delete own bookmarks" on public.bookmarks;
 create policy "Users can delete own bookmarks" on public.bookmarks for delete using (auth.uid() = user_id);
 
+-- Reflections table (syncs with ReflectionDto / ReflectionJournalScreen)
+create table if not exists public.reflections (
+  id text primary key,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  content text not null,
+  date text not null,
+  linked_ayah_id integer,
+  created_at timestamptz default now()
+);
+alter table public.reflections enable row level security;
+drop policy if exists "Users can view own reflections" on public.reflections;
+create policy "Users can view own reflections" on public.reflections for select using (auth.uid() = user_id);
+drop policy if exists "Users can insert own reflections" on public.reflections;
+create policy "Users can insert own reflections" on public.reflections for insert with check (auth.uid() = user_id);
+drop policy if exists "Users can update own reflections" on public.reflections;
+create policy "Users can update own reflections" on public.reflections for update using (auth.uid() = user_id);
+drop policy if exists "Users can delete own reflections" on public.reflections;
+create policy "Users can delete own reflections" on public.reflections for delete using (auth.uid() = user_id);
+
 -- Recitation Logs table
-create table public.recitation_logs (
+create table if not exists public.recitation_logs (
   id text primary key,
   user_id uuid references auth.users(id) on delete cascade,
   surah_id integer,
@@ -92,6 +126,34 @@ create table public.recitation_logs (
   timestamp bigint not null
 );
 alter table public.recitation_logs enable row level security;
+drop policy if exists "Users view own recitation logs" on public.recitation_logs;
 create policy "Users view own recitation logs" on public.recitation_logs for select using (auth.uid() = user_id);
+drop policy if exists "Users insert own recitation logs" on public.recitation_logs;
 create policy "Users insert own recitation logs" on public.recitation_logs for insert with check (auth.uid() = user_id);
+drop policy if exists "Users delete own recitation logs" on public.recitation_logs;
 create policy "Users delete own recitation logs" on public.recitation_logs for delete using (auth.uid() = user_id);
+
+-- Account Deletion RPC (Google Play Store account-deletion requirement)
+create or replace function public.delete_user_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  current_uid uuid := auth.uid();
+begin
+  if current_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  delete from public.reflections where user_id = current_uid;
+  delete from public.recitation_logs where user_id = current_uid;
+  delete from public.bookmarks where user_id = current_uid;
+  delete from public.user_profiles where id = current_uid;
+  delete from auth.users where id = current_uid;
+end;
+$$;
+
+revoke all on function public.delete_user_account() from anon, public;
+grant execute on function public.delete_user_account() to authenticated;

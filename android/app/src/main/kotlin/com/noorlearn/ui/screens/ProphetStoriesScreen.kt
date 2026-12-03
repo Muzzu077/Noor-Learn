@@ -218,6 +218,29 @@ fun ProphetCard(
                 color = GrayText
             )
 
+            if (prophet.moralLesson.isNotBlank()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = LightGreen.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Key Moral Lesson",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = PrimaryGreen
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = prophet.moralLesson,
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                            color = DarkText
+                        )
+                    }
+                }
+            }
+
             // AI Explanation Section
             if (explanationText == null && !isExplainLoading) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -312,6 +335,7 @@ fun ProphetCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParaStoryCard(story: ParaStory) {
     Card(
@@ -374,10 +398,11 @@ fun ParaStoryCard(story: ParaStory) {
             )
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Badges row
-            Row(
+            // Badges flow cleanly across widths without clipping
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 story.themes.forEach { theme ->
                     Surface(

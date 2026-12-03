@@ -16,4 +16,7 @@ interface ReflectionDao {
 
     @Query("DELETE FROM reflections WHERE id = :id AND userId = :userId")
     suspend fun deleteReflection(id: String, userId: String)
+
+    @Query("DELETE FROM reflections WHERE userId = :userId")
+    suspend fun deleteReflectionsForUser(userId: String)
 }

@@ -89,9 +89,10 @@ fun ChatbotScreen(
         }
     }
 
-    LaunchedEffect(messages.size) {
+    LaunchedEffect(messages.size, isLoading) {
         if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size)
+            val targetIdx = (messages.lastIndex + if (isLoading) 1 else 0).coerceAtLeast(0)
+            listState.animateScrollToItem(targetIdx)
         }
     }
 
@@ -174,12 +175,12 @@ fun ChatbotScreen(
                 )
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White)
+                .background(BeigeBackground)
                 .gridBackground()
                 .padding(padding)
         ) {

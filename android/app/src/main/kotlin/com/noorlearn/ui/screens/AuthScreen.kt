@@ -14,9 +14,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,14 +61,17 @@ fun AuthScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
+    var pendingOnboarding by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         visible = true
     }
 
-    LaunchedEffect(user) {
+    LaunchedEffect(user, pendingOnboarding) {
         if (user != null) {
-            navController.navigate("dashboard") {
+            val destination = if (pendingOnboarding) "onboarding" else "dashboard"
+            pendingOnboarding = false
+            navController.navigate(destination) {
                 popUpTo("auth") { inclusive = true }
             }
         }
@@ -108,9 +113,11 @@ fun AuthScreen(
                                 .border(1.dp, PrimaryGreen.copy(alpha = 0.08f), RoundedCornerShape(24.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "✨",
-                                fontSize = 42.sp
+                            Icon(
+                                imageVector = Icons.Filled.AutoAwesome,
+                                contentDescription = "NoorLearn Emblem",
+                                tint = PrimaryGreen,
+                                modifier = Modifier.size(44.dp)
                             )
                         }
                         Spacer(modifier = Modifier.height(20.dp))
@@ -119,7 +126,7 @@ fun AuthScreen(
                             style = MaterialTheme.typography.displaySmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = DarkText,
-                                fontFamily = FontFamily.Serif
+                                fontFamily = LibreCaslonTextFontFamily
                             )
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -246,13 +253,11 @@ fun AuthScreen(
                         Button(
                             onClick = {
                                 if (isLogin) {
+                                    pendingOnboarding = false
                                     viewModel.signIn(email, password) { }
                                 } else {
-                                    viewModel.signUp(email, password, name) {
-                                        navController.navigate("onboarding") {
-                                            popUpTo("auth") { inclusive = true }
-                                        }
-                                    }
+                                    pendingOnboarding = true
+                                    viewModel.signUp(email, password, name) { }
                                 }
                             },
                             modifier = Modifier
@@ -322,6 +327,35 @@ fun AuthScreen(
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = { navController.navigate("legal/privacy") },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Privacy Policy",
+                                    color = GrayText,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            Text("•", color = GrayText, style = MaterialTheme.typography.labelMedium)
+                            TextButton(
+                                onClick = { navController.navigate("legal/terms") },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Terms & AI Disclaimer",
+                                    color = GrayText,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(36.dp))
@@ -365,8 +399,16 @@ private fun triggerGoogleSignIn(
                     Toast.makeText(context, "Welcome to NoorLearn!", Toast.LENGTH_SHORT).show()
                 }
             } else {
-                Toast.makeText(context, "Google Sign-In failed: Unsupported credential type", Toast.LENGTH_SHORT).show()
+                if (com.noorlearn.BuildConfig.DEBUG) {
+                    viewModel.signInWithGoogle("mock-google-id-token-555") {
+                        Toast.makeText(context, "Debug: Google Sign-in simulated successfully!", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(context, "Google Sign-In failed: Unsupported credential type", Toast.LENGTH_SHORT).show()
+                }
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             android.util.Log.w("AuthScreen", "Google Credential Manager failed, testing bypass if in DEBUG mode", e)
             if (com.noorlearn.BuildConfig.DEBUG) {

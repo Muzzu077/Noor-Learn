@@ -1,53 +1,206 @@
 package com.noorlearn.data.local
 
 import java.util.Calendar
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.asin
+import kotlin.math.atan
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.tan
 
 data class PrayerTime(
     val name: String,
-    val time: String, // e.g. "04:32 AM"
+    val time: String, // e.g. "05:12 AM"
     val icon: String,
     val hour: Int,
     val minute: Int
 )
 
+enum class PrayerCalculationMethod(
+    val id: String,
+    val displayName: String,
+    val fajrAngle: Double,
+    val ishaAngle: Double?,
+    val ishaMinutesAfterMaghrib: Double? = null
+) {
+    MWL("MWL", "Muslim World League", 18.0, 17.0),
+    ISNA("ISNA", "ISNA (North America)", 15.0, 15.0),
+    KARACHI("KARACHI", "University of Karachi", 18.0, 18.0),
+    MAKKAH("MAKKAH", "Umm al-Qura (Makkah)", 18.5, null, ishaMinutesAfterMaghrib = 90.0),
+    EGYPT("EGYPT", "Egyptian General Authority", 19.5, 17.5);
+
+    companion object {
+        fun fromId(id: String?): PrayerCalculationMethod =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: MWL
+    }
+}
+
 object PrayerTimesHelper {
 
-    fun getPrayerTimes(calendar: Calendar): List<PrayerTime> {
-        val dayOfYear = calendar.get(Calendar.DAY_OF_YEAR)
-        // Seasonal variation simulation
-        val angle = Math.toRadians((dayOfYear * 360.0 / 365.0))
-        val seasonalOffsetMinutes = (45 * sin(angle)).toInt()
+    // Fallback reference: Makkah (21.4225° N, 39.8262° E) when location has not been granted yet
+    const val DEFAULT_LATITUDE = 21.4225
+    const val DEFAULT_LONGITUDE = 39.8262
 
-        val fajrMin = 270 - seasonalOffsetMinutes // base 04:30
-        val dhuhrMin = 745 + (seasonalOffsetMinutes / 10) // base 12:25
-        val asrMin = 945 + (seasonalOffsetMinutes / 2) // base 15:45
-        val maghribMin = 1145 + seasonalOffsetMinutes // base 19:05
-        val ishaMin = 1235 + seasonalOffsetMinutes // base 20:35
+    fun getPrayerTimes(
+        calendar: Calendar,
+        latitude: Double = DEFAULT_LATITUDE,
+        longitude: Double = DEFAULT_LONGITUDE,
+        timeZoneOffsetHours: Double = calendar.timeZone.getOffset(calendar.timeInMillis) / 3_600_000.0,
+        method: PrayerCalculationMethod = PrayerCalculationMethod.MWL,
+        isHanafiAsr: Boolean = false
+    ): List<PrayerTime> {
+        val year = calendar.get(Calendar.YEAR)
+        val month = calendar.get(Calendar.MONTH) + 1
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+
+        val jd = julianDate(year, month, day) - (longitude / (15.0 * 24.0))
+
+        // Solar position at fractional days; iterate once at approximate prayer solar times
+        val fajrHours = sunAngleTime(jd, 5.0 / 24.0, latitude, -method.fajrAngle, isMorning = true, timeZoneOffsetHours, longitude)
+        val dhuhrHours = midDay(jd, 12.0 / 24.0, timeZoneOffsetHours, longitude) + (2.0 / 60.0)
+        val asrHours = asrTime(jd, 15.5 / 24.0, latitude, if (isHanafiAsr) 2.0 else 1.0, timeZoneOffsetHours, longitude)
+        val maghribHours = sunAngleTime(jd, 18.0 / 24.0, latitude, -0.833, isMorning = false, timeZoneOffsetHours, longitude)
+        val ishaHours = if (method.ishaMinutesAfterMaghrib != null) {
+            maghribHours + (method.ishaMinutesAfterMaghrib / 60.0)
+        } else {
+            sunAngleTime(
+                jd,
+                19.5 / 24.0,
+                latitude,
+                -(method.ishaAngle ?: 17.0),
+                isMorning = false,
+                timeZoneOffsetHours,
+                longitude
+            )
+        }
 
         return listOf(
-            createPrayerTime("Fajr", fajrMin, "🌅"),
-            createPrayerTime("Dhuhr", dhuhrMin, "☀️"),
-            createPrayerTime("Asr", asrMin, "⛅"),
-            createPrayerTime("Maghrib", maghribMin, "🌇"),
-            createPrayerTime("Isha", ishaMin, "🌃")
+            createPrayerTime("Fajr", fajrHours, "Fajr"),
+            createPrayerTime("Dhuhr", dhuhrHours, "Dhuhr"),
+            createPrayerTime("Asr", asrHours, "Asr"),
+            createPrayerTime("Maghrib", maghribHours, "Maghrib"),
+            createPrayerTime("Isha", ishaHours, "Isha")
         )
     }
 
-    private fun createPrayerTime(name: String, minutesSinceMidnight: Int, icon: String): PrayerTime {
-        val hour = (minutesSinceMidnight / 60) % 24
-        val minute = minutesSinceMidnight % 60
+    private fun julianDate(year: Int, month: Int, day: Int): Double {
+        var y = year
+        var m = month
+        if (m <= 2) {
+            y -= 1
+            m += 12
+        }
+        val a = floor(y / 100.0)
+        val b = 2.0 - a + floor(a / 4.0)
+        return floor(365.25 * (y + 4716)) + floor(30.6001 * (m + 1)) + day + b - 1524.5
+    }
+
+    private fun sunPosition(jd: Double): Pair<Double, Double> {
+        val d = jd - 2451545.0
+        val g = fixAngle(357.529 + 0.98560028 * d)
+        val q = fixAngle(280.459 + 0.98564736 * d)
+        val l = fixAngle(q + 1.915 * sinDeg(g) + 0.020 * sinDeg(2 * g))
+
+        val e = 23.439 - 0.00000036 * d
+        val ra = fixHour(atan2Deg(cosDeg(e) * sinDeg(l), cosDeg(l)) / 15.0)
+        // Wrap Equation of Time cleanly to [-12, +12] hours around 0h/24h boundary
+        val rawEqt = (q / 15.0) - ra
+        val eqt = when {
+            rawEqt > 12.0 -> rawEqt - 24.0
+            rawEqt < -12.0 -> rawEqt + 24.0
+            else -> rawEqt
+        }
+        val decl = asinDeg(sinDeg(e) * sinDeg(l))
+        return decl to eqt
+    }
+
+    private fun midDay(jd: Double, dayFraction: Double, tz: Double, lon: Double): Double {
+        val (_, eqt) = sunPosition(jd + dayFraction)
+        val noon = 12.0 + tz - (lon / 15.0) - eqt
+        return fixHour(noon)
+    }
+
+    private fun sunAngleTime(
+        jd: Double,
+        dayFraction: Double,
+        lat: Double,
+        angleDeg: Double,
+        isMorning: Boolean,
+        tz: Double,
+        lon: Double
+    ): Double {
+        val (decl, _) = sunPosition(jd + dayFraction)
+        val noon = midDay(jd, dayFraction, tz, lon)
+        val cosT = (sinDeg(angleDeg) - sinDeg(lat) * sinDeg(decl)) / (cosDeg(lat) * cosDeg(decl))
+        val clamped = cosT.coerceIn(-1.0, 1.0)
+        val t = acosDeg(clamped) / 15.0
+        return fixHour(noon + if (isMorning) -t else t)
+    }
+
+    private fun asrTime(
+        jd: Double,
+        dayFraction: Double,
+        lat: Double,
+        shadowFactor: Double,
+        tz: Double,
+        lon: Double
+    ): Double {
+        val (decl, _) = sunPosition(jd + dayFraction)
+        // Positive altitude angle above the horizon for Asr shadow factor
+        val angle = atanDeg(1.0 / (shadowFactor + tanDeg(abs(lat - decl))))
+        return sunAngleTime(jd, dayFraction, lat, angle, isMorning = false, tz, lon)
+    }
+
+    private fun fixAngle(a: Double): Double {
+        val res = a - 360.0 * floor(a / 360.0)
+        return if (res < 0) res + 360.0 else res
+    }
+
+    private fun fixHour(a: Double): Double {
+        val res = a - 24.0 * floor(a / 24.0)
+        return if (res < 0) res + 24.0 else res
+    }
+
+    private fun sinDeg(d: Double) = sin(d * PI / 180.0)
+    private fun cosDeg(d: Double) = cos(d * PI / 180.0)
+    private fun tanDeg(d: Double) = tan(d * PI / 180.0)
+    private fun asinDeg(x: Double) = asin(x.coerceIn(-1.0, 1.0)) * 180.0 / PI
+    private fun acosDeg(x: Double) = acos(x.coerceIn(-1.0, 1.0)) * 180.0 / PI
+    private fun atanDeg(x: Double) = atan(x) * 180.0 / PI
+    private fun atan2Deg(y: Double, x: Double) = atan2(y, x) * 180.0 / PI
+
+    private fun createPrayerTime(name: String, fractionalHours: Double, iconTag: String): PrayerTime {
+        val totalMinutes = (fixHour(fractionalHours + 0.5 / 60.0) * 60.0).roundToInt() % (24 * 60)
+        val hour = totalMinutes / 60
+        val minute = totalMinutes % 60
         val amPm = if (hour >= 12) "PM" else "AM"
         val displayHour = when {
             hour == 0 -> 12
             hour > 12 -> hour - 12
             else -> hour
         }
-        val timeString = "%02d:%02d %s".format(displayHour, minute, amPm)
+        val icon = when (iconTag) {
+            "Fajr" -> "Fajr"
+            "Dhuhr" -> "Dhuhr"
+            "Asr" -> "Asr"
+            "Maghrib" -> "Maghrib"
+            else -> "Isha"
+        }
+        val timeString = String.format(Locale.US, "%02d:%02d %s", displayHour, minute, amPm)
         return PrayerTime(name, timeString, icon, hour, minute)
     }
 
     fun getNextPrayer(calendar: Calendar, times: List<PrayerTime>): Pair<PrayerTime, String> {
+        if (times.isEmpty()) {
+            val fallback = PrayerTime("Fajr", "05:00 AM", "Fajr", 5, 0)
+            return fallback to "0m"
+        }
         val currentHour = calendar.get(Calendar.HOUR_OF_DAY)
         val currentMinute = calendar.get(Calendar.MINUTE)
         val currentMinutes = currentHour * 60 + currentMinute
@@ -63,7 +216,6 @@ object PrayerTimesHelper {
             }
         }
 
-        // If none found today, the next one is Fajr tomorrow
         val firstPrayer = times.first()
         val diff = (24 * 60 - currentMinutes) + (firstPrayer.hour * 60 + firstPrayer.minute)
         val hours = diff / 60

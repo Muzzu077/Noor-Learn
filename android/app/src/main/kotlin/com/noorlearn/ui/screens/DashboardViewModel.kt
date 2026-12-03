@@ -42,6 +42,35 @@ class DashboardViewModel @Inject constructor(
     val lastReadSurahName: StateFlow<String?> = userPreferences.lastReadSurahName
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    val lastReadAyahNumber: StateFlow<Int> = userPreferences.lastReadAyahNumber
+        .map { it ?: 1 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1)
+
+    val savedLocation: StateFlow<Triple<Double, Double, String>?> = userPreferences.savedLocation
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val prayerMethod: StateFlow<String> = userPreferences.prayerMethod
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "MWL")
+
+    val prayerAsrHanafi: StateFlow<Boolean> = userPreferences.prayerAsrHanafi
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val hasCompletedAppTour: StateFlow<Boolean?> = userPreferences.hasCompletedAppTour
+        .map<Boolean, Boolean?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun completeAppTour() {
+        viewModelScope.launch {
+            userPreferences.setAppTourCompleted(true)
+        }
+    }
+
+    fun updatePrayerSettings(method: String, isHanafiAsr: Boolean) {
+        viewModelScope.launch {
+            userPreferences.savePrayerSettings(method, isHanafiAsr)
+        }
+    }
+
     // Real journey progress — driven by same DataStore as DailyJourneyViewModel
     val completedJourneyTasks: StateFlow<Set<String>> = userPreferences.dailyJourneyTasksCompleted
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
@@ -58,8 +87,16 @@ class DashboardViewModel @Inject constructor(
     val recitationLogs: StateFlow<List<RecitationLog>> = _recitationLogs.asStateFlow()
 
     init {
+        checkDailyReset()
         loadDailyHadith()
         loadRecitationLogs()
+    }
+
+    private fun checkDailyReset() {
+        viewModelScope.launch {
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+            userPreferences.checkAndResetDailyTasks(today)
+        }
     }
 
     private fun loadDailyHadith() {

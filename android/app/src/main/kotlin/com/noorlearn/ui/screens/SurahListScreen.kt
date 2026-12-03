@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.domain.model.QuranJuz
 import com.noorlearn.domain.model.Surah
 import com.noorlearn.ui.theme.*
 
@@ -40,13 +41,33 @@ fun SurahListScreen(
     viewModel: SurahListViewModel = hiltViewModel()
 ) {
     val surahs by viewModel.surahs.collectAsState()
+    val juzList by viewModel.juzList.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
-    val filteredSurahs = if (searchQuery.isBlank()) surahs else surahs.filter {
-        it.nameRoman.contains(searchQuery, ignoreCase = true) ||
-        it.name.contains(searchQuery, ignoreCase = true) ||
-        it.arabicName.contains(searchQuery) ||
-        it.id.toString() == searchQuery
+    var selectedTabIndex by remember { mutableStateOf(0) }
+
+    val filteredSurahs = remember(surahs, searchQuery) {
+        if (searchQuery.isBlank()) surahs else surahs.filter {
+            it.nameRoman.contains(searchQuery, ignoreCase = true) ||
+            it.name.contains(searchQuery, ignoreCase = true) ||
+            it.arabicName.contains(searchQuery) ||
+            it.id.toString() == searchQuery.trim()
+        }
+    }
+
+    val filteredJuzList = remember(juzList, searchQuery) {
+        if (searchQuery.isBlank()) juzList else {
+            val q = searchQuery.trim()
+            juzList.filter {
+                it.juzNumber.toString() == q ||
+                "juz ${it.juzNumber}".contains(q, ignoreCase = true) ||
+                "para ${it.juzNumber}".contains(q, ignoreCase = true) ||
+                it.nameEnglish.contains(q, ignoreCase = true) ||
+                it.nameArabic.contains(q) ||
+                it.startSurahName.contains(q, ignoreCase = true) ||
+                it.endSurahName.contains(q, ignoreCase = true)
+            }
+        }
     }
 
     Column(
@@ -76,9 +97,9 @@ fun SurahListScreen(
                     )
                 )
                 Text(
-                    text = "${surahs.size} Surahs \u2022 6236 Ayahs",
+                    text = "${surahs.size} Surahs \u2022 ${juzList.size} Juz (Para) \u2022 6,236 Ayahs",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color.White.copy(alpha = 0.7f)
+                        color = Color.White.copy(alpha = 0.78f)
                     )
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -87,7 +108,13 @@ fun SurahListScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search surah by name or number...", color = Color.White.copy(alpha = 0.5f)) },
+                    placeholder = {
+                        Text(
+                            if (selectedTabIndex == 0) "Search surah by name or number..."
+                            else "Search Juz / Para (e.g. 30, Amma, Yasin)...",
+                            color = Color.White.copy(alpha = 0.55f)
+                        )
+                    },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.6f)) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -107,9 +134,7 @@ fun SurahListScreen(
             }
         }
 
-        var selectedTabIndex by remember { mutableStateOf(0) }
-
-        // Tabs
+        // Tabs: Surahs (114) | Juz / Para (30)
         TabRow(
             selectedTabIndex = selectedTabIndex,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp).clip(RoundedCornerShape(12.dp)),
@@ -125,43 +150,162 @@ fun SurahListScreen(
             Tab(
                 selected = selectedTabIndex == 0,
                 onClick = { selectedTabIndex = 0 },
-                text = { Text("All Surahs", fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal) }
+                text = { Text("Surahs (${surahs.size})", fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal) }
             )
             Tab(
                 selected = selectedTabIndex == 1,
                 onClick = { selectedTabIndex = 1 },
-                text = { Text("Amma Para", fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal) }
+                text = { Text("Juz / Para (${juzList.size})", fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal) }
             )
         }
 
-        if (isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = PrimaryGreen)
+        when {
+            isLoading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = PrimaryGreen)
+                }
             }
-        } else if (filteredSurahs.isEmpty() && searchQuery.isNotBlank()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No surahs found for \"$searchQuery\"", color = GrayText)
+            selectedTabIndex == 0 && filteredSurahs.isEmpty() && searchQuery.isNotBlank() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No surahs found for \"$searchQuery\"", color = GrayText)
+                }
             }
-        } else {
-            val tabFilteredSurahs = if (selectedTabIndex == 1) {
-                filteredSurahs.filter { it.id in 78..114 }
-            } else {
-                filteredSurahs
+            selectedTabIndex == 1 && filteredJuzList.isEmpty() && searchQuery.isNotBlank() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No Juz / Para found for \"$searchQuery\"", color = GrayText)
+                }
             }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                itemsIndexed(tabFilteredSurahs, key = { _, s -> s.id }) { _, surah ->
-                    SurahCard(surah = surah) {
-                        navController.navigate("ayah_reader/${surah.id}/${surah.nameRoman}")
+            selectedTabIndex == 0 -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    itemsIndexed(filteredSurahs, key = { _, s -> s.id }) { _, surah ->
+                        SurahCard(surah = surah) {
+                            navController.navigate("ayah_reader/${surah.id}/${surah.nameRoman}")
+                        }
                     }
                 }
             }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    itemsIndexed(filteredJuzList, key = { _, j -> j.juzNumber }) { _, juz ->
+                        JuzCard(juz = juz) {
+                            navController.navigate("juz_reader/${juz.juzNumber}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun JuzCard(juz: QuranJuz, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(PrimaryGreen, PrimaryGreenDark)
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "JUZ",
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OrangeLight
+                        )
+                        Text(
+                            text = juz.juzNumber.toString().padStart(2, '0'),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = juz.nameEnglish,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = DarkText
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${juz.startSurahName} ${juz.startAyahNumber} \u2192 ${juz.endSurahName} ${juz.endAyahNumber}",
+                        style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = LightGreen
+                        ) {
+                            Text(
+                                text = if (juz.surahCount == 1) "1 Surah" else "${juz.surahCount} Surahs",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, fontSize = 10.sp),
+                                color = PrimaryGreen,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        if (juz.totalAyahs > 0) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = OrangeLight
+                            ) {
+                                Text(
+                                    text = "${juz.totalAyahs} verses",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, fontSize = 10.sp),
+                                    color = OrangeAccent,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = juz.nameArabic.substringAfter("\u2022 ").ifBlank { juz.nameArabic },
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = ArabicFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 19.sp
+                ),
+                color = PrimaryGreen,
+                textAlign = TextAlign.End
+            )
         }
     }
 }

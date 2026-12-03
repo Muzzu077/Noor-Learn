@@ -11,7 +11,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -31,7 +35,12 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.RecitationLog
+import com.noorlearn.ui.components.DEFAULT_APP_TOUR_STEPS
+import com.noorlearn.ui.components.LocalAppTourController
+import com.noorlearn.ui.components.TourTargetId
+import com.noorlearn.ui.components.tourTarget
 import com.noorlearn.ui.theme.*
+import kotlinx.coroutines.delay
 import java.util.Calendar
 
 // ─── Inspirational quotes pool ─────────────────────────────────
@@ -60,6 +69,45 @@ fun DashboardScreen(
     val completedJourneyTasks by viewModel.completedJourneyTasks.collectAsState()
     val lastReadSurahId by viewModel.lastReadSurahId.collectAsState()
     val lastReadSurahName by viewModel.lastReadSurahName.collectAsState()
+    val lastReadAyahNumber by viewModel.lastReadAyahNumber.collectAsState()
+    val savedLocation by viewModel.savedLocation.collectAsState()
+    val prayerMethod by viewModel.prayerMethod.collectAsState()
+    val prayerAsrHanafi by viewModel.prayerAsrHanafi.collectAsState()
+    val hasCompletedAppTour by viewModel.hasCompletedAppTour.collectAsState()
+
+    val appTourController = LocalAppTourController.current
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    var scrollContainerTopY by remember { mutableStateOf<Float?>(null) }
+
+    LaunchedEffect(hasCompletedAppTour) {
+        if (hasCompletedAppTour == false && appTourController != null && !appTourController.isTourVisible) {
+            delay(450)
+            appTourController.startTour()
+        }
+    }
+
+    LaunchedEffect(appTourController?.isTourVisible, appTourController?.currentStepIndex) {
+        val controller = appTourController ?: return@LaunchedEffect
+        if (!controller.isTourVisible) return@LaunchedEffect
+        val targetId = DEFAULT_APP_TOUR_STEPS.getOrNull(controller.currentStepIndex)?.targetId ?: return@LaunchedEffect
+        when (targetId) {
+            TourTargetId.GUIDE_BUTTON,
+            TourTargetId.DAILY_JOURNEY -> scrollState.animateScrollTo(0)
+            TourTargetId.QAIDA_CARD,
+            TourTargetId.HADITH_CARD,
+            TourTargetId.AI_CHAT_CARD -> {
+                val containerTop = scrollContainerTopY ?: return@LaunchedEffect
+                val targetBounds = controller.getRawTargetBounds(targetId) ?: return@LaunchedEffect
+                val offsetPx = with(density) { 104.dp.toPx() }
+                val desiredY = (scrollState.value + targetBounds.top - containerTop - offsetPx)
+                    .toInt()
+                    .coerceIn(0, scrollState.maxValue)
+                scrollState.animateScrollTo(desiredY)
+            }
+            else -> Unit
+        }
+    }
 
     val completedCount = completedJourneyTasks.size.coerceAtMost(4)
     val journeyComplete = completedCount >= 4
@@ -73,149 +121,297 @@ fun DashboardScreen(
     val allTasks = listOf("Morning Adhkar", "Surah Reading", "Hadith of the Day", "Reflection Journal")
     val currentTask = if (completedCount < 4) allTasks[completedCount] else "Journey Complete ✓"
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
-            .gridLineBackground()
-            .verticalScroll(rememberScrollState())
+            .background(BeigeBackground)
     ) {
-        // ─── HEADER ──────────────────────────────────────────────
-        DashboardHeader(
-            userName = userName,
-            streakCount = streakCount,
-            onProfileClick = { navController.navigate("profile") }
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // ─── QUOTE OF THE DAY ─────────────────────────────────────
-        QuoteCard(quote = quote.first, source = quote.second)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // ─── TODAY'S JOURNEY CARD ────────────────────────────────
-        TodayJourneyCard(
-            currentTask = currentTask,
-            completedCount = completedCount,
-            journeyProgress = journeyProgress,
-            progressLabel = progressLabel,
-            journeyComplete = journeyComplete,
-            onContinue = { navController.navigate("daily_journey") }
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // ─── CONTINUE READING ────────────────────────────────────
-        ContinueReadingCard(
-            surahId = lastReadSurahId,
-            surahName = lastReadSurahName,
-            onNavigate = { id, name ->
-                navController.navigate("ayah_reader/$id/$name")
-            }
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // ─── PRAYER TIMES ────────────────────────────────────────
-        PrayerTimesCard()
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // ─── STATS ROW ────────────────────────────────────────────
-        StatsRow(
-            streakCount = streakCount,
-            completedTasks = completedCount,
-            logsCount = recitationLogs.size
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // ─── SECTION TITLE: EXPLORE ───────────────────────────────
-        SectionHeader(title = "Explore", modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // ─── BENTO GRID ──────────────────────────────────────────
-        BentoGrid(navController = navController)
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // ─── DAILY HADITH ─────────────────────────────────────────
-        SectionHeader(title = "Daily Wisdom", modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-
-        DailyHadithCard(hadith = dailyHadith)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // ─── AI CHATBOT CTA ───────────────────────────────────────
-        AiChatCard(onClick = { navController.navigate("chatbot") })
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // ─── RECITATION HISTORY ──────────────────────────────────
-        Row(
+        // 1. Dynamic Top Banner (Hero Gradient)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .height(260.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(PrimaryGreenDeep, PrimaryGreen)
+                    )
+                )
+                .gridBackground(dotColor = Color.White.copy(alpha = 0.05f))
+                .mosqueSilhouette(color = Color.White.copy(alpha = 0.035f))
         ) {
-            SectionHeader(title = "Recent Activity")
-            TextButton(onClick = { navController.navigate("recitation_history") }) {
-                Text("View All", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+            // Draw a decorative crescent moon and star watermark
+            androidx.compose.foundation.Canvas(
+                modifier = Modifier
+                    .size(90.dp)
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-16).dp, y = 32.dp)
+            ) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    addOval(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
+                }
+                val clipPath = androidx.compose.ui.graphics.Path().apply {
+                    addOval(androidx.compose.ui.geometry.Rect(size.width * 0.25f, 0f, size.width * 1.25f, size.height))
+                }
+                val finalPath = androidx.compose.ui.graphics.Path.combine(
+                    androidx.compose.ui.graphics.PathOperation.Difference,
+                    path,
+                    clipPath
+                )
+                drawPath(finalPath, color = OrangeAccent.copy(alpha = 0.12f))
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        if (recitationLogs.isNotEmpty()) {
-            recitationLogs.take(3).forEach { log ->
-                RecitationLogItem(log = log)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        } else {
-            Card(
+
+        // 2. Scrolling Content Container
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { scrollContainerTopY = it.positionInRoot().y }
+                .verticalScroll(scrollState)
+        ) {
+            // Spacer to let the hero header shine
+            Spacer(modifier = Modifier.height(30.dp))
+
+            // Greeting Section over the header
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, DividerLight),
-                elevation = CardDefaults.cardElevation(0.dp)
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                    val timePhrase = when {
+                        hour < 12 -> "Assalamu Alaikum"
+                        hour < 17 -> "Assalamu Alaikum • Good Afternoon"
+                        else -> "Assalamu Alaikum • Evening Peace"
+                    }
+                    Text(
+                        text = timePhrase,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = OrangeLight.copy(alpha = 0.9f),
+                            fontWeight = FontWeight.Medium
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = userName.ifBlank { "Learner" },
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
                 Row(
-                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (streakCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = OrangeAccent,
+                            contentColor = Color.White
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.LocalFireDepartment,
+                                    contentDescription = "Streak",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (streakCount == 1) "1 Day" else "$streakCount Days",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(LightGreen, CircleShape),
+                            .tourTarget(TourTargetId.GUIDE_BUTTON)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.15f))
+                            .border(1.2.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                            .clickable { appTourController?.startTour() },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Mic,
-                            contentDescription = null,
-                            tint = PrimaryGreen,
-                            modifier = Modifier.size(20.dp)
+                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                            contentDescription = "Interactive App Guide",
+                            tint = Color.White,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
-                    Column {
-                        Text(
-                            text = "No practice sessions yet",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = DarkText
-                        )
-                        Text(
-                            text = "Your recitation scores will appear here",
-                            style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
+
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.15f))
+                            .border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+                            .clickable { navController.navigate("profile") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = "Profile",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Main dashboard content
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = BeigeBackground,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                    )
+                    .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
+                    .padding(bottom = 40.dp)
+            ) {
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── TODAY'S JOURNEY CARD (Hero overlay) ─────────────────
+                TodayJourneyCard(
+                    currentTask = currentTask,
+                    completedCount = completedCount,
+                    journeyProgress = journeyProgress,
+                    progressLabel = progressLabel,
+                    journeyComplete = journeyComplete,
+                    modifier = Modifier.tourTarget(TourTargetId.DAILY_JOURNEY),
+                    onContinue = { navController.navigate("daily_journey") }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── PRAYER WIDGET ──────────────────────────────────────
+                PrayerTimesCard(
+                    savedLocation = savedLocation,
+                    methodId = prayerMethod,
+                    isHanafiAsr = prayerAsrHanafi,
+                    onUpdateSettings = { method, hanafi ->
+                        viewModel.updatePrayerSettings(method, hanafi)
+                    },
+                    onOpenQibla = { navController.navigate("tools?tab=2") }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── CONTINUE READING ───────────────────────────────────
+                ContinueReadingCard(
+                    surahId = lastReadSurahId,
+                    surahName = lastReadSurahName,
+                    lastAyahNumber = lastReadAyahNumber,
+                    onNavigate = { id, name, ayahNum ->
+                        navController.navigate("ayah_reader/$id/$name?ayah=$ayahNum")
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── QUICK ACTIONS / EXPLORE ────────────────────────────
+                SectionHeader(title = "Explore", modifier = Modifier.padding(horizontal = 24.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                BentoGrid(navController = navController)
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── DAILY HADITH ───────────────────────────────────────
+                SectionHeader(title = "Daily Wisdom", modifier = Modifier.padding(horizontal = 24.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                DailyHadithCard(hadith = dailyHadith)
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── AI CHATBOT CTA ─────────────────────────────────────
+                AiChatCard(
+                    modifier = Modifier.tourTarget(TourTargetId.AI_CHAT_CARD),
+                    onClick = { navController.navigate("chatbot") }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ─── RECITATION HISTORY ─────────────────────────────────
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SectionHeader(title = "Recent Activity")
+                    TextButton(onClick = { navController.navigate("recitation_history") }) {
+                        Text("View All", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                if (recitationLogs.isNotEmpty()) {
+                    recitationLogs.take(3).forEach { log ->
+                        RecitationLogItem(log = log)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                } else {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite),
+                        border = BorderStroke(1.dp, DividerLight),
+                        elevation = CardDefaults.cardElevation(0.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(LightGreen, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Mic,
+                                    contentDescription = null,
+                                    tint = PrimaryGreen,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "No practice sessions yet",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = DarkText
+                                )
+                                Text(
+                                    text = "Your recitation scores will appear here",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -364,10 +560,11 @@ private fun TodayJourneyCard(
     journeyProgress: Float,
     progressLabel: String,
     journeyComplete: Boolean,
+    modifier: Modifier = Modifier,
     onContinue: () -> Unit
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .clickable { onContinue() },
@@ -582,7 +779,9 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
 // BENTO GRID — 2×3 library grid
 // ══════════════════════════════════════════════════════════════════
 @Composable
-private fun BentoGrid(navController: NavController) {
+private fun BentoGrid(
+    navController: NavController
+) {
     Column(
         modifier = Modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -594,7 +793,7 @@ private fun BentoGrid(navController: NavController) {
         ) {
             BentoItemLarge(
                 label = "Qur'an",
-                subtitle = "Browse & recite 114 Surahs",
+                subtitle = "114 Surahs & 30 Juz (Para)",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 modifier = Modifier.weight(2f),
                 onClick = { navController.navigate("surah_list") }
@@ -602,7 +801,9 @@ private fun BentoGrid(navController: NavController) {
             BentoItemSquare(
                 label = "Hadith",
                 icon = Icons.Filled.HistoryEdu,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .tourTarget(TourTargetId.HADITH_CARD),
                 onClick = { navController.navigate("hadith_hub") }
             )
         }
@@ -635,7 +836,9 @@ private fun BentoGrid(navController: NavController) {
             BentoItemSquare(
                 label = "Qaida",
                 icon = Icons.Filled.School,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .tourTarget(TourTargetId.QAIDA_CARD),
                 onClick = { navController.navigate("qaida") }
             )
             BentoItemLarge(
@@ -705,7 +908,7 @@ private fun BentoItemLarge(
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = GrayText
                         ),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -836,9 +1039,12 @@ private fun DailyHadithCard(hadith: com.noorlearn.domain.model.Hadith?) {
 // AI CHAT CTA
 // ══════════════════════════════════════════════════════════════════
 @Composable
-private fun AiChatCard(onClick: () -> Unit) {
+private fun AiChatCard(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .clickable { onClick() },
@@ -979,10 +1185,12 @@ fun RecitationProgressChart(logs: List<RecitationLog>) {
 private fun ContinueReadingCard(
     surahId: Int?,
     surahName: String?,
-    onNavigate: (Int, String) -> Unit
+    lastAyahNumber: Int = 1,
+    onNavigate: (Int, String, Int) -> Unit
 ) {
     val finalId = surahId ?: 67
     val finalName = surahName ?: "Al-Mulk"
+    val finalAyah = if (surahId == null) 1 else lastAyahNumber.coerceAtLeast(1)
     val isNew = surahId == null
 
     Card(
@@ -1030,12 +1238,12 @@ private fun ContinueReadingCard(
                     )
                 )
                 Text(
-                    text = if (isNew) "Start reading today's recommended Surah" else "Resume from Ayah 1",
+                    text = if (isNew) "Start reading today's recommended Surah" else "Resume from Ayah $finalAyah",
                     style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
                 )
             }
             Button(
-                onClick = { onNavigate(finalId, finalName) },
+                onClick = { onNavigate(finalId, finalName, finalAyah) },
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
@@ -1051,12 +1259,32 @@ private fun ContinueReadingCard(
 }
 
 @Composable
-private fun PrayerTimesCard() {
+private fun PrayerTimesCard(
+    savedLocation: Triple<Double, Double, String>? = null,
+    methodId: String = "MWL",
+    isHanafiAsr: Boolean = false,
+    onUpdateSettings: (String, Boolean) -> Unit = { _, _ -> },
+    onOpenQibla: () -> Unit = {}
+) {
     val calendar = remember { Calendar.getInstance() }
-    val prayerTimes = remember(calendar) { com.noorlearn.data.local.PrayerTimesHelper.getPrayerTimes(calendar) }
+    val method = remember(methodId) { com.noorlearn.data.local.PrayerCalculationMethod.fromId(methodId) }
+    val lat = savedLocation?.first ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LATITUDE
+    val lon = savedLocation?.second ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LONGITUDE
+    val locationName = savedLocation?.third ?: "Makkah (Default)"
+
+    val prayerTimes = remember(calendar, lat, lon, method, isHanafiAsr) {
+        com.noorlearn.data.local.PrayerTimesHelper.getPrayerTimes(
+            calendar = calendar,
+            latitude = lat,
+            longitude = lon,
+            method = method,
+            isHanafiAsr = isHanafiAsr
+        )
+    }
     val (nextPrayer, countdown) = remember(calendar, prayerTimes) {
         com.noorlearn.data.local.PrayerTimesHelper.getNextPrayer(calendar, prayerTimes)
     }
+    var showSettingsDialog by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -1073,24 +1301,42 @@ private fun PrayerTimesCard() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("⏰", fontSize = 16.sp)
-                    Text(
-                        text = "PRAYER TIMES",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = DarkText,
-                            letterSpacing = 1.sp
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Schedule,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
                         )
+                        Text(
+                            text = "PRAYER TIMES",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = DarkText,
+                                letterSpacing = 1.sp
+                            )
+                        )
+                    }
+                    Text(
+                        text = "$locationName • ${method.id}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GrayText,
+                        modifier = Modifier
+                            .clickable { showSettingsDialog = true }
+                            .padding(top = 2.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = OrangeLight,
-                    border = BorderStroke(0.5.dp, OrangeAccent.copy(alpha = 0.5f))
+                    border = BorderStroke(0.5.dp, OrangeAccent.copy(alpha = 0.5f)),
+                    modifier = Modifier.clickable { showSettingsDialog = true }
                 ) {
                     Text(
                         text = "Next: ${nextPrayer.name} in $countdown",
@@ -1109,6 +1355,13 @@ private fun PrayerTimesCard() {
             ) {
                 prayerTimes.forEach { prayer ->
                     val isNext = prayer.name == nextPrayer.name
+                    val prayerIcon = when (prayer.name) {
+                        "Fajr" -> Icons.Filled.WbTwilight
+                        "Dhuhr" -> Icons.Filled.WbSunny
+                        "Asr" -> Icons.Filled.LightMode
+                        "Maghrib" -> Icons.Filled.NightsStay
+                        else -> Icons.Filled.Bedtime
+                    }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
@@ -1122,9 +1375,11 @@ private fun PrayerTimesCard() {
                             )
                             .padding(vertical = 8.dp)
                     ) {
-                        Text(
-                            text = prayer.icon,
-                            fontSize = 16.sp
+                        Icon(
+                            imageVector = prayerIcon,
+                            contentDescription = prayer.name,
+                            tint = if (isNext) PrimaryGreen else GrayText,
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -1152,5 +1407,72 @@ private fun PrayerTimesCard() {
                 }
             }
         }
+    }
+
+    if (showSettingsDialog) {
+        var selectedMethodId by remember(methodId) { mutableStateOf(methodId) }
+        var hanafiState by remember(isHanafiAsr) { mutableStateOf(isHanafiAsr) }
+        AlertDialog(
+            onDismissRequest = { showSettingsDialog = false },
+            title = { Text("Prayer Time Settings") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (savedLocation == null) {
+                        TextButton(
+                            onClick = {
+                                showSettingsDialog = false
+                                onOpenQibla()
+                            },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text("Enable Live GPS via Qibla Tool ->", color = PrimaryGreen)
+                        }
+                    }
+                    Text("Calculation Method", style = MaterialTheme.typography.labelLarge, color = DarkText)
+                    com.noorlearn.data.local.PrayerCalculationMethod.entries.forEach { entry ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedMethodId = entry.id }
+                                .padding(vertical = 2.dp)
+                        ) {
+                            RadioButton(
+                                selected = selectedMethodId == entry.id,
+                                onClick = { selectedMethodId = entry.id },
+                                colors = RadioButtonDefaults.colors(selectedColor = PrimaryGreen)
+                            )
+                            Text(entry.displayName, style = MaterialTheme.typography.bodySmall, color = DarkText)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { hanafiState = !hanafiState },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Hanafi Asr Shadow", style = MaterialTheme.typography.bodyMedium, color = DarkText)
+                        Switch(checked = hanafiState, onCheckedChange = { hanafiState = it })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onUpdateSettings(selectedMethodId, hanafiState)
+                        showSettingsDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSettingsDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

@@ -1,0 +1,3 @@
+30-Juz Qur'an Index Boundary Data Attribution:
+Source: https://github.com/semarketir/quranjson (source/juz.json)
+License: The MIT License (MIT), Copyright (c) 2015 Semar Ketir

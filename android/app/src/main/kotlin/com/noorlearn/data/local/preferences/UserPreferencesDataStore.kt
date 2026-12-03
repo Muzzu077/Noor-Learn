@@ -3,15 +3,19 @@ package com.noorlearn.data.local.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -59,6 +63,51 @@ class UserPreferencesDataStore @Inject constructor(
         val LAST_READ_SURAH_ID = intPreferencesKey("last_read_surah_id")
         val LAST_READ_SURAH_NAME = stringPreferencesKey("last_read_surah_name")
         val LAST_READ_AYAH_NUMBER = intPreferencesKey("last_read_ayah_number")
+
+        // Tools & Prayer Calculation Preferences
+        val TASBEEH_COUNT = intPreferencesKey("tasbeeh_count")
+        val USER_LATITUDE = doublePreferencesKey("user_latitude")
+        val USER_LONGITUDE = doublePreferencesKey("user_longitude")
+        val USER_CITY = stringPreferencesKey("user_city")
+        val PRAYER_METHOD = stringPreferencesKey("prayer_method")
+        val PRAYER_ASR_HANAFI = booleanPreferencesKey("prayer_asr_hanafi")
+
+        // Calendar-day streak & unique visited Surahs tracking
+        val LAST_ACTIVE_DAY = stringPreferencesKey("last_active_day")
+        val VISITED_SURAH_IDS = stringPreferencesKey("visited_surah_ids")
+
+        // Noorani Qaida progress tracking
+        val COMPLETED_QAIDA_CHAPTERS = stringPreferencesKey("completed_qaida_chapters")
+        val LAST_QAIDA_CHAPTER = intPreferencesKey("last_qaida_chapter")
+
+        // New-user interactive walkthrough tour
+        val HAS_COMPLETED_APP_TOUR = booleanPreferencesKey("has_completed_app_tour")
+
+        internal fun computeNextStreakState(
+            lastActiveDay: String?,
+            todayDay: String,
+            yesterdayDay: String,
+            currentStreak: Int,
+            longestStreak: Int
+        ): Triple<Int, Int, String> {
+            return when {
+                lastActiveDay.isNullOrBlank() -> {
+                    val newCurrent = maxOf(currentStreak, 1)
+                    Triple(newCurrent, maxOf(longestStreak, newCurrent), todayDay)
+                }
+                lastActiveDay == todayDay -> {
+                    val safeCurrent = maxOf(currentStreak, 1)
+                    Triple(safeCurrent, maxOf(longestStreak, safeCurrent), todayDay)
+                }
+                lastActiveDay == yesterdayDay -> {
+                    val newStreak = currentStreak + 1
+                    Triple(newStreak, maxOf(longestStreak, newStreak), todayDay)
+                }
+                else -> {
+                    Triple(1, maxOf(longestStreak, 1), todayDay)
+                }
+            }
+        }
     }
 
     val roleMode: Flow<String> = context.dataStore.data.map { it[ROLE_MODE] ?: "adult" }
@@ -93,6 +142,64 @@ class UserPreferencesDataStore @Inject constructor(
     val lastReadSurahName: Flow<String?> = context.dataStore.data.map { it[LAST_READ_SURAH_NAME] }
     val lastReadAyahNumber: Flow<Int?> = context.dataStore.data.map { it[LAST_READ_AYAH_NUMBER] }
 
+    val completedQaidaChapters: Flow<Set<Int>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[COMPLETED_QAIDA_CHAPTERS] ?: ""
+        if (raw.isBlank()) emptySet()
+        else raw.split(",").mapNotNull { it.toIntOrNull() }.toSet()
+    }
+    val lastQaidaChapter: Flow<Int> = context.dataStore.data.map { it[LAST_QAIDA_CHAPTER] ?: 1 }
+
+    val hasCompletedAppTour: Flow<Boolean> = context.dataStore.data.map { it[HAS_COMPLETED_APP_TOUR] ?: false }
+
+    suspend fun setAppTourCompleted(completed: Boolean) {
+        context.dataStore.edit { it[HAS_COMPLETED_APP_TOUR] = completed }
+    }
+
+    val tasbeehCount: Flow<Int> = context.dataStore.data.map { it[TASBEEH_COUNT] ?: 0 }
+    val savedLocation: Flow<Triple<Double, Double, String>?> = context.dataStore.data.map { prefs ->
+        val lat = prefs[USER_LATITUDE]
+        val lon = prefs[USER_LONGITUDE]
+        if (lat != null && lon != null) {
+            Triple(lat, lon, prefs[USER_CITY] ?: "Live GPS")
+        } else {
+            null
+        }
+    }
+    val prayerMethod: Flow<String> = context.dataStore.data.map { it[PRAYER_METHOD] ?: "MWL" }
+    val prayerAsrHanafi: Flow<Boolean> = context.dataStore.data.map { it[PRAYER_ASR_HANAFI] ?: false }
+
+    suspend fun saveTasbeehCount(count: Int) {
+        context.dataStore.edit { it[TASBEEH_COUNT] = count.coerceAtLeast(0) }
+    }
+
+    suspend fun saveLocation(latitude: Double, longitude: Double, cityLabel: String) {
+        context.dataStore.edit {
+            it[USER_LATITUDE] = latitude
+            it[USER_LONGITUDE] = longitude
+            it[USER_CITY] = cityLabel
+        }
+    }
+
+    suspend fun savePrayerSettings(method: String, isHanafiAsr: Boolean) {
+        context.dataStore.edit {
+            it[PRAYER_METHOD] = method
+            it[PRAYER_ASR_HANAFI] = isHanafiAsr
+        }
+    }
+
+    suspend fun recordSurahVisited(surahId: Int) {
+        if (surahId <= 0) return
+        context.dataStore.edit { prefs ->
+            val raw = prefs[VISITED_SURAH_IDS] ?: ""
+            val current = if (raw.isBlank()) mutableSetOf()
+            else raw.split(",").mapNotNull { it.toIntOrNull() }.toMutableSet()
+            if (current.add(surahId)) {
+                prefs[VISITED_SURAH_IDS] = current.joinToString(",")
+                prefs[SURAHS_READ] = current.size
+            }
+        }
+    }
+
     suspend fun saveLastRead(surahId: Int, surahName: String, ayahNumber: Int) {
         context.dataStore.edit { prefs ->
             prefs[LAST_READ_SURAH_ID] = surahId
@@ -118,6 +225,41 @@ class UserPreferencesDataStore @Inject constructor(
             prefs[MASTERED_VOCAB_IDS] = current.joinToString(",")
         }
         return isMastered
+    }
+
+    suspend fun saveLastQaidaChapter(chapterNumber: Int) {
+        if (chapterNumber <= 0) return
+        context.dataStore.edit { it[LAST_QAIDA_CHAPTER] = chapterNumber }
+    }
+
+    suspend fun markQaidaChapterCompleted(chapterNumber: Int) {
+        if (chapterNumber <= 0) return
+        context.dataStore.edit { prefs ->
+            val raw = prefs[COMPLETED_QAIDA_CHAPTERS] ?: ""
+            val current = if (raw.isBlank()) mutableSetOf()
+            else raw.split(",").mapNotNull { it.toIntOrNull() }.toMutableSet()
+            current.add(chapterNumber)
+            prefs[COMPLETED_QAIDA_CHAPTERS] = current.sorted().joinToString(",")
+        }
+    }
+
+    suspend fun toggleQaidaChapterCompleted(chapterNumber: Int): Boolean {
+        if (chapterNumber <= 0) return false
+        var isCompleted = false
+        context.dataStore.edit { prefs ->
+            val raw = prefs[COMPLETED_QAIDA_CHAPTERS] ?: ""
+            val current = if (raw.isBlank()) mutableSetOf()
+            else raw.split(",").mapNotNull { it.toIntOrNull() }.toMutableSet()
+            if (current.contains(chapterNumber)) {
+                current.remove(chapterNumber)
+                isCompleted = false
+            } else {
+                current.add(chapterNumber)
+                isCompleted = true
+            }
+            prefs[COMPLETED_QAIDA_CHAPTERS] = current.sorted().joinToString(",")
+        }
+        return isCompleted
     }
 
     suspend fun saveDailyJourneyDay(day: Int) {
@@ -196,29 +338,24 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun updateStreak() {
+        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cal = Calendar.getInstance()
+        val todayDay = formatter.format(cal.time)
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+        val yesterdayDay = formatter.format(cal.time)
+
         context.dataStore.edit { preferences ->
-            val now = System.currentTimeMillis()
-            val oneDayInMillis = 24 * 60 * 60 * 1000L
-            val lastActive = preferences[LAST_ACTIVE_DATE] ?: 0L
-            val current = preferences[STREAK_COUNT] ?: 0
-            val longest = preferences[LONGEST_STREAK] ?: 0
-
-            val diffDays = (now - lastActive) / oneDayInMillis
-
-            if (lastActive == 0L || diffDays >= 2) {
-                // Streak broken or first time
-                preferences[STREAK_COUNT] = 1
-                preferences[LAST_ACTIVE_DATE] = now
-            } else if (diffDays == 1L) {
-                // Streak continued
-                val newStreak = current + 1
-                preferences[STREAK_COUNT] = newStreak
-                preferences[LAST_ACTIVE_DATE] = now
-                if (newStreak > longest) {
-                    preferences[LONGEST_STREAK] = newStreak
-                }
-            }
-            // If diffDays == 0, already tracked today, do nothing.
+            val (newStreak, newLongest, recordedDay) = computeNextStreakState(
+                lastActiveDay = preferences[LAST_ACTIVE_DAY],
+                todayDay = todayDay,
+                yesterdayDay = yesterdayDay,
+                currentStreak = preferences[STREAK_COUNT] ?: 0,
+                longestStreak = preferences[LONGEST_STREAK] ?: 0
+            )
+            preferences[STREAK_COUNT] = newStreak
+            preferences[LONGEST_STREAK] = newLongest
+            preferences[LAST_ACTIVE_DAY] = recordedDay
+            preferences[LAST_ACTIVE_DATE] = System.currentTimeMillis()
         }
     }
 
@@ -261,6 +398,44 @@ class UserPreferencesDataStore @Inject constructor(
             prefs[BOOKMARKS_COUNT] = current.size
         }
         return isNowBookmarked
+    }
+
+    suspend fun mergeRemoteBookmarks(remoteIds: Set<Int>) {
+        if (remoteIds.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val raw = prefs[BOOKMARKED_AYAH_IDS] ?: ""
+            val current = if (raw.isBlank()) mutableSetOf()
+            else raw.split(",").mapNotNull { it.toIntOrNull() }.toMutableSet()
+            current.addAll(remoteIds)
+            prefs[BOOKMARKED_AYAH_IDS] = current.joinToString(",")
+            prefs[BOOKMARKS_COUNT] = current.size
+        }
+    }
+
+    suspend fun restoreCloudProfile(
+        name: String?,
+        level: String?,
+        goal: String?,
+        commitment: String?,
+        streakDays: Int?,
+        surahsReadCount: Int?,
+        studyMinutesCount: Int?
+    ) {
+        context.dataStore.edit { prefs ->
+            if (!name.isNullOrBlank()) prefs[USER_NAME] = name
+            if (!level.isNullOrBlank()) prefs[LEARNING_LEVEL] = level
+            if (!goal.isNullOrBlank()) prefs[PRIMARY_GOAL] = goal
+            if (!commitment.isNullOrBlank()) prefs[DAILY_COMMITMENT] = commitment
+            if (streakDays != null && streakDays > (prefs[STREAK_COUNT] ?: 0)) {
+                prefs[STREAK_COUNT] = streakDays
+            }
+            if (surahsReadCount != null && surahsReadCount > (prefs[SURAHS_READ] ?: 0)) {
+                prefs[SURAHS_READ] = surahsReadCount
+            }
+            if (studyMinutesCount != null && studyMinutesCount > (prefs[STUDY_MINUTES] ?: 0)) {
+                prefs[STUDY_MINUTES] = studyMinutesCount
+            }
+        }
     }
 
     /** Clears all preferences — called on sign-out to prevent stale user data. */

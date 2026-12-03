@@ -1,5 +1,6 @@
 package com.noorlearn
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,6 +15,9 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.noorlearn.ui.navigation.AppNavigation
 import com.noorlearn.ui.theme.*
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.handleDeeplinks
+import javax.inject.Inject
 
 // ═══════════════════════════════════════════════════════════════
 // NoorLearn Color Scheme — Modern Islamic Minimalism
@@ -42,10 +46,17 @@ private val NoorLearnColorScheme = lightColorScheme(
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var supabaseClient: SupabaseClient
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install splash screen BEFORE super.onCreate()
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        // Handle Supabase Auth deep links (e.g., email verification & password recovery)
+        supabaseClient.handleDeeplinks(intent)
 
         // Keep splash visible until theme finishes loading
         splashScreen.setKeepOnScreenCondition { false }
@@ -64,5 +75,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        supabaseClient.handleDeeplinks(intent)
     }
 }

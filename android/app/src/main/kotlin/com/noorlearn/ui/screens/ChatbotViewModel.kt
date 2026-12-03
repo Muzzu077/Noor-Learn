@@ -2,6 +2,7 @@ package com.noorlearn.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.domain.model.ChatTurn
 import com.noorlearn.domain.usecase.AskChatbotUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,11 @@ class ChatbotViewModel @Inject constructor(
     private val askChatbotUseCase: AskChatbotUseCase
 ) : ViewModel() {
 
+    companion object {
+        private const val MAX_STORED_MESSAGES = 50
+        private const val MAX_HISTORY_TURNS = 8
+    }
+
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
 
@@ -29,24 +35,33 @@ class ChatbotViewModel @Inject constructor(
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     fun sendMessage(question: String) {
-        if (question.isBlank()) return
+        if (question.isBlank() || _isLoading.value) return
 
-        val currentMessages = _messages.value.toMutableList()
-        currentMessages.add(ChatMessage(text = question, isUser = true))
+        val recentHistory = _messages.value
+            .takeLast(MAX_HISTORY_TURNS)
+            .map { msg ->
+                ChatTurn(
+                    role = if (msg.isUser) "user" else "assistant",
+                    content = msg.text
+                )
+            }
+
+        val currentMessages = (_messages.value + ChatMessage(text = question.trim(), isUser = true))
+            .takeLast(MAX_STORED_MESSAGES)
         _messages.value = currentMessages
 
         viewModelScope.launch {
             _isLoading.value = true
-            val result = askChatbotUseCase(question)
-            
-            val newMessages = _messages.value.toMutableList()
-            if (result.isSuccess) {
-                newMessages.add(ChatMessage(text = result.getOrNull() ?: "Error parsing response.", isUser = false))
+            val result = askChatbotUseCase(question.trim(), recentHistory)
+
+            val replyText = if (result.isSuccess) {
+                result.getOrNull() ?: "Error parsing response."
             } else {
-                val errorMsg = result.exceptionOrNull()?.message ?: "Sorry, I could not process your request. Check your connection."
-                newMessages.add(ChatMessage(text = errorMsg, isUser = false))
+                result.exceptionOrNull()?.message
+                    ?: "Sorry, I could not process your request. Check your connection."
             }
-            _messages.value = newMessages
+            _messages.value = (_messages.value + ChatMessage(text = replyText, isUser = false))
+                .takeLast(MAX_STORED_MESSAGES)
             _isLoading.value = false
         }
     }

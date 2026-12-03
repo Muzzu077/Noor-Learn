@@ -21,7 +21,7 @@ graph TD
 
 ### Key Technical Specs
 1. **Presentation Layer (MVVM)**: Built entirely using **Jetpack Compose** and **Material 3**. State management is driven by Kotlin `StateFlow` coupled with Hilt ViewModels.
-2. **Domain Layer**: Contains pure Kotlin data models, repository abstractions, and modular `UseCases` (e.g., `SubmitRecitationUseCase`, `AskChatbotUseCase`).
+2. **Domain Layer**: Contains pure Kotlin data mohttps://github.com/semarketir/quranjsondels, repository abstractions, and modular `UseCases` (e.g., `SubmitRecitationUseCase`, `AskChatbotUseCase`).
 3. **Data Layer (Offline-First)**:
    - **Local Cache**: [Room Database](file:///home/muzzu/Projects/Noor-Learn/android/app/src/main/kotlin/com/noorlearn/data/local/NoorLearnDatabase.kt) stores surah indices, ayah texts, and user reflections offline.
    - **Key-Value Settings**: [DataStore Preferences](file:///home/muzzu/Projects/Noor-Learn/android/app/src/main/kotlin/com/noorlearn/data/local/preferences/UserPreferencesDataStore.kt) manages user streaks, completed tasks, and onboarding metadata.

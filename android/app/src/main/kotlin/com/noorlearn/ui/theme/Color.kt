@@ -1,9 +1,12 @@
 package com.noorlearn.ui.theme
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -58,22 +61,27 @@ val TaskLocked       = Color(0xFFD1D5DB)   // Gray — locked task
 fun Modifier.gridBackground(
     gridSize: Dp = 28.dp,
     dotColor: Color = Color(0xFF0F6B5B).copy(alpha = 0.06f)
-): Modifier = this.drawBehind {
+): Modifier = this.drawWithCache {
     val sizePx = gridSize.toPx()
     val dotRadius = 1f
-
+    val points = ArrayList<Offset>()
     var x = sizePx / 2
     while (x < size.width) {
         var y = sizePx / 2
         while (y < size.height) {
-            drawCircle(
-                color = dotColor,
-                radius = dotRadius,
-                center = Offset(x, y)
-            )
+            points.add(Offset(x, y))
             y += sizePx
         }
         x += sizePx
+    }
+    onDrawBehind {
+        for (i in points.indices) {
+            drawCircle(
+                color = dotColor,
+                radius = dotRadius,
+                center = points[i]
+            )
+        }
     }
 }
 
@@ -81,19 +89,106 @@ fun Modifier.gridBackground(
 fun Modifier.gridLineBackground(
     gridSize: Dp = 24.dp,
     gridColor: Color = Color(0xFF0F6B5B).copy(alpha = 0.05f)
-): Modifier = this.drawBehind {
+): Modifier = this.drawWithCache {
     val sizePx = gridSize.toPx()
     val width = size.width
     val height = size.height
-
-    var x = 0f
-    while (x < width) {
-        drawLine(color = gridColor, start = Offset(x, 0f), end = Offset(x, height), strokeWidth = 0.8f)
-        x += sizePx
+    onDrawBehind {
+        var x = 0f
+        while (x < width) {
+            drawLine(color = gridColor, start = Offset(x, 0f), end = Offset(x, height), strokeWidth = 0.8f)
+            x += sizePx
+        }
+        var y = 0f
+        while (y < height) {
+            drawLine(color = gridColor, start = Offset(0f, y), end = Offset(width, y), strokeWidth = 0.8f)
+            y += sizePx
+        }
     }
-    var y = 0f
-    while (y < height) {
-        drawLine(color = gridColor, start = Offset(0f, y), end = Offset(width, y), strokeWidth = 0.8f)
-        y += sizePx
+}
+
+// ─── PREMIUM ISLAMIC GEOMETRIC AND SILHOUETTE CANVAS EFFECTS ─────────────────
+
+/**
+ * A beautiful, pointed Islamic Arch shape for cards, profiles, or headers.
+ */
+val PointedArchShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(0f, h)
+    lineTo(0f, h * 0.35f)
+
+    // Smooth pointed arch curve
+    cubicTo(
+        0f, h * 0.2f,
+        w * 0.15f, h * 0.05f,
+        w * 0.5f, 0f
+    )
+    cubicTo(
+        w * 0.85f, h * 0.05f,
+        w, h * 0.2f,
+        w, h * 0.35f
+    )
+    lineTo(w, h)
+    close()
+}
+
+/**
+ * Draws a subtle, elegant mosque silhouette watermark at the bottom of a container.
+ */
+fun Modifier.mosqueSilhouette(
+    color: Color = Color(0xFF0F6B5B).copy(alpha = 0.04f)
+): Modifier = this.drawWithCache {
+    val w = size.width
+    val h = size.height
+    val path = Path().apply {
+        moveTo(0f, h)
+        lineTo(0f, h * 0.75f)
+        lineTo(w * 0.15f, h * 0.75f)
+        lineTo(w * 0.15f, h * 0.4f)
+        lineTo(w * 0.175f, h * 0.32f)
+        lineTo(w * 0.2f, h * 0.4f)
+        lineTo(w * 0.2f, h * 0.75f)
+        lineTo(w * 0.32f, h * 0.75f)
+        cubicTo(w * 0.32f, h * 0.42f, w * 0.4f, h * 0.35f, w * 0.5f, h * 0.35f)
+        lineTo(w * 0.5f, h * 0.32f)
+        lineTo(w * 0.5f, h * 0.35f)
+        cubicTo(w * 0.6f, h * 0.35f, w * 0.68f, h * 0.42f, w * 0.68f, h * 0.75f)
+        lineTo(w * 0.8f, h * 0.75f)
+        lineTo(w * 0.8f, h * 0.4f)
+        lineTo(w * 0.825f, h * 0.32f)
+        lineTo(w * 0.85f, h * 0.4f)
+        lineTo(w * 0.85f, h * 0.75f)
+        lineTo(w, h * 0.75f)
+        lineTo(w, h)
+        close()
+    }
+    onDrawBehind {
+        drawPath(path, color)
+    }
+}
+/**
+ * Draws a subtle arabesque arch design in the background of cards or headers.
+ */
+fun Modifier.arabesqueBorder(
+    borderColor: Color = Color(0xFFC9A227).copy(alpha = 0.15f),
+    strokeWidth: Float = 2f
+): Modifier = this.drawWithCache {
+    val w = size.width
+    val h = size.height
+    val path = Path().apply {
+        val inset = 12f
+        moveTo(inset, h)
+        lineTo(inset, h * 0.35f)
+        cubicTo(inset, h * 0.22f, w * 0.2f, inset, w * 0.5f, inset)
+        cubicTo(w * 0.8f, inset, w - inset, h * 0.22f, w - inset, h * 0.35f)
+        lineTo(w - inset, h)
+    }
+    val stroke = Stroke(
+        width = strokeWidth,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+    )
+    onDrawBehind {
+        drawPath(path = path, color = borderColor, style = stroke)
     }
 }

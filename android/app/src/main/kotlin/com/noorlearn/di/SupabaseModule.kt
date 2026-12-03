@@ -25,6 +25,8 @@ object SupabaseModule {
         ) {
             install(Auth) {
                 sessionManager = io.github.jan.supabase.auth.SettingsSessionManager()
+                scheme = "noorlearn"
+                host = "auth"
             }
             install(Postgrest)
             install(Storage)

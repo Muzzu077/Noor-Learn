@@ -106,9 +106,12 @@ fun HadithHubScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
                 )
 
-                if (hadiths.isEmpty() && searchQuery.isNotEmpty()) {
+                if (hadiths.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No hadiths found for '$searchQuery'", color = GrayText)
+                        Text(
+                            text = if (searchQuery.isNotEmpty()) "No hadiths found for '$searchQuery'" else "No hadiths available yet",
+                            color = GrayText
+                        )
                     }
                 } else {
                     LazyColumn(

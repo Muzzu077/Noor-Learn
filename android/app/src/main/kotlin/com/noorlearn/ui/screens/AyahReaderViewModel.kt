@@ -3,6 +3,8 @@ package com.noorlearn.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.domain.model.Ayah
+import com.noorlearn.domain.model.QuranJuz
+import com.noorlearn.domain.model.Surah
 import com.noorlearn.domain.repository.QuranRepository
 import com.noorlearn.domain.usecase.AskChatbotUseCase
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
@@ -23,11 +25,14 @@ data class Reciter(val name: String, val id: Int)
 
 val RECITERS = listOf(
     Reciter("Mishary Rashid Alafasy", 7),
-    Reciter("Abdul Basit Abdul Samad", 1),
+    Reciter("Abdul Basit (Murattal)", 2),
+    Reciter("Abdul Basit (Mujawwad)", 1),
     Reciter("Abu Bakr Al-Shatri", 4),
     Reciter("Abdur-Rahman as-Sudais", 3),
-    Reciter("Hani Ar-Rifai", 8),
-    Reciter("Saad Al-Ghamdi", 6)
+    Reciter("Hani Ar-Rifai", 5),
+    Reciter("Mahmoud Khalil Al-Husary", 6),
+    Reciter("Mohamed Siddiq al-Minshawi", 9),
+    Reciter("Sa'ud Ash-Shuraim", 10)
 )
 
 @HiltViewModel
@@ -55,6 +60,9 @@ class AyahReaderViewModel @Inject constructor(
     private val _isAudioLoading = MutableStateFlow(false)
     val isAudioLoading: StateFlow<Boolean> = _isAudioLoading.asStateFlow()
 
+    private val _audioError = MutableStateFlow<String?>(null)
+    val audioError: StateFlow<String?> = _audioError.asStateFlow()
+
     private val _selectedReciter = MutableStateFlow(RECITERS[0])
     val selectedReciter: StateFlow<Reciter> = _selectedReciter.asStateFlow()
 
@@ -72,12 +80,23 @@ class AyahReaderViewModel @Inject constructor(
     private val _isExplaining = MutableStateFlow(false)
     val isExplaining: StateFlow<Boolean> = _isExplaining.asStateFlow()
 
+    private val _activeJuz = MutableStateFlow<QuranJuz?>(null)
+    val activeJuz: StateFlow<QuranJuz?> = _activeJuz.asStateFlow()
+
+    private val _surahMap = MutableStateFlow<Map<Int, Surah>>(emptyMap())
+    val surahMap: StateFlow<Map<Int, Surah>> = _surahMap.asStateFlow()
+
+    private val _audioSurahName = MutableStateFlow("")
+    val audioSurahName: StateFlow<String> = _audioSurahName.asStateFlow()
+
     private var currentSurahId: Int = 0
     private var currentUserId: String? = null
     private var isDemoUser = false
 
-    fun loadAyahs(surahId: Int, surahName: String) {
+    fun loadAyahs(surahId: Int, surahName: String, initialAyahNumber: Int = 1) {
         currentSurahId = surahId
+        _activeJuz.value = null
+        _audioSurahName.value = surahName
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
@@ -87,7 +106,9 @@ class AyahReaderViewModel @Inject constructor(
                 if (_ayahs.value.isEmpty()) {
                     _error.value = "No ayahs found for this surah. Data may not be loaded yet."
                 } else {
-                    userPreferences.saveLastRead(surahId, surahName, 1)
+                    userPreferences.saveLastRead(surahId, surahName, initialAyahNumber.coerceAtLeast(1))
+                    userPreferences.recordSurahVisited(surahId)
+                    userPreferences.addStudyMinutes(1)
                     if (surahId == 67) {
                         userPreferences.completeDailyJourneyTask("surah_reading")
                     }
@@ -100,6 +121,56 @@ class AyahReaderViewModel @Inject constructor(
         }
         loadAudio(surahId, _selectedReciter.value.id)
         loadBookmarks()
+    }
+
+    fun loadJuz(juzNumber: Int) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                userPreferences.updateStreak()
+                val surahs = quranRepository.getSurahs()
+                val surahById = surahs.associateBy { it.id }
+                _surahMap.value = surahById
+
+                val juzList = quranRepository.getJuzList()
+                val juzInfo = juzList.firstOrNull { it.juzNumber == juzNumber }
+                _activeJuz.value = juzInfo
+
+                val juzAyahs = quranRepository.getAyahsByJuz(juzNumber)
+                _ayahs.value = juzAyahs
+                if (juzAyahs.isEmpty()) {
+                    _error.value = "No ayahs found for Juz $juzNumber. Data may not be loaded yet."
+                } else {
+                    val firstAyah = juzAyahs.first()
+                    currentSurahId = firstAyah.surahId
+                    val firstSurahName = surahById[firstAyah.surahId]?.nameRoman ?: "Surah ${firstAyah.surahId}"
+                    _audioSurahName.value = firstSurahName
+                    userPreferences.saveLastRead(firstAyah.surahId, firstSurahName, firstAyah.ayahNumber)
+                    userPreferences.addStudyMinutes(1)
+                    loadAudio(firstAyah.surahId, _selectedReciter.value.id)
+                }
+            } catch (e: Exception) {
+                _error.value = "Failed to load Juz $juzNumber: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+        loadBookmarks()
+    }
+
+    fun playSurahAudioInJuz(surahId: Int) {
+        if (surahId <= 0) return
+        currentSurahId = surahId
+        _audioSurahName.value = _surahMap.value[surahId]?.nameRoman ?: "Surah $surahId"
+        loadAudio(surahId, _selectedReciter.value.id)
+    }
+
+    fun updateLastReadAyah(surahId: Int, surahName: String, ayahNumber: Int) {
+        if (surahId <= 0 || ayahNumber <= 0) return
+        viewModelScope.launch {
+            userPreferences.saveLastRead(surahId, surahName, ayahNumber)
+        }
     }
 
     private fun loadBookmarks() {
@@ -157,12 +228,21 @@ class AyahReaderViewModel @Inject constructor(
     fun loadAudio(surahId: Int, reciterId: Int) {
         viewModelScope.launch {
             _isAudioLoading.value = true
+            _audioError.value = null
             _audioUrl.value = null
             val result = quranRepository.getSurahAudioUrl(reciterId, surahId)
             if (result.isSuccess) {
                 _audioUrl.value = result.getOrNull()
+            } else {
+                _audioError.value = "Audio unavailable offline. Check internet and tap Retry."
             }
             _isAudioLoading.value = false
+        }
+    }
+
+    fun retryAudio() {
+        if (currentSurahId > 0) {
+            loadAudio(currentSurahId, _selectedReciter.value.id)
         }
     }
 
@@ -199,7 +279,9 @@ class AyahReaderViewModel @Inject constructor(
                     if (ayahId != null) {
                         val ayah = _ayahs.value.find { it.id == ayahId }
                         if (ayah != null) {
-                            handleSpeechSuccess("Surah $currentSurahId", currentSurahId, ayah, state.text)
+                            val resolvedName = _surahMap.value[ayah.surahId]?.nameRoman
+                                ?: _audioSurahName.value.ifBlank { "Surah ${ayah.surahId}" }
+                            handleSpeechSuccess(resolvedName, ayah.surahId, ayah, state.text)
                         }
                     }
                 }
@@ -255,7 +337,11 @@ class AyahReaderViewModel @Inject constructor(
             _recitationFeedback.value = feedback
             _isFeedbackLoading.value = false
             
-            // Step 3: Save recitation log to remote database
+            // Step 3: Save recitation log & record study time
+            if (transcribedText.isNotBlank()) {
+                userPreferences.addStudyMinutes(1)
+                userPreferences.updateStreak()
+            }
             val userId = currentUserId
             if (userId != null) {
                 submitRecitationUseCase(

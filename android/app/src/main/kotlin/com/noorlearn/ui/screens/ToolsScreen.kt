@@ -1,10 +1,20 @@
 package com.noorlearn.ui.screens
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.noorlearn.ui.components.PermissionDeniedSettingsDialog
+import com.noorlearn.ui.components.PermissionRationaleDialog
+import com.noorlearn.ui.components.findActivity
+import com.noorlearn.ui.components.openAppSettings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -35,7 +45,9 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -116,23 +128,38 @@ fun ToolsScreen(
             }
         }
 
+        val tasbeehCount by viewModel.tasbeehCount.collectAsState()
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 220.dp)
         ) {
             when (selectedTab) {
-                0 -> TasbeehContent()
+                0 -> TasbeehContent(
+                    totalCounter = tasbeehCount,
+                    onIncrement = { viewModel.incrementTasbeeh() },
+                    onDecrement = { viewModel.decrementTasbeeh() },
+                    onReset = { viewModel.resetTasbeeh() }
+                )
                 1 -> DuasContent()
-                2 -> QiblaContent()
+                2 -> QiblaContent(
+                    onLocationResolved = { lat, lon, label ->
+                        viewModel.updateLocation(lat, lon, label)
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-fun TasbeehContent() {
-    var totalCounter by remember { mutableIntStateOf(0) }
+fun TasbeehContent(
+    totalCounter: Int,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+    onReset: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
 
     val target = 33
     val cycleCount = totalCounter % (target * 3)
@@ -199,7 +226,12 @@ fun TasbeehContent() {
             modifier = Modifier
                 .size(240.dp)
                 .background(PrimaryGreen, shape = CircleShape)
-                .clickable { totalCounter++ },
+                .clickable {
+                    val nextCount = totalCounter + 1
+                    val type = if (nextCount % 33 == 0) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+                    haptic.performHapticFeedback(type)
+                    onIncrement()
+                },
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -240,11 +272,22 @@ fun TasbeehContent() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center
         ) {
-            ControlCircleButton(icon = Icons.Filled.Remove) { if (totalCounter > 0) totalCounter-- }
+            ControlCircleButton(icon = Icons.Filled.Remove) {
+                if (totalCounter > 0) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onDecrement()
+                }
+            }
             Spacer(modifier = Modifier.width(32.dp))
-            ControlCircleButton(icon = Icons.Filled.Refresh) { totalCounter = 0 }
+            ControlCircleButton(icon = Icons.Filled.Refresh) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onReset()
+            }
             Spacer(modifier = Modifier.width(32.dp))
-            ControlCircleButton(icon = Icons.Filled.Add) { totalCounter++ }
+            ControlCircleButton(icon = Icons.Filled.Add) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onIncrement()
+            }
         }
     }
 }
@@ -302,7 +345,13 @@ fun DuasContent() {
     DuaItem("Inna Lillahi", "إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ", "Inna lillahi wa inna ilayhi raji'un", "Indeed, to Allah we belong and to Allah we shall return.", "Al-Baqarah:156"),
     DuaItem("Mashallah", "مَا شَاءَ اللَّهُ", "Masha'Allah", "What Allah has willed.", "Al-Kahf:39"),
     DuaItem("Inshallah", "إِنْ شَاءَ اللَّهُ", "In sha'Allah", "If Allah wills.", "Al-Kahf:24"),
-    DuaItem("Ayatul Kursi", "", "", "", ""),
+    DuaItem(
+        "Ayatul Kursi",
+        "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+        "Allahu la ilaha illa Huwal-Hayyul-Qayyum. La ta'khudhuhu sinatun wa la nawm. Lahu ma fis-samawati wa ma fil-ard. Man dhal-ladhi yashfa'u 'indahu illa bi-idhnih. Ya'lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bi-shay'in min 'ilmihi illa bima sha'. Wasi'a kursiyyuhus-samawati wal-ard, wa la ya'uduhu hifzhuhuma, wa Huwal-'Aliyyul-'Azim.",
+        "Allah — there is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is presently before them and what will be after them, and they encompass not a thing of His knowledge except for what He wills. His Kursi extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great.",
+        "Al-Baqarah:255"
+    ),
     DuaItem("After Wudu", "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ", "Ash-hadu an la ilaha illallahu wahdahu la sharika lah, wa ash-hadu anna Muhammadan abduhu wa rasuluh", "I bear witness that none has the right to be worshipped but Allah alone, Who has no partner; and I bear witness that Muhammad is His slave and His Messenger.", "234"),
     DuaItem("Intention for Fasting", "وَبِصَوْمِ غَدٍ نَوَيْتُ مِنْ شَهْرِ رَمَضَانَ", "Wa bisawmi ghadin nawaitu min shahri Ramadan", "I intend to fast tomorrow in the month of Ramadan.", "2454"),
     DuaItem("Breaking Fast (Iftar)", "اللَّهُمَّ لَكَ صُمْتُ، وَعَلَى رِزْقِكَ أَفْطَرْتُ", "Allahumma laka sumtu wa 'ala rizqika aftartu", "O Allah, for You I have fasted and upon Your provision I have broken my fast.", "2358"),
@@ -480,7 +529,9 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
 }
 
 @Composable
-fun QiblaContent() {
+fun QiblaContent(
+    onLocationResolved: (Double, Double, String) -> Unit = { _, _, _ -> }
+) {
     val context = LocalContext.current
     var azimuth by remember { mutableFloatStateOf(0f) }
     
@@ -493,49 +544,91 @@ fun QiblaContent() {
     val kaabaLon = Math.toRadians(39.8262)
 
     // Dynamic user location
-    var userLat by remember { mutableDoubleStateOf(Math.toRadians(17.385)) } // Default to Hyderabad
-    var userLon by remember { mutableDoubleStateOf(Math.toRadians(78.4867)) }
+    var userLat by remember { mutableDoubleStateOf(Math.toRadians(21.4225)) } // Default to Makkah until GPS granted
+    var userLon by remember { mutableDoubleStateOf(Math.toRadians(39.8262)) }
     var locationFetched by remember { mutableStateOf(false) }
+    var locationLabel by remember { mutableStateOf("Default reference (Makkah)") }
+    var showLocationRationaleDialog by remember { mutableStateOf(false) }
+    var showLocationSettingsDialog by remember { mutableStateOf(false) }
+
+    fun refreshLastKnownLocation() {
+        val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
+        try {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                if (location != null) {
+                    userLat = Math.toRadians(location.latitude)
+                    userLon = Math.toRadians(location.longitude)
+                    locationFetched = true
+                    val coordsLabel = "GPS (${"%.2f".format(location.latitude)}, ${"%.2f".format(location.longitude)})"
+                    locationLabel = coordsLabel
+                    onLocationResolved(location.latitude, location.longitude, coordsLabel)
+                }
+            }
+        } catch (_: SecurityException) {
+            // Permission is verified before calling
+        }
+    }
 
     // Request Location Permission
-    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
-            try {
-                fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                    if (location != null) {
-                        userLat = Math.toRadians(location.latitude)
-                        userLon = Math.toRadians(location.longitude)
-                        locationFetched = true
-                    }
-                }
-            } catch (e: SecurityException) {
-                // Ignore, permission was checked
+            refreshLastKnownLocation()
+        } else {
+            val activity = context.findActivity()
+            val canAskAgain = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            if (!canAskAgain) {
+                showLocationSettingsDialog = true
             }
         }
     }
 
     LaunchedEffect(Unit) {
-        val permissionStatus = androidx.core.content.ContextCompat.checkSelfPermission(
+        val fineGranted = ContextCompat.checkSelfPermission(
             context,
-            android.Manifest.permission.ACCESS_FINE_LOCATION
-        )
-        if (permissionStatus == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
-            try {
-                fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                    if (location != null) {
-                        userLat = Math.toRadians(location.latitude)
-                        userLon = Math.toRadians(location.longitude)
-                        locationFetched = true
-                    }
-                }
-            } catch (e: SecurityException) { }
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            refreshLastKnownLocation()
         } else {
-            launcher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            showLocationRationaleDialog = true
         }
+    }
+
+    if (showLocationRationaleDialog) {
+        PermissionRationaleDialog(
+            title = "Location Access for Accurate Qibla",
+            message = "NoorLearn uses your approximate location on your device to compute the accurate Qibla direction toward the Kaaba. Your coordinates stay on your device and are never sold or shared.",
+            confirmLabel = "Enable Location",
+            dismissLabel = "Use Default",
+            onConfirm = {
+                showLocationRationaleDialog = false
+                launcher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            },
+            onDismiss = { showLocationRationaleDialog = false }
+        )
+    }
+
+    if (showLocationSettingsDialog) {
+        PermissionDeniedSettingsDialog(
+            title = "Location Permission Disabled",
+            message = "Enable location access in app settings to use your live GPS coordinates for the Qibla compass.",
+            onOpenSettings = {
+                showLocationSettingsDialog = false
+                openAppSettings(context)
+            },
+            onDismiss = { showLocationSettingsDialog = false }
+        )
     }
 
     // Calculate Qibla direction based on (dynamic) user location
@@ -623,11 +716,21 @@ fun QiblaContent() {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = if (locationFetched) "Using Live GPS accurate direction" else "Point the arrow toward the Qibla",
+            text = if (locationFetched) "Using Live $locationLabel" else "Using $locationLabel — tap below for live GPS",
             style = MaterialTheme.typography.bodyMedium,
             color = if (locationFetched) PrimaryGreen else GrayText,
             textAlign = TextAlign.Center
         )
+        if (!locationFetched) {
+            Spacer(modifier = Modifier.height(6.dp))
+            TextButton(onClick = { showLocationRationaleDialog = true }) {
+                Text(
+                    text = "Enable Live GPS",
+                    color = PrimaryGreen,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
 

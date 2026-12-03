@@ -29,6 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.navigation.NavController
 import com.noorlearn.ui.theme.*
 
@@ -42,7 +45,7 @@ fun DailyJourneyScreen(
     val noorPoints by viewModel.noorPoints.collectAsState()
     val completedTasks by viewModel.completedTasks.collectAsState()
 
-    // Determine task states dynamically in order
+    // Task state computation
     val taskStates = remember(completedTasks) {
         val states = mutableMapOf<String, String>() // "completed", "current", "locked"
         var foundCurrent = false
@@ -60,6 +63,7 @@ fun DailyJourneyScreen(
         states
     }
 
+    var selectedTask by remember { mutableStateOf<JourneyTask?>(null) }
     val completedCount = completedTasks.size
     val progressPercent = if (viewModel.tasks.isEmpty()) 0 else (completedCount * 100 / viewModel.tasks.size)
 
@@ -67,7 +71,7 @@ fun DailyJourneyScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Daily Journey", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Text("Daily Journey", fontWeight = FontWeight.Bold, color = PrimaryGreen, fontFamily = LibreCaslonTextFontFamily)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
@@ -75,134 +79,295 @@ fun DailyJourneyScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
+                    containerColor = CardWhite,
                     titleContentColor = PrimaryGreen
                 )
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White)
-                .gridBackground()
+                .background(BeigeBackground)
+                .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
                 .padding(padding)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Title
-            Text(
-                text = "The Path of Light",
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                color = DarkText,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Subtitle
-            Text(
-                text = "Nurture your soul with consistent daily steps.\nYour journey today is $progressPercent% complete.",
-                fontSize = 15.sp,
-                color = GrayText,
-                textAlign = TextAlign.Center,
-                lineHeight = 22.sp,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Stats row
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "$streakCount",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
-                    )
-                    Text(
-                        text = "DAY STREAK",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GrayText
-                    )
-                }
-
-                // Vertical divider line
+                // Curved decorative header block
                 Box(
                     modifier = Modifier
-                        .height(36.dp)
-                        .width(1.dp)
-                        .background(DividerLight)
-                )
+                        .fillMaxWidth()
+                        .height(130.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(PrimaryGreen, AccentTeal)
+                            ),
+                            shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                        )
+                        .mosqueSilhouette(color = Color.White.copy(alpha = 0.04f))
+                        .padding(20.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("The Path of Light", style = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                            Text("$progressPercent% completed today", style = MaterialTheme.typography.bodyMedium.copy(color = OrangeLight.copy(alpha = 0.85f)))
+                        }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "$noorPoints",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
-                    )
-                    Text(
-                        text = "NOOR POINTS",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GrayText
-                    )
+                        // Streak badge
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(20.dp))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text("🔥", fontSize = 16.sp)
+                            Text("$streakCount Days", style = MaterialTheme.typography.titleSmall.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Stats Dashboard Bar
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .shadow(4.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.05f)),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardWhite)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("$noorPoints", style = MaterialTheme.typography.titleLarge.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
+                            Text("NOOR POINTS", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                        }
+                        Box(modifier = Modifier.height(30.dp).width(1.dp).background(DividerLight))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("$completedCount/4", style = MaterialTheme.typography.titleLarge.copy(color = GoldAccent, fontWeight = FontWeight.Bold))
+                            Text("TASKS DONE", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // Gamified Staggered Timeline Path
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    viewModel.tasks.forEachIndexed { index, task ->
+                        val state = taskStates[task.id] ?: "locked"
+                        val isLast = index == viewModel.tasks.size - 1
+
+                        // Horizontal offsets for Duolingo path layout
+                        val xOffset = when (index % 4) {
+                            0 -> (-45).dp
+                            1 -> 0.dp
+                            2 -> 45.dp
+                            else -> 0.dp
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            // Circular Staggered Node
+                            Box(modifier = Modifier.offset(x = xOffset)) {
+                                PathStepNode(
+                                    task = task,
+                                    state = state,
+                                    onClick = {
+                                        selectedTask = task
+                                    }
+                                )
+                            }
+
+                            // Wavy connection lines centered in full-width parent
+                            if (!isLast) {
+                                val nextIndex = index + 1
+                                val nextXOffset = when (nextIndex % 4) {
+                                    0 -> (-45).dp
+                                    1 -> 0.dp
+                                    2 -> 45.dp
+                                    else -> 0.dp
+                                }
+                                PathStepConnector(
+                                    isCompleted = state == "completed",
+                                    currentOffset = xOffset,
+                                    nextOffset = nextXOffset
+                                )
+                            }
+                        }
+                    }
+
+                    // Finale Goal Trophy
+                    val allCompleted = completedCount == viewModel.tasks.size
+                    PathTrophyNode(isCompleted = allCompleted)
+                }
+
+                Spacer(modifier = Modifier.height(120.dp)) // padding for the details overlay card
+            }
+
+            // Floating Detail Popup (Duolingo style)
+            AnimatedVisibility(
+                visible = selectedTask != null,
+                enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }) + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { it }) + androidx.compose.animation.fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            ) {
+                val task = selectedTask
+                if (task != null) {
+                    val state = taskStates[task.id] ?: "locked"
+                    val isCompleted = state == "completed"
+                    val isCurrent = state == "current"
+                    val isLocked = state == "locked"
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .shadow(12.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black.copy(alpha = 0.1f)),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite),
+                        border = BorderStroke(1.5.dp, if (isCurrent) GoldAccent else DividerLight)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .arabesqueBorder(borderColor = if (isCurrent) OrangeAccent.copy(alpha = 0.15f) else Color.Transparent)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // Close row
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                IconButton(
+                                    onClick = { selectedTask = null },
+                                    modifier = Modifier.align(Alignment.TopEnd)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Close", tint = GrayText)
+                                }
+                            }
+
+                            Icon(
+                                imageVector = getIconForType(task.iconType),
+                                contentDescription = null,
+                                tint = if (isCompleted) SuccessGreen else if (isCurrent) PrimaryGreen else GrayText,
+                                modifier = Modifier.size(36.dp)
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = task.title,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    color = DarkText,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = LibreCaslonTextFontFamily
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Text(
+                                text = task.description,
+                                style = MaterialTheme.typography.bodyMedium.copy(color = GrayText),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            )
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            if (isCurrent) {
+                                Button(
+                                    onClick = {
+                                        selectedTask = null
+                                        if (task.route.isNotEmpty()) {
+                                            navController.navigate(task.route)
+                                        } else {
+                                            viewModel.toggleTask(task.id)
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                    shape = RoundedCornerShape(24.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .height(48.dp)
+                                ) {
+                                    Text("Start Goal (+10 Noor)", color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                TextButton(
+                                    onClick = {
+                                        viewModel.toggleTask(task.id)
+                                        selectedTask = null
+                                    }
+                                ) {
+                                    Text("Mark Completed", color = PrimaryGreen, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else if (isCompleted) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .height(48.dp)
+                                        .background(SuccessGreen.copy(alpha = 0.1f), RoundedCornerShape(24.dp))
+                                ) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Goal Completed (+10 Noor)", color = SuccessGreen, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .height(48.dp)
+                                        .background(Color(0xFFF2F0EA), RoundedCornerShape(24.dp))
+                                ) {
+                                    Icon(Icons.Default.Lock, contentDescription = null, tint = GrayText)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Goal Locked", color = GrayText, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Timeline Items
-            viewModel.tasks.forEachIndexed { index, task ->
-                val state = taskStates[task.id] ?: "locked"
-                val isLast = index == viewModel.tasks.size - 1
-
-                TimelineNode(
-                    task = task,
-                    state = state,
-                    isLast = isLast,
-                    onStartClick = {
-                        // Mark as in-progress/complete and navigate
-                        viewModel.toggleTask(task.id)
-                        if (task.route.isNotEmpty()) {
-                            navController.navigate(task.route)
-                        }
-                    },
-                    onToggleComplete = {
-                        viewModel.toggleTask(task.id)
-                    }
-                )
-            }
-
-            // Finish Goal Node (Trophy)
-            val allCompleted = completedCount == viewModel.tasks.size
-            TimelineTrophyNode(isCompleted = allCompleted)
-
-            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
 
 @Composable
-fun TimelineNode(
+fun PathStepNode(
     task: JourneyTask,
-    state: String, // "completed", "current", "locked"
-    isLast: Boolean,
-    onStartClick: () -> Unit,
-    onToggleComplete: () -> Unit
+    state: String,
+    onClick: () -> Unit
 ) {
     val isCompleted = state == "completed"
     val isCurrent = state == "current"
@@ -210,15 +375,14 @@ fun TimelineNode(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.clickable { onClick() }
     ) {
-        // 1. Icon Circle (Node)
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(72.dp)
                 .background(
                     color = when {
-                        isCompleted -> SuccessGreen.copy(alpha = 0.15f)
+                        isCompleted -> SuccessGreen.copy(alpha = 0.1f)
                         isCurrent -> GoldAccent.copy(alpha = 0.15f)
                         else -> Color.Transparent
                     },
@@ -228,17 +392,17 @@ fun TimelineNode(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(54.dp)
                     .background(
                         color = when {
                             isCompleted -> SuccessGreen
                             isCurrent -> GoldAccent
-                            else -> Color(0xFFF0EFEA)
+                            else -> Color(0xFFE2E0D9)
                         },
                         shape = CircleShape
                     )
                     .border(
-                        width = 2.dp,
+                        width = 3.dp,
                         color = when {
                             isCompleted -> Color.White
                             isCurrent -> Color.White
@@ -246,12 +410,11 @@ fun TimelineNode(
                         },
                         shape = CircleShape
                     )
-                    .clickable {
-                        // Allow clicking node to toggle/complete task
-                        if (!isLocked) {
-                            onToggleComplete()
-                        }
-                    },
+                    .shadow(
+                        elevation = if (isCurrent) 6.dp else 1.dp,
+                        shape = CircleShape,
+                        ambientColor = Color.Black.copy(alpha = 0.1f)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -266,221 +429,77 @@ fun TimelineNode(
                 )
             }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(12.dp))
+@Composable
+fun PathStepConnector(
+    isCompleted: Boolean,
+    currentOffset: androidx.compose.ui.unit.Dp,
+    nextOffset: androidx.compose.ui.unit.Dp
+) {
+    Box(
+        modifier = Modifier
+            .height(50.dp)
+            .fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val startX = size.width / 2 + currentOffset.toPx()
+            val endX = size.width / 2 + nextOffset.toPx()
+            val startY = 0f
+            val endY = size.height
 
-        // 2. Card Content
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .padding(horizontal = 8.dp)
-        ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (isCurrent) Modifier.border(
-                            1.dp,
-                            GoldAccent,
-                            RoundedCornerShape(20.dp)
-                        ) else Modifier
-                    ),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isCompleted || isLocked) Color(0xFFF2F0EA) else CardWhite
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = if (isCurrent) 4.dp else 0.dp
+            // Smooth Bezier path connector
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(startX, startY)
+                cubicTo(
+                    startX, startY + (endY - startY) * 0.5f,
+                    endX, startY + (endY - startY) * 0.5f,
+                    endX, endY
                 )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (isCompleted) {
-                        Text(
-                            text = "COMPLETED",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = SuccessGreen
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = task.title,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkText,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = task.description,
-                            fontSize = 14.sp,
-                            fontStyle = FontStyle.Italic,
-                            color = GrayText,
-                            textAlign = TextAlign.Center
-                        )
-                    } else if (isCurrent) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF7A601E),
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.PlayArrow,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "CURRENT TASK",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                        Text(
-                            text = task.title,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkText,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = task.description,
-                            fontSize = 14.sp,
-                            color = GrayText,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 20.sp
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = onStartClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                            shape = RoundedCornerShape(20.dp),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
-                        ) {
-                            val buttonText = when (task.id) {
-                                "morning_adhkar" -> "Start Adhkar"
-                                "surah_reading" -> "Start Reading"
-                                "hadith_day" -> "Read Hadith"
-                                "reflection_journal" -> "Write Reflection"
-                                else -> "Start"
-                            }
-                            Text(buttonText, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                    } else {
-                        // Locked
-                        Text(
-                            text = if (task.id == "reflection_journal") "EVENING" else "UP NEXT",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrayText
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = task.title,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrayText.copy(alpha = 0.7f),
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                Icons.Default.AccessTime,
-                                contentDescription = null,
-                                tint = GrayText.copy(alpha = 0.6f),
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (task.id == "reflection_journal") "Reflect on your growth today." else "Unlocks after previous task",
-                                fontSize = 13.sp,
-                                color = GrayText.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                }
             }
-        }
 
-        // 3. Connector line below the card
-        if (!isLast) {
-            val lineColor = if (isCompleted) SuccessGreen else DividerLight
-            val isDashed = !isCompleted
-
-            Box(
-                modifier = Modifier
-                    .height(60.dp)
-                    .width(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isDashed) {
-                    Canvas(modifier = Modifier.fillMaxHeight().width(3.dp)) {
-                        val pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                        drawLine(
-                            color = Color(0xFFCCCCCC),
-                            start = Offset(size.width / 2, 0f),
-                            end = Offset(size.width / 2, size.height),
-                            strokeWidth = 2.dp.toPx(),
-                            pathEffect = pathEffect
-                        )
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(3.dp)
-                            .background(lineColor)
-                    )
-                }
-            }
+            drawPath(
+                path = path,
+                color = if (isCompleted) SuccessGreen else Color(0xFFD1D1C6),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 3.dp.toPx(),
+                    pathEffect = if (isCompleted) null else PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                )
+            )
         }
     }
 }
 
 @Composable
-fun TimelineTrophyNode(isCompleted: Boolean) {
+fun PathTrophyNode(isCompleted: Boolean) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Connector line above trophy
+        // Line above trophy
         Box(
             modifier = Modifier
                 .height(40.dp)
-                .width(24.dp),
+                .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.fillMaxHeight().width(3.dp)) {
-                val pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = size.width / 2
                 drawLine(
-                    color = if (isCompleted) SuccessGreen else Color(0xFFCCCCCC),
-                    start = Offset(size.width / 2, 0f),
-                    end = Offset(size.width / 2, size.height),
-                    strokeWidth = 2.dp.toPx(),
-                    pathEffect = if (isCompleted) null else pathEffect
+                    color = if (isCompleted) GoldAccent else Color(0xFFD1D1C6),
+                    start = Offset(center, 0f),
+                    end = Offset(center, size.height),
+                    strokeWidth = 3.dp.toPx(),
+                    pathEffect = if (isCompleted) null else PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
                 )
             }
         }
 
-        // Trophy Circle
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(76.dp)
                 .background(
                     color = if (isCompleted) GoldAccent.copy(alpha = 0.15f) else Color.Transparent,
                     shape = CircleShape
@@ -489,13 +508,13 @@ fun TimelineTrophyNode(isCompleted: Boolean) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(56.dp)
                     .background(
-                        color = if (isCompleted) GoldAccent else Color(0xFFF0EFEA),
+                        color = if (isCompleted) GoldAccent else Color(0xFFE2E0D9),
                         shape = CircleShape
                     )
                     .border(
-                        width = 2.dp,
+                        width = 3.dp,
                         color = if (isCompleted) Color.White else DividerLight,
                         shape = CircleShape
                     ),
@@ -505,14 +524,13 @@ fun TimelineTrophyNode(isCompleted: Boolean) {
                     imageVector = Icons.Default.EmojiEvents,
                     contentDescription = null,
                     tint = if (isCompleted) Color.White else GrayText,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Footnote
         Text(
             text = "Complete all tasks to achieve your\nDaily Focus goal.",
             fontSize = 14.sp,

@@ -1,9 +1,16 @@
 package com.noorlearn.ui.screens
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.noorlearn.ui.components.PermissionDeniedSettingsDialog
+import com.noorlearn.ui.components.PermissionRationaleDialog
+import com.noorlearn.ui.components.findActivity
+import com.noorlearn.ui.components.openAppSettings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -11,7 +18,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +35,13 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,14 +71,18 @@ import com.noorlearn.domain.model.Ayah
 import com.noorlearn.data.speech.SpeechState
 import com.noorlearn.data.speech.AlignedWord
 import com.noorlearn.data.speech.WordStatus
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AyahReaderScreen(
     navController: NavController,
-    surahId: Int,
-    surahName: String,
+    surahId: Int = 1,
+    surahName: String = "",
+    initialAyahNumber: Int = 1,
+    juzNumber: Int? = null,
     viewModel: AyahReaderViewModel = hiltViewModel()
 ) {
     val ayahs by viewModel.ayahs.collectAsState()
@@ -71,11 +90,15 @@ fun AyahReaderScreen(
     val error by viewModel.error.collectAsState()
     val audioUrl by viewModel.audioUrl.collectAsState()
     val isAudioLoading by viewModel.isAudioLoading.collectAsState()
+    val audioError by viewModel.audioError.collectAsState()
     val selectedReciter by viewModel.selectedReciter.collectAsState()
     val bookmarkedAyahIds by viewModel.bookmarkedAyahIds.collectAsState()
     val explainAyahId by viewModel.explainAyahId.collectAsState()
     val explanation by viewModel.explanation.collectAsState()
     val isExplaining by viewModel.isExplaining.collectAsState()
+    val activeJuz by viewModel.activeJuz.collectAsState()
+    val surahMap by viewModel.surahMap.collectAsState()
+    val audioSurahName by viewModel.audioSurahName.collectAsState()
 
     val recitationState by viewModel.recitationState.collectAsState()
     val alignedWords by viewModel.alignedWords.collectAsState()
@@ -84,8 +107,14 @@ fun AyahReaderScreen(
     val isFeedbackLoading by viewModel.isFeedbackLoading.collectAsState()
     val activeRecitationAyahId by viewModel.activeRecitationAyahId.collectAsState()
 
+    val isJuzMode = juzNumber != null
+    val listState = rememberLazyListState()
+    var scrolledToInitial by remember(surahId, initialAyahNumber, juzNumber) { mutableStateOf(false) }
+
     val context = LocalContext.current
     var permissionTargetAyahId by remember { mutableStateOf<Int?>(null) }
+    var showMicRationaleDialog by remember { mutableStateOf(false) }
+    var showMicSettingsDialog by remember { mutableStateOf(false) }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -94,37 +123,164 @@ fun AyahReaderScreen(
             if (isGranted && ayahId != null) {
                 viewModel.startRecitation(ayahId)
             } else if (!isGranted) {
-                Toast.makeText(context, "Microphone permission is required for recitation feedback.", Toast.LENGTH_SHORT).show()
+                val activity = context.findActivity()
+                val canAskAgain = activity != null &&
+                    ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO)
+                if (canAskAgain) {
+                    Toast.makeText(
+                        context,
+                        "Microphone permission is required for live recitation feedback.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    showMicSettingsDialog = true
+                }
             }
             permissionTargetAyahId = null
         }
     )
 
-    LaunchedEffect(surahId, surahName) {
-        viewModel.loadAyahs(surahId, surahName)
+    if (showMicRationaleDialog) {
+        PermissionRationaleDialog(
+            title = "Microphone Access for Recitation",
+            message = "NoorLearn uses your microphone only while reciting an Ayah to give pronunciation and accuracy feedback. Audio stays on your device and is not stored or shared.",
+            confirmLabel = "Allow Microphone",
+            onConfirm = {
+                showMicRationaleDialog = false
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            onDismiss = {
+                showMicRationaleDialog = false
+                permissionTargetAyahId = null
+            }
+        )
+    }
+
+    if (showMicSettingsDialog) {
+        PermissionDeniedSettingsDialog(
+            title = "Enable Microphone in Settings",
+            message = "Microphone permission is currently disabled. Open app settings to allow microphone access for voice recitation feedback.",
+            onOpenSettings = {
+                showMicSettingsDialog = false
+                openAppSettings(context)
+            },
+            onDismiss = { showMicSettingsDialog = false }
+        )
+    }
+
+    LaunchedEffect(surahId, surahName, initialAyahNumber, juzNumber) {
+        if (juzNumber != null) {
+            listState.scrollToItem(0)
+            viewModel.loadJuz(juzNumber)
+        } else {
+            viewModel.loadAyahs(surahId, surahName, initialAyahNumber)
+        }
+    }
+
+    LaunchedEffect(ayahs, initialAyahNumber, juzNumber) {
+        if (!isJuzMode && !scrolledToInitial && ayahs.isNotEmpty() && initialAyahNumber > 1) {
+            val ayahIdx = ayahs.indexOfFirst { it.ayahNumber == initialAyahNumber }
+            if (ayahIdx >= 0) {
+                val listIdx = if (surahId != 9) ayahIdx + 1 else ayahIdx
+                listState.scrollToItem(listIdx)
+            }
+            scrolledToInitial = true
+        }
+    }
+
+    LaunchedEffect(listState, ayahs, juzNumber) {
+        if (ayahs.isNotEmpty()) {
+            snapshotFlow { listState.firstVisibleItemIndex }
+                .map { idx ->
+                    val ayahIdx = if (!isJuzMode && surahId != 9) {
+                        (idx - 1).coerceIn(0, ayahs.lastIndex)
+                    } else {
+                        idx.coerceIn(0, ayahs.lastIndex)
+                    }
+                    ayahs[ayahIdx]
+                }
+                .distinctUntilChanged()
+                .collect { visibleAyah ->
+                    val resolvedName = if (isJuzMode) {
+                        surahMap[visibleAyah.surahId]?.nameRoman ?: "Surah ${visibleAyah.surahId}"
+                    } else {
+                        surahName
+                    }
+                    viewModel.updateLastReadAyah(visibleAyah.surahId, resolvedName, visibleAyah.ayahNumber)
+                }
+        }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            surahName,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryGreen,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            "Surah $surahId",
-                            color = GrayText,
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    if (juzNumber != null) {
+                        Column {
+                            Text(
+                                text = "Juz $juzNumber \u2022 ${activeJuz?.nameEnglish ?: "Para $juzNumber"}",
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreen,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = activeJuz?.let { "${it.startSurahName} ${it.startAyahNumber} \u2192 ${it.endSurahName} ${it.endAyahNumber}" }
+                                    ?: "${ayahs.size} Ayahs",
+                                color = GrayText,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    } else {
+                        Column {
+                            Text(
+                                surahName,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreen,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                "Surah $surahId",
+                                color = GrayText,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
+                    }
+                },
+                actions = {
+                    if (juzNumber != null) {
+                        IconButton(
+                            onClick = {
+                                navController.navigate("juz_reader/${juzNumber - 1}") {
+                                    popUpTo("juz_reader/$juzNumber") { inclusive = true }
+                                }
+                            },
+                            enabled = juzNumber > 1
+                        ) {
+                            Icon(
+                                Icons.Filled.ChevronLeft,
+                                contentDescription = "Previous Juz",
+                                tint = if (juzNumber > 1) PrimaryGreen else GrayText.copy(alpha = 0.35f)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                navController.navigate("juz_reader/${juzNumber + 1}") {
+                                    popUpTo("juz_reader/$juzNumber") { inclusive = true }
+                                }
+                            },
+                            enabled = juzNumber < 30
+                        ) {
+                            Icon(
+                                Icons.Filled.ChevronRight,
+                                contentDescription = "Next Juz",
+                                tint = if (juzNumber < 30) PrimaryGreen else GrayText.copy(alpha = 0.35f)
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -133,23 +289,15 @@ fun AyahReaderScreen(
                 )
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White)
-                .gridBackground()
+                .background(BeigeBackground)
+                .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
                 .padding(padding)
         ) {
-            // Audio Player Bar
-            SurahAudioPlayer(
-                audioUrl = audioUrl,
-                isAudioLoading = isAudioLoading,
-                selectedReciter = selectedReciter,
-                onReciterSelected = { viewModel.selectReciter(it) }
-            )
-
             when {
                 isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -168,7 +316,10 @@ fun AyahReaderScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
-                                onClick = { viewModel.loadAyahs(surahId, surahName) },
+                                onClick = {
+                                    if (juzNumber != null) viewModel.loadJuz(juzNumber)
+                                    else viewModel.loadAyahs(surahId, surahName)
+                                },
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                             ) {
                                 Text("Retry")
@@ -178,76 +329,210 @@ fun AyahReaderScreen(
                 }
                 else -> {
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        state = listState,
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Bismillah header (except for Surah At-Tawbah #9)
-                        if (surahId != 9) {
+                        // Bismillah header for single-Surah mode (except Surah At-Tawbah #9)
+                        if (!isJuzMode && surahId != 9) {
                             item {
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = PrimaryGreen)
-                                ) {
-                                    Text(
-                                        text = "\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650",
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(20.dp),
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            fontFamily = ArabicFontFamily,
-                                            fontWeight = FontWeight.Medium,
-                                            lineHeight = 40.sp
-                                        ),
-                                        color = Color.White,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                BismillahArchCard()
                             }
                         }
 
-                        items(ayahs, key = { it.id }) { ayah ->
+                        itemsIndexed(ayahs, key = { _, a -> a.id }) { index, ayah ->
                             val isActive = activeRecitationAyahId == ayah.id
-                            AyahCard(
-                                ayah = ayah,
-                                isBookmarked = ayah.id in bookmarkedAyahIds,
-                                onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
-                                onExplainClick = { viewModel.explainAyah(ayah) },
-                                isExplainLoading = isExplaining && explainAyahId == ayah.id,
-                                explanationText = if (explainAyahId == ayah.id) explanation else null,
-                                onDismissExplanation = { viewModel.dismissExplanation() },
-                                
-                                recitationState = if (isActive) recitationState else SpeechState.Idle,
-                                isActiveRecitation = isActive,
-                                alignedWords = if (isActive) alignedWords else null,
-                                recitationScore = if (isActive) recitationScore else null,
-                                recitationFeedback = if (isActive) recitationFeedback else null,
-                                isFeedbackLoading = isActive && isFeedbackLoading,
-                                onReciteClick = {
-                                    permissionTargetAyahId = ayah.id
-                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                },
-                                onStopRecitation = { viewModel.stopRecitation() },
-                                onDismissRecitation = { viewModel.resetRecitation() }
-                            )
+                            val showSurahSectionBanner = isJuzMode && (index == 0 || ayahs[index - 1].surahId != ayah.surahId)
+
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (showSurahSectionBanner) {
+                                    val sectionSurah = surahMap[ayah.surahId]
+                                    JuzSurahSectionBanner(
+                                        surahId = ayah.surahId,
+                                        surahNameRoman = sectionSurah?.nameRoman ?: "Surah ${ayah.surahId}",
+                                        surahNameArabic = sectionSurah?.arabicName ?: "",
+                                        startsFromAyah = ayah.ayahNumber,
+                                        onPlaySurahAudio = { viewModel.playSurahAudioInJuz(ayah.surahId) }
+                                    )
+                                    if (ayah.ayahNumber == 1 && ayah.surahId != 9) {
+                                        BismillahArchCard()
+                                    }
+                                }
+
+                                AyahCard(
+                                    ayah = ayah,
+                                    isBookmarked = ayah.id in bookmarkedAyahIds,
+                                    onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
+                                    onExplainClick = { viewModel.explainAyah(ayah) },
+                                    isExplainLoading = isExplaining && explainAyahId == ayah.id,
+                                    explanationText = if (explainAyahId == ayah.id) explanation else null,
+                                    onDismissExplanation = { viewModel.dismissExplanation() },
+
+                                    recitationState = if (isActive) recitationState else SpeechState.Idle,
+                                    isActiveRecitation = isActive,
+                                    alignedWords = if (isActive) alignedWords else null,
+                                    recitationScore = if (isActive) recitationScore else null,
+                                    recitationFeedback = if (isActive) recitationFeedback else null,
+                                    isFeedbackLoading = isActive && isFeedbackLoading,
+                                    onReciteClick = {
+                                        val hasPermission = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (hasPermission) {
+                                            viewModel.startRecitation(ayah.id)
+                                        } else {
+                                            permissionTargetAyahId = ayah.id
+                                            showMicRationaleDialog = true
+                                        }
+                                    },
+                                    onStopRecitation = { viewModel.stopRecitation() },
+                                    onDismissRecitation = { viewModel.resetRecitation() }
+                                )
+                            }
                         }
                     }
                 }
             }
+
+            // Floating Sticky Mini-Player & Bottom Sheet Detail Player
+            val visibleAyah by remember(ayahs, listState, isJuzMode) {
+                derivedStateOf {
+                    if (ayahs.isEmpty()) null
+                    else {
+                        val idx = if (!isJuzMode && surahId != 9) {
+                            (listState.firstVisibleItemIndex - 1).coerceIn(0, ayahs.lastIndex)
+                        } else {
+                            listState.firstVisibleItemIndex.coerceIn(0, ayahs.lastIndex)
+                        }
+                        ayahs[idx]
+                    }
+                }
+            }
+            SurahAudioPlayer(
+                audioUrl = audioUrl,
+                isAudioLoading = isAudioLoading,
+                audioError = audioError,
+                onRetryAudio = { viewModel.retryAudio() },
+                selectedReciter = selectedReciter,
+                onReciterSelected = { viewModel.selectReciter(it) },
+                surahName = audioSurahName.ifBlank { surahName },
+                isFavorite = visibleAyah?.id in bookmarkedAyahIds,
+                onToggleFavorite = { visibleAyah?.let { viewModel.toggleBookmark(it.id) } },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }
 
 @Composable
+private fun BismillahArchCard() {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, PointedArchShape, ambientColor = PrimaryGreen.copy(alpha = 0.1f)),
+        shape = PointedArchShape,
+        colors = CardDefaults.cardColors(containerColor = PrimaryGreen),
+        border = BorderStroke(1.5.dp, OrangeAccent.copy(alpha = 0.4f))
+    ) {
+        Text(
+            text = "\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 32.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontFamily = ArabicFontFamily,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 40.sp
+            ),
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun JuzSurahSectionBanner(
+    surahId: Int,
+    surahNameRoman: String,
+    surahNameArabic: String,
+    startsFromAyah: Int,
+    onPlaySurahAudio: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = CardWhite,
+        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Surah $surahId \u2022 $surahNameRoman",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = PrimaryGreen
+                )
+                if (startsFromAyah > 1) {
+                    Text(
+                        text = "Continues from Ayah $startsFromAyah",
+                        fontSize = 11.sp,
+                        color = GrayText
+                    )
+                }
+            }
+            if (surahNameArabic.isNotBlank()) {
+                Text(
+                    text = surahNameArabic,
+                    fontFamily = ArabicFontFamily,
+                    fontSize = 20.sp,
+                    color = PrimaryGreen,
+                    modifier = Modifier.padding(horizontal = 10.dp)
+                )
+            }
+            OutlinedButton(
+                onClick = onPlaySurahAudio,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.4f))
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = "Play Surah audio",
+                    tint = PrimaryGreen,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Listen", fontSize = 12.sp, color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun SurahAudioPlayer(
     audioUrl: String?,
     isAudioLoading: Boolean,
+    audioError: String?,
+    onRetryAudio: () -> Unit,
     selectedReciter: Reciter,
-    onReciterSelected: (Reciter) -> Unit
+    onReciterSelected: (Reciter) -> Unit,
+    surahName: String,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var isPlaying by remember { mutableStateOf(false) }
+    var isExpanded by remember { mutableStateOf(false) }
     var showReciterPicker by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -295,7 +580,6 @@ fun SurahAudioPlayer(
         }
     }
 
-    // Update progress while playing
     LaunchedEffect(isPlaying) {
         while (isPlaying) {
             val pos = exoPlayer.currentPosition
@@ -308,7 +592,6 @@ fun SurahAudioPlayer(
         }
     }
 
-    // Load new audio when URL changes
     LaunchedEffect(audioUrl) {
         if (audioUrl != null) {
             exoPlayer.stop()
@@ -326,206 +609,372 @@ fun SurahAudioPlayer(
         }
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = LightGreenSoft),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Reciter selector row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Reciter",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = GrayText
-                    )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showReciterPicker = !showReciterPicker }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            selectedReciter.name,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PrimaryGreen
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            Icons.Filled.KeyboardArrowDown,
-                            contentDescription = "Change reciter",
-                            tint = GrayText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                if (isAudioLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(32.dp),
-                        color = PrimaryGreen,
-                        strokeWidth = 2.dp
-                    )
-                }
-            }
-
-            // Reciter picker dropdown
-            AnimatedVisibility(
-                visible = showReciterPicker,
-                enter = expandVertically(),
-                exit = shrinkVertically()
+    if (audioUrl == null) {
+        if (!isAudioLoading && audioError != null) {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardWhite),
+                    border = BorderStroke(1.dp, DividerLight)
                 ) {
-                    Column {
-                        RECITERS.forEach { reciter ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onReciterSelected(reciter)
-                                        showReciterPicker = false
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = audioError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrayText,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onRetryAudio) {
+                            Text("Retry", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    // Mini Player View
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.08f))
+                .clickable { isExpanded = true },
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(LightGreen, RoundedCornerShape(8.dp))
+                                .border(1.dp, OrangeAccent.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                                .mosqueSilhouette(color = PrimaryGreen.copy(alpha = 0.15f))
+                        ) {
+                            Text("🕌", modifier = Modifier.align(Alignment.Center), fontSize = 16.sp)
+                        }
+
+                        Column {
+                            Text(
+                                text = surahName,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = DarkText
+                            )
+                            Text(
+                                text = selectedReciter.name,
+                                style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isAudioLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = PrimaryGreen,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    if (isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                }
                             ) {
-                                RadioButton(
-                                    selected = reciter.id == selectedReciter.id,
-                                    onClick = {
-                                        onReciterSelected(reciter)
-                                        showReciterPicker = false
-                                    },
-                                    colors = RadioButtonDefaults.colors(
-                                        selectedColor = OrangeAccent,
-                                        unselectedColor = GrayText.copy(alpha = 0.5f)
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    reciter.name,
-                                    color = DarkText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (reciter.id == selectedReciter.id) FontWeight.Bold else FontWeight.Normal
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    contentDescription = "Play/Pause",
+                                    tint = PrimaryGreen,
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                         }
                     }
                 }
+
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .align(Alignment.BottomCenter),
+                    color = OrangeAccent,
+                    trackColor = Color.Transparent
+                )
             }
+        }
+    }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Progress bar
-            LinearProgressIndicator(
-                progress = { progress },
+    // Full Expanded Bottom Sheet Player
+    if (isExpanded) {
+        ModalBottomSheet(
+            onDismissRequest = { isExpanded = false },
+            containerColor = CardWhite,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = OrangeAccent,
-                trackColor = BorderLight
-            )
-
-            // Time labels
-            if (duration > 0) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        formatTime((progress * duration).toLong()),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = GrayText
-                    )
-                    Text(
-                        formatTime(duration),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = GrayText
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Playback controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                    .arabesqueBorder(borderColor = OrangeAccent.copy(alpha = 0.1f))
+                    .padding(24.dp)
+                    .padding(bottom = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Rewind 10s
-                IconButton(
-                    onClick = {
-                        exoPlayer.seekTo(maxOf(0, exoPlayer.currentPosition - 10_000))
-                    },
-                    enabled = audioUrl != null
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Filled.Replay10,
-                        contentDescription = "Rewind 10s",
-                        tint = PrimaryGreen.copy(alpha = if (audioUrl != null) 0.9f else 0.3f),
-                        modifier = Modifier.size(28.dp)
+                    Text(
+                        text = "Now Playing",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = GrayText)
                     )
+                    IconButton(onClick = { isExpanded = false }) {
+                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Minimize", tint = GrayText, modifier = Modifier.size(28.dp))
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // Play / Pause
-                IconButton(
-                    onClick = {
-                        if (audioUrl == null) return@IconButton
-                        if (isPlaying) {
-                            exoPlayer.pause()
-                        } else {
-                            exoPlayer.play()
-                        }
-                    },
-                    enabled = audioUrl != null && !isAudioLoading,
+                Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(120.dp)
+                        .shadow(4.dp, PointedArchShape, ambientColor = PrimaryGreen.copy(alpha = 0.1f))
                         .background(
-                            if (audioUrl != null) OrangeAccent else OrangeAccent.copy(alpha = 0.3f),
-                            shape = CircleShape
+                            brush = Brush.verticalGradient(
+                                colors = listOf(PrimaryGreenDeep, PrimaryGreen)
+                            ),
+                            shape = PointedArchShape
                         )
+                        .border(1.5.dp, OrangeAccent.copy(alpha = 0.3f), PointedArchShape)
+                        .mosqueSilhouette(color = Color.White.copy(alpha = 0.05f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
+                    Text(
+                        "🕌",
+                        fontSize = 42.sp,
+                        textAlign = TextAlign.Center
                     )
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Forward 10s
-                IconButton(
-                    onClick = {
-                        exoPlayer.seekTo(minOf(exoPlayer.duration, exoPlayer.currentPosition + 10_000))
-                    },
-                    enabled = audioUrl != null
-                ) {
-                    Icon(
-                        Icons.Filled.Forward10,
-                        contentDescription = "Forward 10s",
-                        tint = PrimaryGreen.copy(alpha = if (audioUrl != null) 0.9f else 0.3f),
-                        modifier = Modifier.size(28.dp)
+                Text(
+                    text = surahName,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText,
+                        fontFamily = LibreCaslonTextFontFamily
                     )
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .clickable { showReciterPicker = !showReciterPicker }
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        text = selectedReciter.name,
+                        style = MaterialTheme.typography.titleMedium.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                    )
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = "Change Reciter",
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showReciterPicker,
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp)
+                            .border(1.dp, DividerLight, RoundedCornerShape(16.dp)),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Column {
+                            RECITERS.forEach { reciter ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onReciterSelected(reciter)
+                                            showReciterPicker = false
+                                        }
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = reciter.id == selectedReciter.id,
+                                        onClick = {
+                                            onReciterSelected(reciter)
+                                            showReciterPicker = false
+                                        },
+                                        colors = RadioButtonDefaults.colors(
+                                            selectedColor = OrangeAccent,
+                                            unselectedColor = GrayText.copy(alpha = 0.5f)
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        reciter.name,
+                                        color = DarkText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (reciter.id == selectedReciter.id) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Slider(
+                        value = progress,
+                        onValueChange = { newProgress ->
+                            progress = newProgress
+                            val newPosition = (newProgress * duration).toLong()
+                            exoPlayer.seekTo(newPosition)
+                        },
+                        colors = SliderDefaults.colors(
+                            thumbColor = OrangeAccent,
+                            activeTrackColor = OrangeAccent,
+                            inactiveTrackColor = DividerLight
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            formatTime((progress * duration).toLong()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GrayText
+                        )
+                        Text(
+                            formatTime(duration),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GrayText
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
+                    TextButton(
+                        onClick = {
+                            playbackSpeed = when (playbackSpeed) {
+                                1.0f -> 1.25f
+                                1.25f -> 1.5f
+                                else -> 1.0f
+                            }
+                            exoPlayer.setPlaybackSpeed(playbackSpeed)
+                        }
+                    ) {
+                        Text("${playbackSpeed}x", color = PrimaryGreen, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    }
+
+                    IconButton(
+                        onClick = {
+                            exoPlayer.seekTo(maxOf(0, exoPlayer.currentPosition - 10_000))
+                        }
+                    ) {
+                        Icon(
+                            Icons.Filled.Replay10,
+                            contentDescription = "Rewind 10s",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            if (isPlaying) exoPlayer.pause() else exoPlayer.play()
+                        },
+                        modifier = Modifier
+                            .size(72.dp)
+                            .background(OrangeAccent, shape = CircleShape)
+                            .shadow(6.dp, CircleShape, ambientColor = OrangeAccent.copy(alpha = 0.2f))
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            exoPlayer.seekTo(minOf(exoPlayer.duration, exoPlayer.currentPosition + 10_000))
+                        }
+                    ) {
+                        Icon(
+                            Icons.Filled.Forward10,
+                            contentDescription = "Forward 10s",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Remove Favorite" else "Add Favorite",
+                            tint = if (isFavorite) OrangeAccent else PrimaryGreen,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }
@@ -696,7 +1145,7 @@ fun AyahCard(
                         Spacer(modifier = Modifier.height(12.dp))
                         
                         when {
-                            recitationState is SpeechState.Listening -> {
+                            recitationState is SpeechState.Listening || recitationState is SpeechState.PartialResult -> {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.fillMaxWidth()
@@ -709,9 +1158,13 @@ fun AyahCard(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        "Listening... Speak now",
+                                        text = if (recitationState is SpeechState.PartialResult) {
+                                            "Hearing: ${(recitationState as SpeechState.PartialResult).text}"
+                                        } else {
+                                            "Listening... Speak now"
+                                        },
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = ErrorRed
+                                        color = if (recitationState is SpeechState.PartialResult) PrimaryGreenDark else ErrorRed
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))

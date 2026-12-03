@@ -4,6 +4,8 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.noorlearn.domain.model.Surah
 import com.noorlearn.domain.model.Ayah
+import com.noorlearn.domain.model.QuranJuz
+import com.noorlearn.domain.model.parseJuzCatalog
 import com.noorlearn.domain.model.Bookmark
 import com.noorlearn.domain.model.RecitationLog
 import com.noorlearn.domain.repository.QuranRepository
@@ -36,6 +38,9 @@ class QuranRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
     private val quranDataIngestor: QuranDataIngestor
 ) : QuranRepository {
+
+    @Volatile
+    private var cachedJuzList: List<QuranJuz>? = null
 
     private val httpClient = HttpClient(Android) {
         engine {
@@ -119,6 +124,29 @@ class QuranRepositoryImpl @Inject constructor(
             android.util.Log.e("QuranRepo", "Error in getAyahs($surahId)", e)
             emptyList()
         }
+    }
+
+    override suspend fun getJuzList(): List<QuranJuz> = withContext(Dispatchers.IO) {
+        cachedJuzList?.let { if (it.isNotEmpty()) return@withContext it }
+        try {
+            val surahs = getSurahs()
+            val rawJson = context.assets.open("juz_data.json").bufferedReader().use { it.readText() }
+            parseJuzCatalog(rawJson, surahs).also { cachedJuzList = it }
+        } catch (e: Exception) {
+            android.util.Log.e("QuranRepo", "Error loading juz_data.json", e)
+            emptyList()
+        }
+    }
+
+    override suspend fun getAyahsByJuz(juzNumber: Int): List<Ayah> = withContext(Dispatchers.IO) {
+        populateFromAssetsIfNeeded()
+        val juz = getJuzList().firstOrNull { it.juzNumber == juzNumber } ?: return@withContext emptyList()
+        ayahDao.getAyahsInRange(
+            startSurahId = juz.startSurahId,
+            startAyah = juz.startAyahNumber,
+            endSurahId = juz.endSurahId,
+            endAyah = juz.endAyahNumber
+        ).map { it.toDomain() }
     }
 
     override suspend fun getSurahAudioUrl(reciterId: Int, surahId: Int): Result<String> =

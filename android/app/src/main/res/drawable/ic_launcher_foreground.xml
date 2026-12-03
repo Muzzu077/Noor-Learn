@@ -3,7 +3,44 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Subtle inner emerald depth halo -->
     <path
-        android:fillColor="#000000"
-        android:pathData="M31,63.928c0,0 6.4,-2.305 9.44,-4.897c3.04,-2.592 11.68,-15.163 12.08,-15.874c0.4,-0.711 2.4,-1.583 3.92,-1.583c1.52,0 3.52,0.871 3.92,1.583c0.4,0.711 9.04,13.282 12.08,15.874c3.04,2.592 9.44,4.897 9.44,4.897" />
+        android:fillColor="#0A4E42"
+        android:pathData="M54,23 A31,31 0 1,0 54,85 A31,31 0 1,0 54,23 Z" />
+
+    <!-- Islamic Rub el Hizb geometric octagram frame -->
+    <path
+        android:fillColor="#167D6B"
+        android:strokeColor="#D9B44A"
+        android:strokeWidth="1.8"
+        android:pathData="M34,34 L74,34 L74,74 L34,74 Z" />
+    <path
+        android:fillColor="#116B5C"
+        android:strokeColor="#E8C96D"
+        android:strokeWidth="1.8"
+        android:pathData="M54,25.7 L82.3,54 L54,82.3 L25.7,54 Z" />
+
+    <!-- Deep inner medallion for crisp icon legibility -->
+    <path
+        android:fillColor="#0B4F43"
+        android:pathData="M54,31 A23,23 0 1,0 54,77 A23,23 0 1,0 54,31 Z" />
+
+    <!-- Soft gold crescent above the open Qur'an -->
+    <path
+        android:fillColor="#F0CE69"
+        android:pathData="M56.5,35.5 A5.5,5.5 0 1,0 56.5,45.5 A4.3,4.3 0 1,1 56.5,35.5 Z" />
+
+    <!-- Warm ivory open Qur'an motif -->
+    <path
+        android:fillColor="#FAF7F0"
+        android:pathData="M53.3,51 C48.8,48.2 43.2,48.2 38.8,50.2 L38.8,65.6 C43.2,63.7 48.8,63.8 53.3,66.4 Z" />
+    <path
+        android:fillColor="#EFE8D8"
+        android:pathData="M54.7,51 C59.2,48.2 64.8,48.2 69.2,50.2 L69.2,65.6 C64.8,63.7 59.2,63.8 54.7,66.4 Z" />
+
+    <!-- Gold book ribbon / base accent -->
+    <path
+        android:fillColor="#D9B44A"
+        android:pathData="M41.5,67.8 C46.5,66.4 51,67.2 54,68.8 C57,67.2 61.5,66.4 66.5,67.8 L66.5,69.6 C61.5,68.3 57,69 54,70.7 C51,69 46.5,68.3 41.5,69.6 Z" />
 </vector>

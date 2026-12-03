@@ -2,6 +2,7 @@ package com.noorlearn.domain.repository
 
 import com.noorlearn.domain.model.Surah
 import com.noorlearn.domain.model.Ayah
+import com.noorlearn.domain.model.QuranJuz
 import com.noorlearn.domain.model.Bookmark
 import com.noorlearn.domain.model.RecitationLog
 import com.noorlearn.domain.model.Reflection
@@ -9,6 +10,8 @@ import com.noorlearn.domain.model.Reflection
 interface QuranRepository {
     suspend fun getSurahs(): List<Surah>
     suspend fun getAyahs(surahId: Int): List<Ayah>
+    suspend fun getJuzList(): List<QuranJuz>
+    suspend fun getAyahsByJuz(juzNumber: Int): List<Ayah>
     suspend fun getSurahAudioUrl(reciterId: Int, surahId: Int): Result<String>
     suspend fun getBookmarkedAyahIds(userId: String): Set<Int>
     suspend fun toggleBookmark(userId: String, ayahId: Int): Result<Boolean>

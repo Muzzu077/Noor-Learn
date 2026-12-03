@@ -2,6 +2,7 @@ package com.noorlearn.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.data.local.dao.ReflectionDao
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -16,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val userPreferences: UserPreferencesDataStore,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val reflectionDao: ReflectionDao
 ) : ViewModel() {
 
     val userName: StateFlow<String> = userPreferences.userName
@@ -37,19 +40,50 @@ class ProfileViewModel @Inject constructor(
     private val _isSignedOut = MutableStateFlow(false)
     val isSignedOut: StateFlow<Boolean> = _isSignedOut.asStateFlow()
 
+    private val _isDeletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = _isDeletingAccount.asStateFlow()
+
+    private val _accountError = MutableStateFlow<String?>(null)
+    val accountError: StateFlow<String?> = _accountError.asStateFlow()
+
+    fun clearAccountError() {
+        _accountError.value = null
+    }
+
+    fun requestAppTourReplay(onReady: () -> Unit) {
+        viewModelScope.launch {
+            userPreferences.setAppTourCompleted(false)
+            onReady()
+        }
+    }
+
     fun signOut() {
         viewModelScope.launch {
-            authRepository.signOut()
+            runCatching { authRepository.signOut() }
             userPreferences.clearAll()
             _isSignedOut.value = true
         }
     }
 
     fun deleteAccount() {
+        if (_isDeletingAccount.value) return
         viewModelScope.launch {
-            authRepository.deleteAccount()
-            userPreferences.clearAll()
-            _isSignedOut.value = true
+            _isDeletingAccount.value = true
+            _accountError.value = null
+            val currentUserId = userPreferences.userId.firstOrNull()
+            val result = authRepository.deleteAccount()
+            _isDeletingAccount.value = false
+
+            if (result.isSuccess) {
+                if (!currentUserId.isNullOrBlank()) {
+                    runCatching { reflectionDao.deleteReflectionsForUser(currentUserId) }
+                }
+                userPreferences.clearAll()
+                _isSignedOut.value = true
+            } else {
+                _accountError.value = result.exceptionOrNull()?.message
+                    ?: "Could not delete your account right now. Please check your internet connection and try again."
+            }
         }
     }
 }

@@ -44,11 +44,19 @@ class QuranDataIngestor @Inject constructor(
     private val surahDao: SurahDao,
     private val ayahDao: AyahDao
 ) {
+    companion object {
+        private const val PREFS_NAME = "noorlearn_ingestor"
+        private const val KEY_QURAN_ASSET_VERSION = "quran_asset_version"
+        private const val CURRENT_QURAN_ASSET_VERSION = 2
+    }
+
     suspend fun ingestFromAssetsIfNeeded(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val installedVersion = prefs.getInt(KEY_QURAN_ASSET_VERSION, 0)
         val count = surahDao.getAllSurahs().size
-        if (count < 114) {
+        if (count < 114 || installedVersion < CURRENT_QURAN_ASSET_VERSION) {
             try {
-                android.util.Log.d("QuranIngestor", "Ingesting Quran data...")
+                android.util.Log.d("QuranIngestor", "Ingesting Quran data v$CURRENT_QURAN_ASSET_VERSION...")
                 val jsonString = context.assets.open("quran_data.json").bufferedReader().use { it.readText() }
                 
                 // Explicitly typing EVERYTHING to avoid inference issues
@@ -80,7 +88,8 @@ class QuranDataIngestor @Inject constructor(
                     )
                 }
                 ayahEntities.chunked(1000).forEach { ayahDao.insertAyahs(it) }
-                android.util.Log.d("QuranIngestor", "Success! ${surahEntities.size} surahs.")
+                prefs.edit().putInt(KEY_QURAN_ASSET_VERSION, CURRENT_QURAN_ASSET_VERSION).apply()
+                android.util.Log.d("QuranIngestor", "Success! ${surahEntities.size} surahs, ${ayahEntities.size} ayahs.")
             } catch (e: Exception) {
                 android.util.Log.e("QuranIngestor", "Error", e)
             }

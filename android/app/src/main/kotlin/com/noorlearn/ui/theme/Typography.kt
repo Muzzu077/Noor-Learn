@@ -2,53 +2,41 @@ package com.noorlearn.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.noorlearn.R
 
-// Google Font Provider
-val fontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-val LibreCaslonTextFont = GoogleFont("Libre Caslon Text")
-val PlusJakartaSansFont = GoogleFont("Plus Jakarta Sans")
-val NotoNaskhArabicFont = GoogleFont("Noto Naskh Arabic")
-val NotoNastaliqUrduFont = GoogleFont("Noto Nastaliq Urdu")
-
 val LibreCaslonTextFontFamily = FontFamily(
-    Font(googleFont = LibreCaslonTextFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = LibreCaslonTextFont, fontProvider = fontProvider, weight = FontWeight.Medium),
-    Font(googleFont = LibreCaslonTextFont, fontProvider = fontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = LibreCaslonTextFont, fontProvider = fontProvider, weight = FontWeight.Bold)
+    Font(resId = R.font.libre_caslon_text_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.libre_caslon_text_regular, weight = FontWeight.Medium),
+    Font(resId = R.font.libre_caslon_text_bold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.libre_caslon_text_bold, weight = FontWeight.Bold)
 )
 
 val PlusJakartaSansFontFamily = FontFamily(
-    Font(googleFont = PlusJakartaSansFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = PlusJakartaSansFont, fontProvider = fontProvider, weight = FontWeight.Medium),
-    Font(googleFont = PlusJakartaSansFont, fontProvider = fontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = PlusJakartaSansFont, fontProvider = fontProvider, weight = FontWeight.Bold)
+    Font(resId = R.font.plus_jakarta_sans_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.plus_jakarta_sans_medium, weight = FontWeight.Medium),
+    Font(resId = R.font.plus_jakarta_sans_semibold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.plus_jakarta_sans_bold, weight = FontWeight.Bold)
 )
 
 val ArabicFontFamily = FontFamily(
-    Font(googleFont = NotoNaskhArabicFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = NotoNaskhArabicFont, fontProvider = fontProvider, weight = FontWeight.Bold)
+    Font(resId = R.font.noto_naskh_arabic_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.noto_naskh_arabic_bold, weight = FontWeight.Medium),
+    Font(resId = R.font.noto_naskh_arabic_bold, weight = FontWeight.Bold)
 )
 
 val UrduFontFamily = FontFamily(
-    Font(googleFont = NotoNastaliqUrduFont, fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = NotoNastaliqUrduFont, fontProvider = fontProvider, weight = FontWeight.Bold)
+    Font(resId = R.font.noto_nastaliq_urdu_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.noto_nastaliq_urdu_bold, weight = FontWeight.Bold)
 )
 
-// Legacy alias to prevent compiler errors if any other file references InterFontFamily
+// Legacy alias kept for source compatibility across screens
 val InterFontFamily = PlusJakartaSansFontFamily
 
-// Material 3 Typography Overhaul implementing Earthy Wisdom style
+// Material 3 Typography implementing Modern Islamic Minimalism
 val NoorLearnTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = LibreCaslonTextFontFamily,

@@ -2,9 +2,9 @@ package com.noorlearn.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.repository.QuranRepository
-import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,46 +22,58 @@ class BookmarksViewModel @Inject constructor(
     private val _bookmarkedAyahs = MutableStateFlow<List<Ayah>>(emptyList())
     val bookmarkedAyahs: StateFlow<List<Ayah>> = _bookmarkedAyahs.asStateFlow()
 
+    private val _surahTitles = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val surahTitles: StateFlow<Map<Int, String>> = _surahTitles.asStateFlow()
+
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private var currentUserId: String? = null
 
     init {
         loadBookmarkedAyahs()
     }
 
-    private fun loadBookmarkedAyahs() {
+    fun loadBookmarkedAyahs() {
         viewModelScope.launch {
             _isLoading.value = true
-            val ids = userPreferences.bookmarkedAyahIds.first()
+            val userId = userPreferences.userId.first()
+            currentUserId = userId
+
+            var ids = userPreferences.bookmarkedAyahIds.first()
+            if (!userId.isNullOrBlank() && !userId.startsWith("demo")) {
+                val remoteIds = runCatching { quranRepository.getBookmarkedAyahIds(userId) }
+                    .getOrDefault(emptySet())
+                if (remoteIds.isNotEmpty()) {
+                    userPreferences.mergeRemoteBookmarks(remoteIds)
+                    ids = ids + remoteIds
+                }
+            }
+
             if (ids.isEmpty()) {
                 _bookmarkedAyahs.value = emptyList()
                 _isLoading.value = false
                 return@launch
             }
 
-            // Load all surahs to get ayahs for each bookmarked ID
-            val allAyahs = mutableListOf<Ayah>()
-            val surahIds = ids.map { ayahId ->
-                // Rough surah lookup: load surahs, find which surah contains this ayah
-                // For efficiency, load ayahs by surah and filter
-                ayahId
+            val surahs = quranRepository.getSurahs()
+            _surahTitles.value = surahs.associate { surah ->
+                surah.id to surah.nameRoman.ifBlank { surah.name }
             }
 
-            // Get unique surah IDs by checking all surahs
-            val surahs = quranRepository.getSurahs()
+            val allAyahs = mutableListOf<Ayah>()
             var runningTotal = 0
             for (surah in surahs) {
                 val surahStart = runningTotal + 1
                 val surahEnd = runningTotal + surah.totalAyah
-                val matchingIds = ids.filter { it in surahStart..surahEnd }
-                if (matchingIds.isNotEmpty()) {
+                if (ids.any { it in surahStart..surahEnd }) {
                     val ayahs = quranRepository.getAyahs(surah.id)
                     allAyahs.addAll(ayahs.filter { it.id in ids })
                 }
                 runningTotal = surahEnd
             }
 
-            _bookmarkedAyahs.value = allAyahs
+            _bookmarkedAyahs.value = allAyahs.sortedBy { it.id }
             _isLoading.value = false
         }
     }
@@ -70,6 +82,10 @@ class BookmarksViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferences.toggleLocalBookmark(ayahId)
             _bookmarkedAyahs.value = _bookmarkedAyahs.value.filter { it.id != ayahId }
+            val userId = currentUserId
+            if (!userId.isNullOrBlank() && !userId.startsWith("demo")) {
+                runCatching { quranRepository.toggleBookmark(userId, ayahId) }
+            }
         }
     }
 }

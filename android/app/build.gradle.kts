@@ -18,12 +18,12 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace = "com.noorlearn"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.noorlearn"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
 
@@ -34,18 +34,54 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL") ?: ""}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY") ?: ""}\"")
-        buildConfigField("String", "OPENROUTER_API_KEY", "\"${localProperties.getProperty("OPENROUTER_API_KEY") ?: ""}\"")
+    }
+
+    signingConfigs {
+        val storeFilePath = localProperties.getProperty("RELEASE_STORE_FILE")
+            ?: System.getenv("RELEASE_STORE_FILE")
+        val storePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
+            ?: System.getenv("RELEASE_STORE_PASSWORD")
+        val keyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS")
+            ?: System.getenv("RELEASE_KEY_ALIAS")
+        val keyPassword = localProperties.getProperty("RELEASE_KEY_PASSWORD")
+            ?: System.getenv("RELEASE_KEY_PASSWORD")
+
+        if (!storeFilePath.isNullOrBlank() &&
+            !storePassword.isNullOrBlank() &&
+            !keyAlias.isNullOrBlank() &&
+            !keyPassword.isNullOrBlank()
+        ) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
     }
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
             isDebuggable = true
+            buildConfigField(
+                "String",
+                "DEBUG_OPENROUTER_API_KEY",
+                "\"${localProperties.getProperty("OPENROUTER_API_KEY") ?: ""}\""
+            )
+            buildConfigField(
+                "String",
+                "DEBUG_GEMINI_API_KEY",
+                "\"${localProperties.getProperty("GEMINI_API_KEY") ?: ""}\""
+            )
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            buildConfigField("String", "DEBUG_OPENROUTER_API_KEY", "\"\"")
+            buildConfigField("String", "DEBUG_GEMINI_API_KEY", "\"\"")
+            signingConfigs.findByName("release")?.let {
+                signingConfig = it
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -90,7 +126,6 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.51.1")
     kapt("com.google.dagger:hilt-android-compiler:2.51.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
-    implementation("androidx.compose.ui:ui-text-google-fonts")
 
     // Room
     val room_version = "2.6.1"

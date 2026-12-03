@@ -16,6 +16,7 @@ import javax.inject.Singleton
 sealed interface SpeechState {
     object Idle : SpeechState
     object Listening : SpeechState
+    data class PartialResult(val text: String) : SpeechState
     object Processing : SpeechState
     data class Success(val text: String) : SpeechState
     data class Error(val message: String) : SpeechState
@@ -84,7 +85,7 @@ class AndroidSpeechRecognizer @Inject constructor(
                         override fun onPartialResults(partialResults: Bundle?) {
                             val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             if (!matches.isNullOrEmpty()) {
-                                _state.value = SpeechState.Success(matches[0])
+                                _state.value = SpeechState.PartialResult(matches[0])
                             }
                         }
 

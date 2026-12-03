@@ -15,8 +15,10 @@ data class AlignedWord(
 )
 
 object RecitationFeedbackEngine {
-    private val HARAKAT_PATTERN = Regex("[\u064B-\u065F\u0670]") // Fatha, Damma, Kasra, Shadda, Sukoon, etc.
-    private val PUNCTUATION_PATTERN = Regex("[\u06D6-\u06ED\u0621\u062C\u063E\u06D6-\u06DF\u06E0-\u06E4\u06E7-\u06EC\u06EA-\u06ED,.?!;:\u060C\u061F\u06DD]")
+    // Strip tashkeel / harakat marks and small dagger alif without stripping real Arabic letters
+    private val HARAKAT_PATTERN = Regex("[\u0610-\u061A\u064B-\u065F\u0670]")
+    // Strip tatweel (\u0640), Quranic stop marks (\u06D6-\u06ED), and punctuation (NEVER Arabic letters like \u062C ج or \u0621 ء)
+    private val PUNCTUATION_PATTERN = Regex("[\u0640\u06D6-\u06ED,.?!;:\u060C\u061B\u061F\u06DD\"'()\\[\\]{}«»]")
 
     fun normalize(text: String): String {
         var normalized = text

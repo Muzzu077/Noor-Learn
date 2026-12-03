@@ -1,0 +1,3 @@
+Third-Party Audio Attributions:
+1. alif.mp3 .. yaa.mp3 (29 files): MIT License, Copyright (c) 2025 Erkin Kholmatov (kholmatov/alfathon)
+2. laam_alif.mp3: MIT License, Copyright (c) 2025 razunatmohammed88-cyber (razunatmohammed88-cyber/arabic-alphabet-audio)

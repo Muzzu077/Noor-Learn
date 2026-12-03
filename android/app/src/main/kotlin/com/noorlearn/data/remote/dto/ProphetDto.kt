@@ -5,12 +5,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ProphetDto(
-    val id: String,
-    @SerialName("name_arabic") val nameArabic: String,
-    @SerialName("name_english") val nameEnglish: String,
-    @SerialName("short_summary") val shortSummary: String,
-    @SerialName("full_story") val fullStory: String,
-    @SerialName("timeline_era") val timelineEra: String,
+    val id: Int = 0,
+    val name: String = "",
+    @SerialName("arabic_name") val arabicName: String = "",
+    val period: String = "",
+    val summary: String = "",
+    @SerialName("moral_lesson") val moralLesson: String = "",
     @SerialName("image_url") val imageUrl: String = "",
     @SerialName("audio_url") val audioUrl: String = ""
 )

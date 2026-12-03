@@ -7,17 +7,34 @@ import com.noorlearn.domain.model.User
 import com.noorlearn.domain.repository.AuthRepository
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import javax.inject.Inject
+
+@Serializable
+private data class RemoteUserProfileRow(
+    val id: String = "",
+    val name: String? = null,
+    val learning_level: String? = null,
+    val primary_goal: String? = null,
+    val daily_commitment: String? = null,
+    val current_streak: Int? = null,
+    val streak_days: Int? = null,
+    val surahs_read: Int? = null,
+    val study_minutes: Int? = null
+)
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val userPreferences: UserPreferencesDataStore
+    private val userPreferences: UserPreferencesDataStore,
+    private val supabaseClient: SupabaseClient
 ) : ViewModel() {
 
     private val _user = MutableStateFlow<User?>(null)
@@ -31,6 +48,12 @@ class AuthViewModel @Inject constructor(
     
     init {
         checkSession()
+    }
+
+    fun markAppTourCompleted() {
+        viewModelScope.launch {
+            userPreferences.setAppTourCompleted(true)
+        }
     }
     
     private fun checkSession() {
@@ -49,9 +72,30 @@ class AuthViewModel @Inject constructor(
                     createdAt = "2026-03-25"
                 )
             } else {
-                _user.value = authRepository.getCurrentUser()
+                val current = authRepository.getCurrentUser()
+                _user.value = current
+                current?.let { syncRemoteProfile(it.id) }
             }
             _isLoading.value = false
+        }
+    }
+
+    private suspend fun syncRemoteProfile(userId: String) {
+        if (userId.startsWith("demo") || userId.isBlank()) return
+        runCatching {
+            val row = supabaseClient.postgrest["user_profiles"]
+                .select { filter { eq("id", userId) } }
+                .decodeList<RemoteUserProfileRow>()
+                .firstOrNull() ?: return
+            userPreferences.restoreCloudProfile(
+                name = row.name,
+                level = row.learning_level,
+                goal = row.primary_goal,
+                commitment = row.daily_commitment,
+                streakDays = row.current_streak ?: row.streak_days,
+                surahsReadCount = row.surahs_read,
+                studyMinutesCount = row.study_minutes
+            )
         }
     }
 
@@ -83,11 +127,12 @@ class AuthViewModel @Inject constructor(
             
             if (result.isSuccess) {
                 val user = result.getOrNull()
-                _user.value = user
                 user?.let {
                     userPreferences.saveUserId(it.id)
-                    userPreferences.saveUserName(it.name)
+                    if (it.name.isNotBlank()) userPreferences.saveUserName(it.name)
+                    syncRemoteProfile(it.id)
                 }
+                _user.value = user
                 onSuccess()
             } else {
                 _error.value = result.exceptionOrNull()?.message ?: "Login failed. Please check your credentials."
@@ -104,11 +149,12 @@ class AuthViewModel @Inject constructor(
 
             if (result.isSuccess) {
                 val user = result.getOrNull()
-                _user.value = user
                 user?.let {
                     userPreferences.saveUserId(it.id)
-                    userPreferences.saveUserName(it.name)
+                    if (it.name.isNotBlank()) userPreferences.saveUserName(it.name)
+                    syncRemoteProfile(it.id)
                 }
+                _user.value = user
                 onSuccess()
             } else {
                 _error.value = result.exceptionOrNull()?.message ?: "Signup failed"
@@ -135,14 +181,35 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
+
+            // Google Sign-In Demo Bypass for Local Debug builds
+            if (BuildConfig.DEBUG && idToken == "mock-google-id-token-555") {
+                val demoUser = com.noorlearn.domain.model.User(
+                    id = "demo-user-id-555",
+                    name = "Demo User",
+                    email = "demo@noorlearn.app",
+                    roleMode = "student",
+                    streakDays = 0,
+                    isPremium = true,
+                    createdAt = "2026-03-25"
+                )
+                _user.value = demoUser
+                userPreferences.saveUserId(demoUser.id)
+                userPreferences.saveUserName(demoUser.name)
+                onSuccess()
+                _isLoading.value = false
+                return@launch
+            }
+
             val result = authRepository.signInWithGoogle(idToken)
             if (result.isSuccess) {
                 val user = result.getOrNull()
-                _user.value = user
                 user?.let {
                     userPreferences.saveUserId(it.id)
-                    userPreferences.saveUserName(it.name)
+                    if (it.name.isNotBlank()) userPreferences.saveUserName(it.name)
+                    syncRemoteProfile(it.id)
                 }
+                _user.value = user
                 onSuccess()
             } else {
                 _error.value = result.exceptionOrNull()?.message ?: "Google login failed."

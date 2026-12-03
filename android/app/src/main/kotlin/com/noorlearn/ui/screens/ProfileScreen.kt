@@ -10,12 +10,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material3.*
@@ -33,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +52,8 @@ fun ProfileScreen(
     val studyMinutes by viewModel.studyMinutes.collectAsState()
     val streakCount by viewModel.streakCount.collectAsState()
     val isSignedOut by viewModel.isSignedOut.collectAsState()
+    val isDeletingAccount by viewModel.isDeletingAccount.collectAsState()
+    val accountError by viewModel.accountError.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -196,7 +203,57 @@ fun ProfileScreen(
                             icon = Icons.Filled.EmojiEvents,
                             title = "Achievements",
                             subtitle = "Track your milestones",
-                            onClick = { navController.navigate("surah_list") }
+                            onClick = { navController.navigate("achievements") }
+                        )
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                        SettingsItem(
+                            icon = Icons.AutoMirrored.Filled.HelpOutline,
+                            title = "App Walkthrough & Guide",
+                            subtitle = "Replay interactive tour of all features",
+                            onClick = {
+                                viewModel.requestAppTourReplay {
+                                    navController.navigate("dashboard") {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Privacy & Legal
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardWhite),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column {
+                        SettingsItem(
+                            icon = Icons.Outlined.PrivacyTip,
+                            title = "Privacy Policy",
+                            subtitle = "Data handling & permissions",
+                            onClick = { navController.navigate("legal/privacy") }
+                        )
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                        SettingsItem(
+                            icon = Icons.Outlined.Description,
+                            title = "Terms & AI Disclaimer",
+                            subtitle = "Usage terms & scholarly note",
+                            onClick = { navController.navigate("legal/terms") }
+                        )
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                        SettingsItem(
+                            icon = Icons.Outlined.Info,
+                            title = "App Version",
+                            subtitle = "v${com.noorlearn.BuildConfig.VERSION_NAME} (${com.noorlearn.BuildConfig.VERSION_CODE})",
+                            onClick = { navController.navigate("legal/privacy") }
                         )
                     }
                 }
@@ -235,23 +292,67 @@ fun ProfileScreen(
         
         if (showDeleteDialog) {
             AlertDialog(
-                onDismissRequest = { showDeleteDialog = false },
+                onDismissRequest = {
+                    if (!isDeletingAccount) showDeleteDialog = false
+                },
                 title = { Text("Delete Account") },
-                text = { Text("Are you sure you want to delete your account? This action is permanent. All your recitation logs, bookmarks, and streaks will be deleted forever.") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Are you sure you want to delete your account? This action is permanent. All your recitation logs, reflections, bookmarks, and streaks will be deleted forever."
+                        )
+                        if (isDeletingAccount) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = ErrorRed
+                                )
+                                Text(
+                                    "Deleting account & cloud data...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = GrayText
+                                )
+                            }
+                        }
+                    }
+                },
                 confirmButton = {
                     TextButton(
+                        enabled = !isDeletingAccount,
                         onClick = {
-                            showDeleteDialog = false
                             viewModel.deleteAccount()
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = ErrorRed)
                     ) {
-                        Text("Delete")
+                        Text(if (isDeletingAccount) "Deleting..." else "Delete")
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDeleteDialog = false }) {
+                    TextButton(
+                        enabled = !isDeletingAccount,
+                        onClick = { showDeleteDialog = false }
+                    ) {
                         Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        accountError?.let { errorMsg ->
+            LaunchedEffect(errorMsg) {
+                showDeleteDialog = false
+            }
+            AlertDialog(
+                onDismissRequest = { viewModel.clearAccountError() },
+                title = { Text("Account Deletion Failed") },
+                text = { Text(errorMsg) },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.clearAccountError() }) {
+                        Text("OK")
                     }
                 }
             )

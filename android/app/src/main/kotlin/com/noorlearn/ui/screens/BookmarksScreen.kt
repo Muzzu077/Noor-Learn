@@ -1,7 +1,9 @@
 package com.noorlearn.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import android.net.Uri
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +30,7 @@ fun BookmarksScreen(
     viewModel: BookmarksViewModel = hiltViewModel()
 ) {
     val bookmarkedAyahs by viewModel.bookmarkedAyahs.collectAsState()
+    val surahTitles by viewModel.surahTitles.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
     Scaffold(
@@ -42,16 +45,16 @@ fun BookmarksScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         when {
             isLoading -> {
-                Box(modifier = Modifier.fillMaxSize().background(Color.White).gridBackground().padding(padding), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize().background(BeigeBackground).gridBackground().padding(padding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = PrimaryGreen)
                 }
             }
             bookmarkedAyahs.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize().background(Color.White).gridBackground().padding(padding), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize().background(BeigeBackground).gridBackground().padding(padding), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             Icons.Filled.Favorite,
@@ -77,13 +80,20 @@ fun BookmarksScreen(
             }
             else -> {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().background(Color.White).gridBackground().padding(padding),
+                    modifier = Modifier.fillMaxSize().background(BeigeBackground).gridBackground().padding(padding),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(bookmarkedAyahs, key = { it.id }) { ayah ->
+                        val surahTitle = surahTitles[ayah.surahId] ?: "Surah ${ayah.surahId}"
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    navController.navigate(
+                                        "ayah_reader/${ayah.surahId}/${Uri.encode(surahTitle)}?ayah=${ayah.ayahNumber}"
+                                    )
+                                },
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = CardWhite),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -99,7 +109,7 @@ fun BookmarksScreen(
                                         color = LightGreen.copy(alpha = 0.5f)
                                     ) {
                                         Text(
-                                            text = "Surah ${ayah.surahId} : Ayah ${ayah.ayahNumber}",
+                                            text = "$surahTitle • Ayah ${ayah.ayahNumber}",
                                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                             color = PrimaryGreen,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)

@@ -2,6 +2,8 @@ package com.noorlearn
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -55,8 +57,8 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Handle Supabase Auth deep links (e.g., email verification & password recovery)
-        supabaseClient.handleDeeplinks(intent)
+        // Handle Supabase Auth deep links (e.g., OAuth PKCE callback & email confirmation)
+        handleAuthRedirectIntent(intent)
 
         // Keep splash visible until theme finishes loading
         splashScreen.setKeepOnScreenCondition { false }
@@ -80,6 +82,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleAuthRedirectIntent(intent)
+    }
+
+    private fun handleAuthRedirectIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        val oauthError = data.getQueryParameter("error_description")
+            ?: data.getQueryParameter("error")
+        if (!oauthError.isNullOrBlank()) {
+            Log.w("MainActivity", "OAuth redirect error: $oauthError")
+            Toast.makeText(this, "Sign-in cancelled or failed: $oauthError", Toast.LENGTH_LONG).show()
+            return
+        }
+        Log.w(
+            "MainActivity",
+            "Handling auth deeplink scheme=${data.scheme}, host=${data.host}, hasCode=${data.getQueryParameter("code") != null}"
+        )
         supabaseClient.handleDeeplinks(intent)
     }
 }

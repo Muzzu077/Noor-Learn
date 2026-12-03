@@ -109,9 +109,13 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun startGoogleOAuth(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            supabaseClient.auth.signInWith(io.github.jan.supabase.auth.providers.Google)
+            supabaseClient.auth.signInWith(
+                provider = io.github.jan.supabase.auth.providers.Google,
+                redirectUrl = AUTH_CALLBACK_URL
+            )
             Result.success(Unit)
         } catch (e: Exception) {
+            android.util.Log.w("AuthRepository", "startGoogleOAuth failed: ${e.localizedMessage}", e)
             Result.failure(e)
         }
     }

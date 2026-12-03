@@ -56,6 +56,7 @@ class AuthViewModel @Inject constructor(
     private fun observeSessionStatus() {
         viewModelScope.launch {
             supabaseClient.auth.sessionStatus.collect { status ->
+                android.util.Log.w("AuthViewModel", "Supabase sessionStatus=$status")
                 when (status) {
                     is SessionStatus.Authenticated -> {
                         if (BuildConfig.DEBUG && _user.value?.id?.startsWith("demo") == true) {
@@ -78,6 +79,10 @@ class AuthViewModel @Inject constructor(
                         if (!BuildConfig.DEBUG || _user.value?.id?.startsWith("demo") != true) {
                             _user.value = null
                         }
+                    }
+                    is SessionStatus.RefreshFailure -> {
+                        _error.value = "Session verification failed. Please try signing in again."
+                        _isLoading.value = false
                     }
                     else -> Unit
                 }

@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,17 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.ui.theme.*
-import kotlinx.coroutines.launch
-import androidx.credentials.CredentialManager
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.CustomCredential
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.MessageDigest
-import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +53,6 @@ fun AuthScreen(
     val user by viewModel.user.collectAsState()
 
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(false) }
     var pendingOnboarding by remember { mutableStateOf(false) }
 
@@ -289,10 +277,10 @@ fun AuthScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        // Google Sign-In Button
+                        // Google Sign-In Button (uses Supabase PKCE OAuth via browser & returns via noorlearn://auth/callback)
                         OutlinedButton(
                             onClick = {
-                                triggerGoogleSignIn(context, coroutineScope, viewModel)
+                                viewModel.startGoogleOAuthFallback()
                             },
                             enabled = !isLoading,
                             modifier = Modifier
@@ -376,67 +364,4 @@ private fun borderStroke(width: androidx.compose.ui.unit.Dp, color: Color) = and
 internal fun sha256HexNonce(rawNonce: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { "%02x".format(it) }
-}
-
-// Triggers Google Sign-In via Credential Manager with SHA-256 nonce, falling back cleanly
-// to Supabase Browser OAuth when Play Services Credential Manager has no local credentials
-// (for example on newly signed sideload releases before release SHA-1 is added in Cloud Console).
-private fun triggerGoogleSignIn(
-    context: android.content.Context,
-    coroutineScope: kotlinx.coroutines.CoroutineScope,
-    viewModel: AuthViewModel
-) {
-    val credentialManager = CredentialManager.create(context)
-    val serverClientId = "69017110219-if1ddo7n6phr1a2pe0hh3f98tm12tg45.apps.googleusercontent.com"
-    val rawNonce = UUID.randomUUID().toString()
-    val hashedNonce = sha256HexNonce(rawNonce)
-
-    coroutineScope.launch {
-        try {
-            val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
-                .setNonce(hashedNonce)
-                .build()
-            val primaryRequest = GetCredentialRequest.Builder()
-                .addCredentialOption(signInWithGoogleOption)
-                .build()
-
-            val result = try {
-                credentialManager.getCredential(context, primaryRequest)
-            } catch (ce: GetCredentialCancellationException) {
-                return@launch
-            } catch (_: GetCredentialException) {
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(serverClientId)
-                    .setAutoSelectEnabled(false)
-                    .setNonce(hashedNonce)
-                    .build()
-                val secondaryRequest = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build()
-                credentialManager.getCredential(context, secondaryRequest)
-            }
-
-            val credential = result.credential
-            if (credential is CustomCredential && (
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL ||
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL
-                )
-            ) {
-                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                viewModel.signInWithGoogle(googleIdTokenCredential.idToken, rawNonce) {
-                    Toast.makeText(context, "Welcome to NoorLearn!", Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                viewModel.startGoogleOAuthFallback()
-            }
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (ce: GetCredentialCancellationException) {
-            // User intentionally dismissed the Google account sheet
-        } catch (e: Exception) {
-            android.util.Log.w("AuthScreen", "Credential Manager unavailable (${e.message}), using Supabase Browser OAuth fallback")
-            viewModel.startGoogleOAuthFallback()
-        }
-    }
 }

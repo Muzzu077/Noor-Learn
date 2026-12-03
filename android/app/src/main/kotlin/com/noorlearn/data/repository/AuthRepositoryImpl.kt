@@ -6,6 +6,7 @@ import com.noorlearn.domain.repository.AuthRepository
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.postgrest.postgrest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
@@ -15,8 +16,29 @@ import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.json.JSONObject
 import javax.inject.Inject
+
+internal fun UserInfo.toDomainUser(
+    fallbackEmail: String = "",
+    fallbackName: String = ""
+): User {
+    val fullName = (userMetadata?.get("full_name") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+    val shortName = (userMetadata?.get("name") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+    val resolvedEmail = email ?: fallbackEmail
+    val resolvedName = fullName ?: shortName ?: fallbackName.ifBlank { resolvedEmail.substringBefore("@") }
+    return User(
+        id = id,
+        name = resolvedName,
+        email = resolvedEmail,
+        roleMode = "adult",
+        streakDays = 0,
+        isPremium = false,
+        createdAt = createdAt.toString()
+    )
+}
 
 class AuthRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient
@@ -42,17 +64,7 @@ class AuthRepositoryImpl @Inject constructor(
             }
             val currentUser = supabaseClient.auth.currentUserOrNull()
                 ?: return@withContext Result.failure(Exception("Sign in failed: no user returned"))
-            Result.success(
-                User(
-                    id = currentUser.id,
-                    name = currentUser.userMetadata?.get("name")?.toString()?.trim('"') ?: "",
-                    email = currentUser.email ?: email,
-                    roleMode = "adult",
-                    streakDays = 0,
-                    isPremium = false,
-                    createdAt = currentUser.createdAt.toString()
-                )
-            )
+            Result.success(currentUser.toDomainUser(fallbackEmail = email))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -60,7 +72,7 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun signUp(email: String, password: String, name: String): Result<User> = withContext(Dispatchers.IO) {
         try {
-            val response = supabaseClient.auth.signUpWith(Email) {
+            supabaseClient.auth.signUpWith(Email) {
                 this.email = email
                 this.password = password
                 this.data = kotlinx.serialization.json.buildJsonObject {
@@ -69,17 +81,7 @@ class AuthRepositoryImpl @Inject constructor(
             }
             val currentUser = supabaseClient.auth.currentUserOrNull()
             if (currentUser != null) {
-                Result.success(
-                    User(
-                        id = currentUser.id,
-                        name = name,
-                        email = currentUser.email ?: email,
-                        roleMode = "adult",
-                        streakDays = 0,
-                        isPremium = false,
-                        createdAt = currentUser.createdAt.toString()
-                    )
-                )
+                Result.success(currentUser.toDomainUser(fallbackEmail = email, fallbackName = name))
             } else {
                 Result.failure(Exception("Verification email sent! Please check your inbox to verify your account before logging in."))
             }
@@ -88,25 +90,27 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun signInWithGoogle(idToken: String): Result<User> = withContext(Dispatchers.IO) {
+    override suspend fun signInWithGoogle(idToken: String, rawNonce: String?): Result<User> = withContext(Dispatchers.IO) {
         try {
             supabaseClient.auth.signInWith(io.github.jan.supabase.auth.providers.builtin.IDToken) {
                 this.idToken = idToken
                 this.provider = io.github.jan.supabase.auth.providers.Google
+                if (!rawNonce.isNullOrBlank()) {
+                    this.nonce = rawNonce
+                }
             }
             val currentUser = supabaseClient.auth.currentUserOrNull()
                 ?: return@withContext Result.failure(Exception("Google Sign in failed: no user returned"))
-            Result.success(
-                User(
-                    id = currentUser.id,
-                    name = currentUser.userMetadata?.get("name")?.toString()?.trim('"') ?: "",
-                    email = currentUser.email ?: "",
-                    roleMode = "adult",
-                    streakDays = 0,
-                    isPremium = false,
-                    createdAt = currentUser.createdAt.toString()
-                )
-            )
+            Result.success(currentUser.toDomainUser())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun startGoogleOAuth(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            supabaseClient.auth.signInWith(io.github.jan.supabase.auth.providers.Google)
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -120,16 +124,7 @@ class AuthRepositoryImpl @Inject constructor(
                 android.util.Log.e("AuthRepository", "Supabase init error", e)
             }
         }
-        val currentUser = supabaseClient.auth.currentUserOrNull() ?: return@withContext null
-        User(
-            id = currentUser.id,
-            name = currentUser.userMetadata?.get("name")?.toString()?.trim('"') ?: "",
-            email = currentUser.email ?: "",
-            roleMode = "adult",
-            streakDays = 0,
-            isPremium = false,
-            createdAt = currentUser.createdAt.toString()
-        )
+        supabaseClient.auth.currentUserOrNull()?.toDomainUser()
     }
 
     override suspend fun signOut() = withContext(Dispatchers.IO) {

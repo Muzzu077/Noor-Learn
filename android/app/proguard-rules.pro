@@ -43,8 +43,10 @@
 -keep class com.google.android.gms.** { *; }
 -dontwarn com.google.android.gms.**
 
-# Credentials API
+# Credentials API & Google Identity Services
 -keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.**
 
 # OkHttp (used by Ktor)
 -dontwarn okhttp3.**

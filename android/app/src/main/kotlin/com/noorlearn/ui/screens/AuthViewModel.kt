@@ -8,6 +8,8 @@ import com.noorlearn.domain.repository.AuthRepository
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +49,40 @@ class AuthViewModel @Inject constructor(
     val error: StateFlow<String?> = _error.asStateFlow()
     
     init {
+        observeSessionStatus()
         checkSession()
+    }
+
+    private fun observeSessionStatus() {
+        viewModelScope.launch {
+            supabaseClient.auth.sessionStatus.collect { status ->
+                when (status) {
+                    is SessionStatus.Authenticated -> {
+                        if (BuildConfig.DEBUG && _user.value?.id?.startsWith("demo") == true) {
+                            return@collect
+                        }
+                        val authenticated = authRepository.getCurrentUser() ?: return@collect
+                        if (_user.value?.id == authenticated.id) {
+                            return@collect
+                        }
+                        userPreferences.saveUserId(authenticated.id)
+                        if (authenticated.name.isNotBlank()) {
+                            userPreferences.saveUserName(authenticated.name)
+                        }
+                        syncRemoteProfile(authenticated.id)
+                        _user.value = authenticated
+                        _error.value = null
+                        _isLoading.value = false
+                    }
+                    is SessionStatus.NotAuthenticated -> {
+                        if (!BuildConfig.DEBUG || _user.value?.id?.startsWith("demo") != true) {
+                            _user.value = null
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        }
     }
 
     fun markAppTourCompleted() {
@@ -177,7 +212,11 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun signInWithGoogle(idToken: String, onSuccess: () -> Unit) {
+    fun signInWithGoogle(
+        idToken: String,
+        rawNonce: String? = null,
+        onSuccess: () -> Unit
+    ) {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
@@ -201,7 +240,7 @@ class AuthViewModel @Inject constructor(
                 return@launch
             }
 
-            val result = authRepository.signInWithGoogle(idToken)
+            val result = authRepository.signInWithGoogle(idToken, rawNonce)
             if (result.isSuccess) {
                 val user = result.getOrNull()
                 user?.let {
@@ -216,5 +255,22 @@ class AuthViewModel @Inject constructor(
             }
             _isLoading.value = false
         }
+    }
+
+    fun startGoogleOAuthFallback() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            val result = authRepository.startGoogleOAuth()
+            if (result.isFailure) {
+                _error.value = result.exceptionOrNull()?.message
+                    ?: "Could not open Google Sign-In in browser. Please try again."
+            }
+            _isLoading.value = false
+        }
+    }
+
+    fun reportAuthError(message: String) {
+        _error.value = message
     }
 }

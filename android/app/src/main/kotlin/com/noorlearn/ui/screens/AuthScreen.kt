@@ -40,8 +40,13 @@ import kotlinx.coroutines.launch
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.CustomCredential
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import java.security.MessageDigest
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -289,6 +294,7 @@ fun AuthScreen(
                             onClick = {
                                 triggerGoogleSignIn(context, coroutineScope, viewModel)
                             },
+                            enabled = !isLoading,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(54.dp),
@@ -367,58 +373,69 @@ fun AuthScreen(
 // Utility to create border stroke
 private fun borderStroke(width: androidx.compose.ui.unit.Dp, color: Color) = androidx.compose.foundation.BorderStroke(width, color)
 
-// Triggers Credential Manager sign in
+internal fun sha256HexNonce(rawNonce: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { "%02x".format(it) }
+}
+
+// Triggers Google Sign-In via Credential Manager with SHA-256 nonce, falling back cleanly
+// to Supabase Browser OAuth when Play Services Credential Manager has no local credentials
+// (for example on newly signed sideload releases before release SHA-1 is added in Cloud Console).
 private fun triggerGoogleSignIn(
     context: android.content.Context,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
     viewModel: AuthViewModel
 ) {
     val credentialManager = CredentialManager.create(context)
-    // Server Client ID from strings or config, using a simulated fallback for emulators
     val serverClientId = "69017110219-if1ddo7n6phr1a2pe0hh3f98tm12tg45.apps.googleusercontent.com"
-    
-    val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(false)
-        .setServerClientId(serverClientId)
-        .setAutoSelectEnabled(true)
+    val rawNonce = UUID.randomUUID().toString()
+    val hashedNonce = sha256HexNonce(rawNonce)
+
+    val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
+        .setNonce(hashedNonce)
         .build()
 
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(googleIdOption)
+    val primaryRequest = GetCredentialRequest.Builder()
+        .addCredentialOption(signInWithGoogleOption)
         .build()
 
     coroutineScope.launch {
         try {
-            val result = credentialManager.getCredential(context, request)
+            val result = try {
+                credentialManager.getCredential(context, primaryRequest)
+            } catch (ce: GetCredentialCancellationException) {
+                return@launch
+            } catch (_: GetCredentialException) {
+                val googleIdOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(serverClientId)
+                    .setAutoSelectEnabled(false)
+                    .setNonce(hashedNonce)
+                    .build()
+                val secondaryRequest = GetCredentialRequest.Builder()
+                    .addCredentialOption(googleIdOption)
+                    .build()
+                credentialManager.getCredential(context, secondaryRequest)
+            }
+
             val credential = result.credential
-            
-            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            if (credential is CustomCredential &&
+                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
                 val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                val idToken = googleIdTokenCredential.idToken
-                viewModel.signInWithGoogle(idToken) {
+                viewModel.signInWithGoogle(googleIdTokenCredential.idToken, rawNonce) {
                     Toast.makeText(context, "Welcome to NoorLearn!", Toast.LENGTH_SHORT).show()
                 }
             } else {
-                if (com.noorlearn.BuildConfig.DEBUG) {
-                    viewModel.signInWithGoogle("mock-google-id-token-555") {
-                        Toast.makeText(context, "Debug: Google Sign-in simulated successfully!", Toast.LENGTH_SHORT).show()
-                    }
-                } else {
-                    Toast.makeText(context, "Google Sign-In failed: Unsupported credential type", Toast.LENGTH_SHORT).show()
-                }
+                viewModel.startGoogleOAuthFallback()
             }
         } catch (ce: CancellationException) {
             throw ce
+        } catch (ce: GetCredentialCancellationException) {
+            // User intentionally dismissed the Google account sheet
         } catch (e: Exception) {
-            android.util.Log.w("AuthScreen", "Google Credential Manager failed, testing bypass if in DEBUG mode", e)
-            if (com.noorlearn.BuildConfig.DEBUG) {
-                // Bypass for emulator testing without Google Services configured
-                viewModel.signInWithGoogle("mock-google-id-token-555") {
-                    Toast.makeText(context, "Debug: Google Sign-in simulated successfully!", Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                Toast.makeText(context, "Google Sign-In failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-            }
+            android.util.Log.w("AuthScreen", "Credential Manager unavailable (${e.message}), using Supabase Browser OAuth fallback")
+            viewModel.startGoogleOAuthFallback()
         }
     }
 }

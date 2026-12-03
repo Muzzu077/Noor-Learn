@@ -21,19 +21,25 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        val ciVersionCode = (localProperties.getProperty("APP_VERSION_CODE")
+            ?: System.getenv("APP_VERSION_CODE"))?.toIntOrNull() ?: 1
+        val ciVersionName = (localProperties.getProperty("APP_VERSION_NAME")
+            ?: System.getenv("APP_VERSION_NAME"))?.takeIf { it.isNotBlank() } ?: "1.0.0"
+
         applicationId = "com.noorlearn"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ciVersionCode
+        versionName = ciVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
 
-        buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL") ?: ""}\"")
-        buildConfigField("String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY") ?: ""}\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL") ?: System.getenv("SUPABASE_URL") ?: ""}\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"${localProperties.getProperty("SUPABASE_KEY") ?: System.getenv("SUPABASE_KEY") ?: ""}\"")
+        buildConfigField("String", "GITHUB_REPO", "\"Muzzu077/Noor-Learn\"")
     }
 
     signingConfigs {

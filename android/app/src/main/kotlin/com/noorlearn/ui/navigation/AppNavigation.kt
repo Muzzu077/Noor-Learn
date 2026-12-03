@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.noorlearn.ui.components.AppTourController
 import com.noorlearn.ui.components.AppTourOverlay
+import com.noorlearn.ui.components.AppUpdateHost
 import com.noorlearn.ui.components.LocalAppTourController
 import com.noorlearn.ui.components.TourTargetId
 import com.noorlearn.ui.components.tourTarget
@@ -259,6 +260,8 @@ fun AppNavigation(
                     }
                 )
             }
+
+            AppUpdateHost()
         }
     }
 }

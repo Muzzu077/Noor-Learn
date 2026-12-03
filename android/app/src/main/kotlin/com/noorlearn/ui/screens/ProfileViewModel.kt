@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.data.local.dao.ReflectionDao
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.data.update.AppUpdateManager
+import com.noorlearn.data.update.AppUpdateUiState
 import com.noorlearn.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +21,11 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
     private val userPreferences: UserPreferencesDataStore,
     private val authRepository: AuthRepository,
-    private val reflectionDao: ReflectionDao
+    private val reflectionDao: ReflectionDao,
+    private val appUpdateManager: AppUpdateManager
 ) : ViewModel() {
+
+    val updateState: StateFlow<AppUpdateUiState> = appUpdateManager.state
 
     val userName: StateFlow<String> = userPreferences.userName
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Learner")
@@ -54,6 +59,12 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferences.setAppTourCompleted(false)
             onReady()
+        }
+    }
+
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            appUpdateManager.checkForUpdates(userInitiated = true)
         }
     }
 

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -54,6 +55,7 @@ fun ProfileScreen(
     val isSignedOut by viewModel.isSignedOut.collectAsState()
     val isDeletingAccount by viewModel.isDeletingAccount.collectAsState()
     val accountError by viewModel.accountError.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -247,6 +249,20 @@ fun ProfileScreen(
                             title = "Terms & AI Disclaimer",
                             subtitle = "Usage terms & scholarly note",
                             onClick = { navController.navigate("legal/terms") }
+                        )
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                        SettingsItem(
+                            icon = Icons.Outlined.SystemUpdate,
+                            title = "Check for Updates",
+                            subtitle = when (updateState) {
+                                is com.noorlearn.data.update.AppUpdateUiState.Checking -> "Checking GitHub Releases..."
+                                is com.noorlearn.data.update.AppUpdateUiState.UpToDate ->
+                                    "You're up to date (v${com.noorlearn.BuildConfig.VERSION_NAME})"
+                                is com.noorlearn.data.update.AppUpdateUiState.Available ->
+                                    "Update ready — tap to install"
+                                else -> "Installed: v${com.noorlearn.BuildConfig.VERSION_NAME} (${com.noorlearn.BuildConfig.VERSION_CODE}) \u2022 Tap to check"
+                            },
+                            onClick = { viewModel.checkForUpdates() }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(

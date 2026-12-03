@@ -1,0 +1,138 @@
+name: Build & Publish NoorLearn APK Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Optional release notes shown inside the app updater"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    name: Test, Sign & Publish APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate required repository secrets
+        env:
+          HAS_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_PW: ${{ secrets.RELEASE_STORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS != '' }}
+          HAS_KEY_PW: ${{ secrets.RELEASE_KEY_PASSWORD != '' }}
+          HAS_SUPA_URL: ${{ secrets.SUPABASE_URL != '' }}
+          HAS_SUPA_KEY: ${{ secrets.SUPABASE_KEY != '' }}
+        run: |
+          missing=""
+          [ "$HAS_KEYSTORE" != "true" ] && missing="$missing RELEASE_KEYSTORE_BASE64"
+          [ "$HAS_STORE_PW" != "true" ] && missing="$missing RELEASE_STORE_PASSWORD"
+          [ "$HAS_KEY_ALIAS" != "true" ] && missing="$missing RELEASE_KEY_ALIAS"
+          [ "$HAS_KEY_PW" != "true" ] && missing="$missing RELEASE_KEY_PASSWORD"
+          [ "$HAS_SUPA_URL" != "true" ] && missing="$missing SUPABASE_URL"
+          [ "$HAS_SUPA_KEY" != "true" ] && missing="$missing SUPABASE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub Actions secrets:$missing. See docs/GITHUB_RELEASE_UPDATES.md"
+            exit 1
+          fi
+
+      - name: Compute monotonic release version
+        run: |
+          VERSION_CODE=$((10 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "APP_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+
+      - name: Accept Android SDK licenses and ensure platform 36
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p "$SDK_ROOT/licenses"
+          SDK_MANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          if [ -n "$SDK_MANAGER" ]; then
+            yes | "$SDK_MANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDK_MANAGER" "platforms;android-36" "build-tools;36.0.0" || true
+          fi
+
+      - name: Decode release signing keystore
+        run: |
+          printf '%s' "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d ' \n\r\t' | base64 --decode > android/noorlearn-release.jks
+
+      - name: Run JVM unit tests
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          chmod +x android/gradlew
+          android/gradlew -p android -Dorg.gradle.java.home="$JAVA_HOME" testDebugUnitTest --no-daemon
+
+      - name: Build signed release APK
+        env:
+          RELEASE_STORE_FILE: ../noorlearn-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          android/gradlew -p android -Dorg.gradle.java.home="$JAVA_HOME" assembleRelease --no-daemon
+
+      - name: Prepare release artifacts (APK + version.json)
+        env:
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/NoorLearn-release.apk
+          export COMMIT_MSG="$(git log -1 --pretty=%s)"
+          python3 - <<'PYEOF'
+          import datetime, json, os
+
+          notes = (os.environ.get("INPUT_NOTES") or "").strip() or os.environ.get("COMMIT_MSG", "").strip() or "Latest NoorLearn improvements"
+          repo = os.environ["REPO_SLUG"]
+          payload = {
+              "versionCode": int(os.environ["APP_VERSION_CODE"]),
+              "versionName": os.environ["APP_VERSION_NAME"],
+              "apkUrl": f"https://github.com/{repo}/releases/latest/download/NoorLearn-release.apk",
+              "releaseNotes": notes,
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          }
+          with open("dist/version.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2)
+          print(json.dumps(payload, indent=2))
+          PYEOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION_NAME }}
+          name: NoorLearn v${{ env.APP_VERSION_NAME }}
+          body: |
+            Automatic signed release build for **NoorLearn v${{ env.APP_VERSION_NAME }}** (versionCode `${{ env.APP_VERSION_CODE }}`).
+
+            Download **NoorLearn-release.apk** below, or existing installs will prompt to update automatically inside the app.
+          make_latest: true
+          files: |
+            dist/NoorLearn-release.apk
+            dist/version.json

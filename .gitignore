@@ -17,6 +17,9 @@ scripts/__pycache__/
 # Secrets
 *.env
 .mcp.json
+*.jks
+*.keystore
+*.b64
 
 # OS
 .DS_Store

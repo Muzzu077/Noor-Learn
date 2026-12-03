@@ -391,16 +391,15 @@ private fun triggerGoogleSignIn(
     val rawNonce = UUID.randomUUID().toString()
     val hashedNonce = sha256HexNonce(rawNonce)
 
-    val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
-        .setNonce(hashedNonce)
-        .build()
-
-    val primaryRequest = GetCredentialRequest.Builder()
-        .addCredentialOption(signInWithGoogleOption)
-        .build()
-
     coroutineScope.launch {
         try {
+            val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
+                .setNonce(hashedNonce)
+                .build()
+            val primaryRequest = GetCredentialRequest.Builder()
+                .addCredentialOption(signInWithGoogleOption)
+                .build()
+
             val result = try {
                 credentialManager.getCredential(context, primaryRequest)
             } catch (ce: GetCredentialCancellationException) {
@@ -419,8 +418,10 @@ private fun triggerGoogleSignIn(
             }
 
             val credential = result.credential
-            if (credential is CustomCredential &&
-                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            if (credential is CustomCredential && (
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL ||
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL
+                )
             ) {
                 val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                 viewModel.signInWithGoogle(googleIdTokenCredential.idToken, rawNonce) {

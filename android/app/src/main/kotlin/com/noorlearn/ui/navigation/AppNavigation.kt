@@ -13,14 +13,15 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -58,6 +59,31 @@ val items = listOf(
 // Routes that should show the bottom bar
 private val bottomBarRoutes = items.map { it.route }.toSet()
 
+/**
+ * Navigates safely to a top-level bottom navigation tab without relying on NavGraph.findStartDestination(),
+ * which may refer to a popped `"auth"` route when signed-out users start at auth and later transition to Dashboard.
+ */
+internal fun NavController.navigateToBottomTab(route: String) {
+    val targetBase = route.substringBefore("?")
+    val currentBase = currentDestination?.route?.substringBefore("?")
+    if (currentBase == targetBase && route == targetBase) {
+        return
+    }
+    val hasDashboardInStack = runCatching { getBackStackEntry(Screen.Home.route) }.isSuccess
+    navigate(route) {
+        if (hasDashboardInStack) {
+            popUpTo(Screen.Home.route) {
+                saveState = targetBase != Screen.Home.route
+            }
+        } else {
+            popUpTo(0) { inclusive = true }
+        }
+        launchSingleTop = true
+        // Skip restoreState when returning directly to Home or opening an explicit tab query (e.g. tools?tab=2)
+        restoreState = targetBase != Screen.Home.route && route == targetBase
+    }
+}
+
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController(),
@@ -67,6 +93,12 @@ fun AppNavigation(
     val currentRoute = navBackStackEntry?.destination?.route
     val user by authViewModel.user.collectAsState()
     val appTourController = remember { AppTourController() }
+
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != Screen.Home.route && appTourController.isTourVisible) {
+            appTourController.dismissTour()
+        }
+    }
 
     val isBottomBarRoute = currentRoute != null && (
         currentRoute == "dashboard" ||
@@ -112,13 +144,7 @@ fun AppNavigation(
                                         unselectedTextColor = GrayText
                                     ),
                                     onClick = {
-                                        navController.navigate(screen.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
+                                        navController.navigateToBottomTab(screen.route)
                                     }
                                 )
                             }
@@ -245,17 +271,13 @@ fun AppNavigation(
                     controller = appTourController,
                     onTourFinishedOrSkipped = { authViewModel.markAppTourCompleted() },
                     onJumpToRoute = { route ->
-                        val isBottomTab = bottomBarRoutes.contains(route)
+                        val isBottomTab = bottomBarRoutes.contains(route.substringBefore("?"))
                         if (isBottomTab) {
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            navController.navigateToBottomTab(route)
                         } else {
-                            navController.navigate(route)
+                            navController.navigate(route) {
+                                launchSingleTop = true
+                            }
                         }
                     }
                 )

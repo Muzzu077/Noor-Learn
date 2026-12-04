@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
@@ -72,6 +71,7 @@ import com.noorlearn.data.speech.SpeechState
 import com.noorlearn.data.speech.AlignedWord
 import com.noorlearn.data.speech.WordStatus
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import com.noorlearn.ui.theme.*
 
@@ -110,6 +110,17 @@ fun AyahReaderScreen(
     val isJuzMode = juzNumber != null
     val listState = rememberLazyListState()
     var scrolledToInitial by remember(surahId, initialAyahNumber, juzNumber) { mutableStateOf(false) }
+    var mushafFontSizeSp by remember { mutableFloatStateOf(25f) }
+    val mushafPages = remember(ayahs, isJuzMode) {
+        if (isJuzMode) buildJuzMushafPages(ayahs) else emptyList()
+    }
+    val navigateToJuz: (Int) -> Unit = { targetJuz ->
+        if (juzNumber != null && targetJuz in 1..30 && targetJuz != juzNumber) {
+            navController.navigate("juz_reader/$targetJuz") {
+                popUpTo("juz_reader/$juzNumber") { inclusive = true }
+            }
+        }
+    }
 
     val context = LocalContext.current
     var permissionTargetAyahId by remember { mutableStateOf<Int?>(null) }
@@ -188,17 +199,23 @@ fun AyahReaderScreen(
         }
     }
 
-    LaunchedEffect(listState, ayahs, juzNumber) {
+    LaunchedEffect(listState, ayahs, mushafPages, juzNumber) {
         if (ayahs.isNotEmpty()) {
             snapshotFlow { listState.firstVisibleItemIndex }
                 .map { idx ->
-                    val ayahIdx = if (!isJuzMode && surahId != 9) {
-                        (idx - 1).coerceIn(0, ayahs.lastIndex)
+                    if (isJuzMode) {
+                        if (mushafPages.isEmpty()) null
+                        else mushafPages[idx.coerceIn(0, mushafPages.lastIndex)].ayahs.firstOrNull()
                     } else {
-                        idx.coerceIn(0, ayahs.lastIndex)
+                        val ayahIdx = if (surahId != 9) {
+                            (idx - 1).coerceIn(0, ayahs.lastIndex)
+                        } else {
+                            idx.coerceIn(0, ayahs.lastIndex)
+                        }
+                        ayahs[ayahIdx]
                     }
-                    ayahs[ayahIdx]
                 }
+                .filterNotNull()
                 .distinctUntilChanged()
                 .collect { visibleAyah ->
                     val resolvedName = if (isJuzMode) {
@@ -253,12 +270,34 @@ fun AyahReaderScreen(
                 },
                 actions = {
                     if (juzNumber != null) {
+                        TextButton(
+                            onClick = { mushafFontSizeSp = (mushafFontSizeSp - 2f).coerceAtLeast(20f) },
+                            enabled = mushafFontSizeSp > 20f,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.widthIn(min = 34.dp)
+                        ) {
+                            Text(
+                                text = "A-",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (mushafFontSizeSp > 20f) PrimaryGreen else GrayText.copy(alpha = 0.35f)
+                            )
+                        }
+                        TextButton(
+                            onClick = { mushafFontSizeSp = (mushafFontSizeSp + 2f).coerceAtMost(34f) },
+                            enabled = mushafFontSizeSp < 34f,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.widthIn(min = 34.dp)
+                        ) {
+                            Text(
+                                text = "A+",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (mushafFontSizeSp < 34f) PrimaryGreen else GrayText.copy(alpha = 0.35f)
+                            )
+                        }
                         IconButton(
-                            onClick = {
-                                navController.navigate("juz_reader/${juzNumber - 1}") {
-                                    popUpTo("juz_reader/$juzNumber") { inclusive = true }
-                                }
-                            },
+                            onClick = { navigateToJuz(juzNumber - 1) },
                             enabled = juzNumber > 1
                         ) {
                             Icon(
@@ -268,11 +307,7 @@ fun AyahReaderScreen(
                             )
                         }
                         IconButton(
-                            onClick = {
-                                navController.navigate("juz_reader/${juzNumber + 1}") {
-                                    popUpTo("juz_reader/$juzNumber") { inclusive = true }
-                                }
-                            },
+                            onClick = { navigateToJuz(juzNumber + 1) },
                             enabled = juzNumber < 30
                         ) {
                             Icon(
@@ -327,6 +362,19 @@ fun AyahReaderScreen(
                         }
                     }
                 }
+                juzNumber != null -> {
+                    JuzMushafView(
+                        juzNumber = juzNumber,
+                        juzPages = mushafPages,
+                        surahMap = surahMap,
+                        bookmarkedAyahIds = bookmarkedAyahIds,
+                        fontSizeSp = mushafFontSizeSp,
+                        listState = listState,
+                        onPlaySurahAudio = { targetSurahId -> viewModel.playSurahAudioInJuz(targetSurahId) },
+                        onToggleBookmark = { ayahId -> viewModel.toggleBookmark(ayahId) },
+                        onNavigateToJuz = navigateToJuz
+                    )
+                }
                 else -> {
                     LazyColumn(
                         state = listState,
@@ -335,73 +383,59 @@ fun AyahReaderScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // Bismillah header for single-Surah mode (except Surah At-Tawbah #9)
-                        if (!isJuzMode && surahId != 9) {
+                        if (surahId != 9) {
                             item {
                                 BismillahArchCard()
                             }
                         }
 
-                        itemsIndexed(ayahs, key = { _, a -> a.id }) { index, ayah ->
+                        itemsIndexed(ayahs, key = { _, a -> a.id }) { _, ayah ->
                             val isActive = activeRecitationAyahId == ayah.id
-                            val showSurahSectionBanner = isJuzMode && (index == 0 || ayahs[index - 1].surahId != ayah.surahId)
 
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                if (showSurahSectionBanner) {
-                                    val sectionSurah = surahMap[ayah.surahId]
-                                    JuzSurahSectionBanner(
-                                        surahId = ayah.surahId,
-                                        surahNameRoman = sectionSurah?.nameRoman ?: "Surah ${ayah.surahId}",
-                                        surahNameArabic = sectionSurah?.arabicName ?: "",
-                                        startsFromAyah = ayah.ayahNumber,
-                                        onPlaySurahAudio = { viewModel.playSurahAudioInJuz(ayah.surahId) }
-                                    )
-                                    if (ayah.ayahNumber == 1 && ayah.surahId != 9) {
-                                        BismillahArchCard()
+                            AyahCard(
+                                ayah = ayah,
+                                isBookmarked = ayah.id in bookmarkedAyahIds,
+                                onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
+                                onExplainClick = { viewModel.explainAyah(ayah) },
+                                isExplainLoading = isExplaining && explainAyahId == ayah.id,
+                                explanationText = if (explainAyahId == ayah.id) explanation else null,
+                                onDismissExplanation = { viewModel.dismissExplanation() },
+
+                                recitationState = if (isActive) recitationState else SpeechState.Idle,
+                                isActiveRecitation = isActive,
+                                alignedWords = if (isActive) alignedWords else null,
+                                recitationScore = if (isActive) recitationScore else null,
+                                recitationFeedback = if (isActive) recitationFeedback else null,
+                                isFeedbackLoading = isActive && isFeedbackLoading,
+                                onReciteClick = {
+                                    val hasPermission = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasPermission) {
+                                        viewModel.startRecitation(ayah.id)
+                                    } else {
+                                        permissionTargetAyahId = ayah.id
+                                        showMicRationaleDialog = true
                                     }
-                                }
-
-                                AyahCard(
-                                    ayah = ayah,
-                                    isBookmarked = ayah.id in bookmarkedAyahIds,
-                                    onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
-                                    onExplainClick = { viewModel.explainAyah(ayah) },
-                                    isExplainLoading = isExplaining && explainAyahId == ayah.id,
-                                    explanationText = if (explainAyahId == ayah.id) explanation else null,
-                                    onDismissExplanation = { viewModel.dismissExplanation() },
-
-                                    recitationState = if (isActive) recitationState else SpeechState.Idle,
-                                    isActiveRecitation = isActive,
-                                    alignedWords = if (isActive) alignedWords else null,
-                                    recitationScore = if (isActive) recitationScore else null,
-                                    recitationFeedback = if (isActive) recitationFeedback else null,
-                                    isFeedbackLoading = isActive && isFeedbackLoading,
-                                    onReciteClick = {
-                                        val hasPermission = ContextCompat.checkSelfPermission(
-                                            context,
-                                            Manifest.permission.RECORD_AUDIO
-                                        ) == PackageManager.PERMISSION_GRANTED
-                                        if (hasPermission) {
-                                            viewModel.startRecitation(ayah.id)
-                                        } else {
-                                            permissionTargetAyahId = ayah.id
-                                            showMicRationaleDialog = true
-                                        }
-                                    },
-                                    onStopRecitation = { viewModel.stopRecitation() },
-                                    onDismissRecitation = { viewModel.resetRecitation() }
-                                )
-                            }
+                                },
+                                onStopRecitation = { viewModel.stopRecitation() },
+                                onDismissRecitation = { viewModel.resetRecitation() }
+                            )
                         }
                     }
                 }
             }
 
             // Floating Sticky Mini-Player & Bottom Sheet Detail Player
-            val visibleAyah by remember(ayahs, listState, isJuzMode) {
+            val visibleAyah by remember(ayahs, mushafPages, listState, isJuzMode) {
                 derivedStateOf {
                     if (ayahs.isEmpty()) null
-                    else {
-                        val idx = if (!isJuzMode && surahId != 9) {
+                    else if (isJuzMode) {
+                        mushafPages.getOrNull(listState.firstVisibleItemIndex.coerceIn(0, (mushafPages.size - 1).coerceAtLeast(0)))
+                            ?.ayahs?.firstOrNull()
+                    } else {
+                        val idx = if (surahId != 9) {
                             (listState.firstVisibleItemIndex - 1).coerceIn(0, ayahs.lastIndex)
                         } else {
                             listState.firstVisibleItemIndex.coerceIn(0, ayahs.lastIndex)
@@ -449,70 +483,6 @@ private fun BismillahArchCard() {
             color = Color.White,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-private fun JuzSurahSectionBanner(
-    surahId: Int,
-    surahNameRoman: String,
-    surahNameArabic: String,
-    startsFromAyah: Int,
-    onPlaySurahAudio: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = CardWhite,
-        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.28f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Surah $surahId \u2022 $surahNameRoman",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = PrimaryGreen
-                )
-                if (startsFromAyah > 1) {
-                    Text(
-                        text = "Continues from Ayah $startsFromAyah",
-                        fontSize = 11.sp,
-                        color = GrayText
-                    )
-                }
-            }
-            if (surahNameArabic.isNotBlank()) {
-                Text(
-                    text = surahNameArabic,
-                    fontFamily = ArabicFontFamily,
-                    fontSize = 20.sp,
-                    color = PrimaryGreen,
-                    modifier = Modifier.padding(horizontal = 10.dp)
-                )
-            }
-            OutlinedButton(
-                onClick = onPlaySurahAudio,
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.4f))
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Play Surah audio",
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Listen", fontSize = 12.sp, color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
-            }
-        }
     }
 }
 

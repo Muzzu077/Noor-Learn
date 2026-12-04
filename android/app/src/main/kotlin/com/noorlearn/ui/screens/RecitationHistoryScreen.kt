@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.RecitationLog
+import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,7 +143,7 @@ fun RecitationHistoryScreen(
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Button(
-                        onClick = { navController.navigate("surah_list") },
+                        onClick = { navController.navigateToBottomTab("surah_list") },
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                         shape = RoundedCornerShape(12.dp)
                     ) {

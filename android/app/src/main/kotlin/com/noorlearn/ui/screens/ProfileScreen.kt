@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -214,13 +214,7 @@ fun ProfileScreen(
                             subtitle = "Replay interactive tour of all features",
                             onClick = {
                                 viewModel.requestAppTourReplay {
-                                    navController.navigate("dashboard") {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
+                                    navController.navigateToBottomTab("dashboard")
                                 }
                             }
                         )

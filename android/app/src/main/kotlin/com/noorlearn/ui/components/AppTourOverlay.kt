@@ -1,5 +1,6 @@
 package com.noorlearn.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateRectAsState
@@ -18,12 +19,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -197,16 +201,29 @@ class AppTourController {
     var currentStepIndex by mutableIntStateOf(0)
         private set
 
+    var isScrollingToTarget by mutableStateOf(false)
+        private set
+
     fun startTour() {
         currentStepIndex = 0
+        isScrollingToTarget = false
         isTourVisible = true
     }
 
     fun dismissTour() {
+        isScrollingToTarget = false
         isTourVisible = false
     }
 
+    internal fun setScrollingToTarget(scrolling: Boolean) {
+        isScrollingToTarget = scrolling
+    }
+
     fun nextStep(totalSteps: Int): Boolean {
+        if (totalSteps <= 0) {
+            isTourVisible = false
+            return true
+        }
         return if (currentStepIndex < totalSteps - 1) {
             currentStepIndex += 1
             false
@@ -258,6 +275,32 @@ fun Modifier.tourTarget(
     }
 }
 
+internal fun computePaddedTourTargetRect(
+    rawTarget: Rect,
+    horizontalPadPx: Float,
+    verticalPadPx: Float,
+    maxWidthPx: Float,
+    maxBottomPx: Float
+): Rect {
+    val left = (rawTarget.left - horizontalPadPx).coerceAtLeast(8f)
+    val top = (rawTarget.top - verticalPadPx).coerceAtLeast(8f)
+    val right = (rawTarget.right + horizontalPadPx).coerceAtMost((maxWidthPx - 8f).coerceAtLeast(left + 8f))
+    val bottom = (rawTarget.bottom + verticalPadPx).coerceAtMost(maxBottomPx.coerceAtLeast(top + 8f))
+    return Rect(left = left, top = top, right = right, bottom = bottom)
+}
+
+internal fun shouldPlaceTourTooltipAbove(
+    targetTop: Float,
+    targetBottom: Float,
+    topInsetPx: Float,
+    bottomInsetPx: Float,
+    containerHeightPx: Float
+): Boolean {
+    val spaceAbove = (targetTop - topInsetPx).coerceAtLeast(0f)
+    val spaceBelow = (containerHeightPx - bottomInsetPx - targetBottom).coerceAtLeast(0f)
+    return spaceAbove > spaceBelow
+}
+
 @Composable
 fun AppTourOverlay(
     controller: AppTourController,
@@ -265,7 +308,17 @@ fun AppTourOverlay(
     onTourFinishedOrSkipped: () -> Unit,
     onJumpToRoute: (String) -> Unit
 ) {
-    val activeStep = steps.getOrNull(controller.currentStepIndex) ?: steps.first()
+    val activeIndex = controller.currentStepIndex.coerceIn(0, (steps.size - 1).coerceAtLeast(0))
+    val activeStep = steps.getOrNull(activeIndex) ?: steps.first()
+
+    BackHandler(enabled = controller.isTourVisible) {
+        if (controller.currentStepIndex > 0) {
+            controller.previousStep()
+        } else {
+            controller.dismissTour()
+            onTourFinishedOrSkipped()
+        }
+    }
 
     AnimatedVisibility(
         visible = controller.isTourVisible,
@@ -278,15 +331,21 @@ fun AppTourOverlay(
                 .onGloballyPositioned { coords ->
                     controller.overlayRootOffset = coords.positionInRoot()
                 }
-                .pointerInput(controller.currentStepIndex) {
+                .pointerInput(activeIndex) {
                     detectTapGestures { }
                 }
         ) {
             val density = LocalDensity.current
             val screenWidthPx = with(density) { maxWidth.toPx() }
             val screenHeightPx = with(density) { maxHeight.toPx() }
-            val paddingPx = with(density) { 8.dp.toPx() }
-            val cornerRadiusPx = with(density) { 20.dp.toPx() }
+            val isBottomNavTarget = activeStep.targetId == TourTargetId.NAV_QURAN ||
+                activeStep.targetId == TourTargetId.NAV_TOOLS ||
+                activeStep.targetId == TourTargetId.NAV_PROFILE
+            val horizontalPadPx = with(density) { if (isBottomNavTarget) 4.dp.toPx() else 8.dp.toPx() }
+            val verticalPadPx = with(density) { if (isBottomNavTarget) 2.dp.toPx() else 8.dp.toPx() }
+            val cornerRadiusPx = with(density) { if (isBottomNavTarget) 16.dp.toPx() else 20.dp.toPx() }
+            val topInsetPx = with(density) { WindowInsets.statusBars.getTop(this).toFloat() }
+            val bottomInsetPx = with(density) { WindowInsets.navigationBars.getBottom(this).toFloat() }
 
             val fallbackRect = Rect(
                 left = screenWidthPx * 0.25f,
@@ -294,17 +353,37 @@ fun AppTourOverlay(
                 right = screenWidthPx * 0.75f,
                 bottom = screenHeightPx * 0.35f
             )
-            val rawTarget = controller.getTargetRectInOverlay(activeStep.targetId) ?: fallbackRect
-            val paddedTarget = Rect(
-                left = (rawTarget.left - paddingPx).coerceAtLeast(8f),
-                top = (rawTarget.top - paddingPx).coerceAtLeast(8f),
-                right = (rawTarget.right + paddingPx).coerceAtMost(screenWidthPx - 8f),
-                bottom = (rawTarget.bottom + paddingPx).coerceAtMost(screenHeightPx - 8f)
+            val measuredTarget = controller.getTargetRectInOverlay(activeStep.targetId)
+            val rawTarget = measuredTarget ?: fallbackRect
+            val bottomLimitPx = if (isBottomNavTarget) {
+                (screenHeightPx - bottomInsetPx - 4f).coerceAtLeast(16f)
+            } else {
+                screenHeightPx - 8f
+            }
+            val candidateTarget = computePaddedTourTargetRect(
+                rawTarget = rawTarget,
+                horizontalPadPx = horizontalPadPx,
+                verticalPadPx = verticalPadPx,
+                maxWidthPx = screenWidthPx,
+                maxBottomPx = bottomLimitPx
             )
 
+            // Hold spotlight transition until any animated scroll on Dashboard finishes so cutout never jumps mid-scroll
+            var settledTarget by remember { mutableStateOf(candidateTarget) }
+            LaunchedEffect(
+                activeStep.targetId,
+                controller.isScrollingToTarget,
+                candidateTarget
+            ) {
+                if (!controller.isScrollingToTarget) {
+                    delay(32)
+                    settledTarget = candidateTarget
+                }
+            }
+
             val animatedRect by animateRectAsState(
-                targetValue = paddedTarget,
-                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+                targetValue = settledTarget,
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
                 label = "spotlightRect"
             )
 
@@ -331,7 +410,13 @@ fun AppTourOverlay(
                 )
             }
 
-            val placeAbove = animatedRect.center.y > screenHeightPx * 0.5f
+            val placeAbove = shouldPlaceTourTooltipAbove(
+                targetTop = settledTarget.top,
+                targetBottom = settledTarget.bottom,
+                topInsetPx = topInsetPx,
+                bottomInsetPx = bottomInsetPx,
+                containerHeightPx = screenHeightPx
+            )
 
             Box(
                 modifier = Modifier
@@ -370,7 +455,7 @@ fun AppTourOverlay(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "${activeStep.badgeLabel} \u2022 ${controller.currentStepIndex + 1} / ${steps.size}",
+                                        text = "${activeStep.badgeLabel} \u2022 ${activeIndex + 1} / ${steps.size}",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = PrimaryGreen
@@ -449,7 +534,7 @@ fun AppTourOverlay(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             steps.indices.forEach { idx ->
-                                val isCurrent = idx == controller.currentStepIndex
+                                val isCurrent = idx == activeIndex
                                 Box(
                                     modifier = Modifier
                                         .height(6.dp)
@@ -467,7 +552,7 @@ fun AppTourOverlay(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (controller.currentStepIndex > 0) {
+                            if (activeIndex > 0) {
                                 OutlinedButton(
                                     onClick = { controller.previousStep() },
                                     shape = RoundedCornerShape(12.dp),
@@ -485,7 +570,7 @@ fun AppTourOverlay(
                                 Spacer(modifier = Modifier.width(4.dp))
                             }
 
-                            val isLast = controller.currentStepIndex == steps.lastIndex
+                            val isLast = activeIndex == steps.lastIndex
                             Button(
                                 onClick = {
                                     val completed = controller.nextStep(steps.size)

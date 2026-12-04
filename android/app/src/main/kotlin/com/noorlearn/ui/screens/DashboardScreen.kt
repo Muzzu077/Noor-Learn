@@ -39,9 +39,11 @@ import com.noorlearn.ui.components.DEFAULT_APP_TOUR_STEPS
 import com.noorlearn.ui.components.LocalAppTourController
 import com.noorlearn.ui.components.TourTargetId
 import com.noorlearn.ui.components.tourTarget
+import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.delay
 import java.util.Calendar
+import kotlin.math.abs
 
 // ─── Inspirational quotes pool ─────────────────────────────────
 private val DASHBOARD_QUOTES = listOf(
@@ -91,21 +93,44 @@ fun DashboardScreen(
         val controller = appTourController ?: return@LaunchedEffect
         if (!controller.isTourVisible) return@LaunchedEffect
         val targetId = DEFAULT_APP_TOUR_STEPS.getOrNull(controller.currentStepIndex)?.targetId ?: return@LaunchedEffect
-        when (targetId) {
-            TourTargetId.GUIDE_BUTTON,
-            TourTargetId.DAILY_JOURNEY -> scrollState.animateScrollTo(0)
-            TourTargetId.QAIDA_CARD,
-            TourTargetId.HADITH_CARD,
-            TourTargetId.AI_CHAT_CARD -> {
-                val containerTop = scrollContainerTopY ?: return@LaunchedEffect
-                val targetBounds = controller.getRawTargetBounds(targetId) ?: return@LaunchedEffect
-                val offsetPx = with(density) { 104.dp.toPx() }
-                val desiredY = (scrollState.value + targetBounds.top - containerTop - offsetPx)
-                    .toInt()
-                    .coerceIn(0, scrollState.maxValue)
-                scrollState.animateScrollTo(desiredY)
+        controller.setScrollingToTarget(true)
+        try {
+            when (targetId) {
+                TourTargetId.GUIDE_BUTTON,
+                TourTargetId.DAILY_JOURNEY -> {
+                    if (scrollState.value > 4) {
+                        scrollState.animateScrollTo(0)
+                    }
+                }
+                TourTargetId.QAIDA_CARD,
+                TourTargetId.HADITH_CARD,
+                TourTargetId.AI_CHAT_CARD -> {
+                    // Wait briefly if layout bounds haven't settled immediately after route transitions
+                    var containerTop = scrollContainerTopY
+                    var targetBounds = controller.getRawTargetBounds(targetId)
+                    var attempts = 0
+                    while ((containerTop == null || targetBounds == null) && attempts < 20) {
+                        delay(16)
+                        containerTop = scrollContainerTopY
+                        targetBounds = controller.getRawTargetBounds(targetId)
+                        attempts++
+                    }
+                    if (containerTop != null && targetBounds != null) {
+                        val offsetPx = with(density) { 108.dp.toPx() }
+                        val desiredY = (scrollState.value + targetBounds.top - containerTop - offsetPx)
+                            .toInt()
+                            .coerceIn(0, scrollState.maxValue)
+                        if (abs(desiredY - scrollState.value) > 4) {
+                            scrollState.animateScrollTo(desiredY)
+                        }
+                    }
+                }
+                else -> Unit
             }
-            else -> Unit
+            // Wait one frame so post-scroll onGloballyPositioned bounds reflect the settled viewport
+            withFrameNanos { }
+        } finally {
+            controller.setScrollingToTarget(false)
         }
     }
 
@@ -261,7 +286,7 @@ fun DashboardScreen(
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.15f))
                             .border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                            .clickable { navController.navigate("profile") },
+                            .clickable { navController.navigateToBottomTab("profile") },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -297,7 +322,7 @@ fun DashboardScreen(
                     progressLabel = progressLabel,
                     journeyComplete = journeyComplete,
                     modifier = Modifier.tourTarget(TourTargetId.DAILY_JOURNEY),
-                    onContinue = { navController.navigate("daily_journey") }
+                    onContinue = { navController.navigateToBottomTab("daily_journey") }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -310,7 +335,7 @@ fun DashboardScreen(
                     onUpdateSettings = { method, hanafi ->
                         viewModel.updatePrayerSettings(method, hanafi)
                     },
-                    onOpenQibla = { navController.navigate("tools?tab=2") }
+                    onOpenQibla = { navController.navigateToBottomTab("tools?tab=2") }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -564,9 +589,10 @@ private fun TodayJourneyCard(
     onContinue: () -> Unit
 ) {
     Card(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
+            .then(modifier)
             .clickable { onContinue() },
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -796,7 +822,7 @@ private fun BentoGrid(
                 subtitle = "114 Surahs & 30 Juz (Para)",
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 modifier = Modifier.weight(2f),
-                onClick = { navController.navigate("surah_list") }
+                onClick = { navController.navigateToBottomTab("surah_list") }
             )
             BentoItemSquare(
                 label = "Hadith",
@@ -1044,9 +1070,10 @@ private fun AiChatCard(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
+            .then(modifier)
             .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = CardWhite),

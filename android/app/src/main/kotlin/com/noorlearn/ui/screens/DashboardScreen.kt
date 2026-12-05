@@ -1,5 +1,6 @@
 package com.noorlearn.ui.screens
 
+import android.speech.tts.TextToSpeech
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -13,10 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,12 +32,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.noorlearn.domain.model.RecitationLog
+import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.components.DEFAULT_APP_TOUR_STEPS
 import com.noorlearn.ui.components.LocalAppTourController
 import com.noorlearn.ui.components.TourTargetId
@@ -43,18 +47,8 @@ import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.delay
 import java.util.Calendar
+import java.util.Locale
 import kotlin.math.abs
-
-// ─── Inspirational quotes pool ─────────────────────────────────
-private val DASHBOARD_QUOTES = listOf(
-    "Indeed, with hardship will come ease." to "Qur'an 94:5",
-    "Allah does not burden a soul beyond that it can bear." to "Qur'an 2:286",
-    "And He found you lost and guided you." to "Qur'an 93:7",
-    "Verily, in the remembrance of Allah hearts find rest." to "Qur'an 13:28",
-    "So remember Me; I will remember you." to "Qur'an 2:152",
-    "The best of you are those who learn the Qur'an and teach it." to "Bukhari",
-    "Knowledge is a treasure and practice is its key." to "Ali ibn Abi Talib"
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,9 +58,35 @@ fun DashboardScreen(
 ) {
     val streakCount by viewModel.streakCount.collectAsState()
     val userName by viewModel.userName.collectAsState()
+    val isSignedIn by viewModel.isSignedIn.collectAsState()
+    val learningLevel by viewModel.learningLevel.collectAsState()
+    val primaryGoal by viewModel.primaryGoal.collectAsState()
+    val dailyCommitment by viewModel.dailyCommitment.collectAsState()
+    val lastQaidaChapter by viewModel.lastQaidaChapter.collectAsState()
+    val completedQaidaCount by viewModel.completedQaidaCount.collectAsState()
+    val masteredVocabCount by viewModel.masteredVocabCount.collectAsState()
+    val totalVocabCount = viewModel.totalVocabCount
+    val spotlightWord = viewModel.spotlightWord
     val dailyHadith by viewModel.dailyHadith.collectAsState()
-    val dailyJourneyDay by viewModel.dailyJourneyDay.collectAsState()
-    val recitationLogs by viewModel.recitationLogs.collectAsState()
+
+    val context = LocalContext.current
+    var arabicTts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = engine?.setLanguage(Locale.forLanguageTag("ar-SA"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    engine?.setLanguage(Locale.forLanguageTag("ar"))
+                }
+            }
+        }
+        arabicTts = engine
+        onDispose {
+            engine?.stop()
+            engine?.shutdown()
+        }
+    }
     val journeyProgress by viewModel.journeyProgressPercent.collectAsState()
     val completedJourneyTasks by viewModel.completedJourneyTasks.collectAsState()
     val lastReadSurahId by viewModel.lastReadSurahId.collectAsState()
@@ -76,6 +96,28 @@ fun DashboardScreen(
     val prayerMethod by viewModel.prayerMethod.collectAsState()
     val prayerAsrHanafi by viewModel.prayerAsrHanafi.collectAsState()
     val hasCompletedAppTour by viewModel.hasCompletedAppTour.collectAsState()
+
+    val nextStep = remember(
+        primaryGoal,
+        learningLevel,
+        dailyCommitment,
+        lastQaidaChapter,
+        completedQaidaCount,
+        lastReadSurahId,
+        lastReadSurahName,
+        lastReadAyahNumber
+    ) {
+        buildPersonalizedNextStep(
+            primaryGoal = primaryGoal,
+            learningLevel = learningLevel,
+            dailyCommitment = dailyCommitment,
+            lastQaidaChapter = lastQaidaChapter,
+            completedQaidaCount = completedQaidaCount,
+            lastReadSurahId = lastReadSurahId,
+            lastReadSurahName = lastReadSurahName,
+            lastReadAyahNumber = lastReadAyahNumber
+        )
+    }
 
     val appTourController = LocalAppTourController.current
     val scrollState = rememberScrollState()
@@ -96,12 +138,12 @@ fun DashboardScreen(
         controller.setScrollingToTarget(true)
         try {
             when (targetId) {
-                TourTargetId.GUIDE_BUTTON,
-                TourTargetId.DAILY_JOURNEY -> {
+                TourTargetId.GUIDE_BUTTON -> {
                     if (scrollState.value > 4) {
                         scrollState.animateScrollTo(0)
                     }
                 }
+                TourTargetId.DAILY_JOURNEY,
                 TourTargetId.QAIDA_CARD,
                 TourTargetId.HADITH_CARD,
                 TourTargetId.AI_CHAT_CARD -> {
@@ -134,17 +176,13 @@ fun DashboardScreen(
         }
     }
 
-    val completedCount = completedJourneyTasks.size.coerceAtMost(4)
-    val journeyComplete = completedCount >= 4
+    val totalDailyTasks = DailyJourneyViewModel.TOTAL_DAILY_TASKS
+    val completedCount = completedJourneyTasks.size.coerceAtMost(totalDailyTasks)
+    val journeyComplete = completedCount >= totalDailyTasks
     val progressLabel = "${(journeyProgress * 100).toInt()}%"
 
-    // Pick a stable quote for the day
-    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-    val quote = DASHBOARD_QUOTES[dayOfYear % DASHBOARD_QUOTES.size]
-
-    // Animated greeting tasks
-    val allTasks = listOf("Morning Adhkar", "Surah Reading", "Hadith of the Day", "Reflection Journal")
-    val currentTask = if (completedCount < 4) allTasks[completedCount] else "Journey Complete ✓"
+    val allTasks = listOf("Morning Adhkar", "Daily Surah", "Word Drill", "Hadith", "Reflection")
+    val currentTask = if (completedCount < totalDailyTasks) allTasks[completedCount] else "Journey Complete ✓"
 
     Box(
         modifier = Modifier
@@ -205,14 +243,8 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                    val timePhrase = when {
-                        hour < 12 -> "Assalamu Alaikum"
-                        hour < 17 -> "Assalamu Alaikum • Good Afternoon"
-                        else -> "Assalamu Alaikum • Evening Peace"
-                    }
                     Text(
-                        text = timePhrase,
+                        text = "Assalamu Alaikum",
                         style = MaterialTheme.typography.labelLarge.copy(
                             color = OrangeLight.copy(alpha = 0.9f),
                             fontWeight = FontWeight.Medium
@@ -221,7 +253,7 @@ fun DashboardScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = userName.ifBlank { "Learner" },
+                        text = if (isSignedIn) userName.ifBlank { "Learner" } else "Learner",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -301,7 +333,7 @@ fun DashboardScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Main dashboard content
+            // Main dashboard content — Editorial Islamic Learning Studio (no dock duplicates)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -310,24 +342,87 @@ fun DashboardScreen(
                         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                     )
                     .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
-                    .padding(bottom = 40.dp)
+                    .padding(bottom = 36.dp)
             ) {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                // ─── TODAY'S JOURNEY CARD (Hero overlay) ─────────────────
-                TodayJourneyCard(
-                    currentTask = currentTask,
-                    completedCount = completedCount,
-                    journeyProgress = journeyProgress,
-                    progressLabel = progressLabel,
-                    journeyComplete = journeyComplete,
-                    modifier = Modifier.tourTarget(TourTargetId.DAILY_JOURNEY),
-                    onContinue = { navController.navigateToBottomTab("daily_journey") }
+                // ─── 1. EDITORIAL NEXT STEP HERO (Driven by Onboarding goal & progress) ─
+                EditorialNextStepHeroCard(
+                    nextStep = nextStep,
+                    completedQaidaCount = completedQaidaCount,
+                    masteredVocabCount = masteredVocabCount,
+                    totalVocabCount = totalVocabCount,
+                    onClick = {
+                        if (
+                            nextStep.route.startsWith("tools") ||
+                            nextStep.route == "surah_list" ||
+                            nextStep.route == "daily_journey"
+                        ) {
+                            navController.navigateToBottomTab(nextStep.route)
+                        } else {
+                            navController.navigate(nextStep.route)
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // ─── 2. ARABIC & AI STUDIO (Asymmetric Bento) ───────────────────────────
+                SectionHeader(
+                    title = "Arabic & AI Studio",
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ArabicStudioBento(
+                    lastQaidaChapter = lastQaidaChapter,
+                    completedQaidaCount = completedQaidaCount,
+                    masteredVocabCount = masteredVocabCount,
+                    totalVocabCount = totalVocabCount,
+                    isSignedIn = isSignedIn,
+                    onOpenQaida = { navController.navigate("qaida") },
+                    onOpenVocab = { navController.navigate("vocabulary_builder") },
+                    onOpenAi = { navController.navigate("chatbot") }
+                )
+
+                // ─── 3. DAILY ARABIC ROOT SPOTLIGHT (Unique inline learning moment) ──────
+                if (spotlightWord != null) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    DailyArabicRootSpotlightCard(
+                        word = spotlightWord,
+                        onSpeak = {
+                            arabicTts?.speak(
+                                spotlightWord.ttsText,
+                                TextToSpeech.QUEUE_FLUSH,
+                                null,
+                                "home_spotlight"
+                            )
+                        },
+                        onOpenWordBuilder = { navController.navigate("vocabulary_builder") }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // ─── 4. KNOWLEDGE & REFLECTION SHELF ──────────────────────────────────
+                SectionHeader(
+                    title = "Knowledge & Reflection",
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                KnowledgeShelfBento(
+                    onOpenHadith = { navController.navigate("hadith_hub") },
+                    onOpenStories = { navController.navigate("prophet_stories") },
+                    onOpenJournal = { navController.navigate("reflection_journal") }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // ─── PRAYER WIDGET ──────────────────────────────────────
+                // ─── 5. PRAYER & DAILY RHYTHM ─────────────────────────────────────────
+                SectionHeader(
+                    title = "Prayer & Daily Plan",
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 PrayerTimesCard(
                     savedLocation = savedLocation,
                     methodId = prayerMethod,
@@ -338,102 +433,27 @@ fun DashboardScreen(
                     onOpenQibla = { navController.navigateToBottomTab("tools?tab=2") }
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // ─── CONTINUE READING ───────────────────────────────────
-                ContinueReadingCard(
-                    surahId = lastReadSurahId,
-                    surahName = lastReadSurahName,
-                    lastAyahNumber = lastReadAyahNumber,
-                    onNavigate = { id, name, ayahNum ->
-                        navController.navigate("ayah_reader/$id/$name?ayah=$ayahNum")
-                    }
+                TodayJourneyCard(
+                    currentTask = currentTask,
+                    completedCount = completedCount,
+                    journeyProgress = journeyProgress,
+                    progressLabel = progressLabel,
+                    journeyComplete = journeyComplete,
+                    modifier = Modifier.tourTarget(TourTargetId.DAILY_JOURNEY),
+                    onContinue = { navController.navigateToBottomTab("daily_journey") }
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // ─── QUICK ACTIONS / EXPLORE ────────────────────────────
-                SectionHeader(title = "Explore", modifier = Modifier.padding(horizontal = 24.dp))
-                Spacer(modifier = Modifier.height(12.dp))
-                BentoGrid(navController = navController)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // ─── DAILY HADITH ───────────────────────────────────────
-                SectionHeader(title = "Daily Wisdom", modifier = Modifier.padding(horizontal = 24.dp))
-                Spacer(modifier = Modifier.height(12.dp))
                 DailyHadithCard(hadith = dailyHadith)
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // ─── AI CHATBOT CTA ─────────────────────────────────────
-                AiChatCard(
-                    modifier = Modifier.tourTarget(TourTargetId.AI_CHAT_CARD),
-                    onClick = { navController.navigate("chatbot") }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // ─── RECITATION HISTORY ─────────────────────────────────
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SectionHeader(title = "Recent Activity")
-                    TextButton(onClick = { navController.navigate("recitation_history") }) {
-                        Text("View All", color = PrimaryGreen, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                if (recitationLogs.isNotEmpty()) {
-                    recitationLogs.take(3).forEach { log ->
-                        RecitationLogItem(log = log)
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                } else {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite),
-                        border = BorderStroke(1.dp, DividerLight),
-                        elevation = CardDefaults.cardElevation(0.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .background(LightGreen, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Mic,
-                                    contentDescription = null,
-                                    tint = PrimaryGreen,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "No practice sessions yet",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = DarkText
-                                )
-                                Text(
-                                    text = "Your recitation scores will appear here",
-                                    style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
-                                )
-                            }
-                        }
-                    }
+                if (!isSignedIn) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    GuestBackupBannerCard(
+                        onSignInClick = { navController.navigate("auth") }
+                    )
                 }
             }
         }
@@ -441,136 +461,206 @@ fun DashboardScreen(
 }
 
 // ══════════════════════════════════════════════════════════════════
-// DASHBOARD HEADER
+// EDITORIAL NEXT STEP HERO (Deep Emerald Arch Card + Progress Strip)
 // ══════════════════════════════════════════════════════════════════
 @Composable
-private fun DashboardHeader(
-    userName: String,
-    streakCount: Int,
-    onProfileClick: () -> Unit
+private fun EditorialNextStepHeroCard(
+    nextStep: DashboardNextStep,
+    completedQaidaCount: Int,
+    masteredVocabCount: Int,
+    totalVocabCount: Int,
+    onClick: () -> Unit
 ) {
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val greeting = when {
-        hour < 12 -> "Good Morning"
-        hour < 17 -> "Good Afternoon"
-        else -> "Good Evening"
+    val icon = when (nextStep.type) {
+        DashboardRecommendationType.QAIDA -> Icons.Filled.School
+        DashboardRecommendationType.QURAN -> Icons.AutoMirrored.Filled.MenuBook
+        DashboardRecommendationType.HADITH -> Icons.Filled.HistoryEdu
+        DashboardRecommendationType.DUAS -> Icons.Filled.Mosque
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Transparent)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(
-                text = greeting,
-                style = MaterialTheme.typography.bodyMedium.copy(color = GrayText)
-            )
-            Text(
-                text = userName.ifBlank { "Learner" },
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = DarkText
-                )
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Streak badge
-            if (streakCount > 0) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = OrangeLight,
-                    border = BorderStroke(1.dp, OrangeAccent.copy(alpha = 0.3f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("🔥", fontSize = 14.sp)
-                        Text(
-                            "$streakCount",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = GoldAccent
-                            )
-                        )
-                    }
-                }
-            }
-            // Profile avatar
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(LightGreen)
-                    .border(1.5.dp, PrimaryGreen.copy(alpha = 0.3f), CircleShape)
-                    .clickable { onProfileClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = "Profile",
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════
-// QUOTE CARD
-// ══════════════════════════════════════════════════════════════════
-@Composable
-private fun QuoteCard(quote: String, source: String) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, DividerLight)
+            .padding(horizontal = 20.dp)
+            .shadow(6.dp, RoundedCornerShape(24.dp), ambientColor = PrimaryGreen.copy(alpha = 0.22f))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(0.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(PrimaryGreenDeep, PrimaryGreen, AccentTeal)
+                    )
+                )
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(130.dp)
+                    .offset(x = 28.dp, y = (-26).dp)
+                    .background(Color.White.copy(alpha = 0.06f), CircleShape)
+            )
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .background(Color.White.copy(alpha = 0.16f), PointedArchShape)
+                            .border(1.dp, GoldAccent.copy(alpha = 0.55f), PointedArchShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = nextStep.badge,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = OrangeLight,
+                                letterSpacing = 0.7.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = nextStep.title,
+                            fontFamily = LibreCaslonTextFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = nextStep.subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Color.White.copy(alpha = 0.86f)
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "Qaida $completedQaidaCount / 17",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "Vocab $masteredVocabCount / $totalVocabCount",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = onClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFDF7)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = nextStep.ctaLabel,
+                        color = PrimaryGreenDeep,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = PrimaryGreenDeep,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestBackupBannerCard(
+    onSignInClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .clickable { onSignInClick() },
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = LightGreen.copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.25f)),
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Row(
-            modifier = Modifier.padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(LightGreen, RoundedCornerShape(12.dp)),
+                    .background(PrimaryGreen.copy(alpha = 0.14f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text("✦", color = PrimaryGreen, fontSize = 18.sp)
+                Icon(
+                    imageVector = Icons.Filled.CloudUpload,
+                    contentDescription = null,
+                    tint = PrimaryGreen,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "\"$quote\"",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontStyle = FontStyle.Italic,
-                        color = DarkText,
-                        lineHeight = 22.sp
+                    text = "Back Up Your Progress",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryGreenDeep
                     )
                 )
                 Text(
-                    text = "— $source",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = AccentTeal,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    text = "Sign in with Google to sync devices & unlock Noor AI",
+                    style = MaterialTheme.typography.bodySmall.copy(color = DarkText)
                 )
             }
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = PrimaryGreen
+            )
         }
     }
 }
@@ -655,7 +745,7 @@ private fun TodayJourneyCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "$completedCount / 4 tasks completed",
+                            text = "$completedCount / ${DailyJourneyViewModel.TOTAL_DAILY_TASKS} tasks completed",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = Color.White.copy(alpha = 0.8f)
                             )
@@ -724,69 +814,6 @@ private fun TodayJourneyCard(
 }
 
 // ══════════════════════════════════════════════════════════════════
-// STATS ROW
-// ══════════════════════════════════════════════════════════════════
-@Composable
-private fun StatsRow(streakCount: Int, completedTasks: Int, logsCount: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        StatCard(
-            icon = "🔥",
-            value = "$streakCount",
-            label = "Day Streak",
-            modifier = Modifier.weight(1f)
-        )
-        StatCard(
-            icon = "✅",
-            value = "$completedTasks",
-            label = "Today",
-            modifier = Modifier.weight(1f)
-        )
-        StatCard(
-            icon = "📖",
-            value = "$logsCount",
-            label = "Recitations",
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun StatCard(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, DividerLight),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(icon, fontSize = 22.sp)
-            Text(
-                value,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = DarkText
-                )
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall.copy(color = GrayText),
-                maxLines = 1
-            )
-        }
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════
 // SECTION HEADER
 // ══════════════════════════════════════════════════════════════════
 @Composable
@@ -802,196 +829,478 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
 }
 
 // ══════════════════════════════════════════════════════════════════
-// BENTO GRID — 2×3 library grid
+// ARABIC & AI STUDIO — Asymmetric Editorial Bento (No Dock Duplicates)
 // ══════════════════════════════════════════════════════════════════
 @Composable
-private fun BentoGrid(
-    navController: NavController
+private fun ArabicStudioBento(
+    lastQaidaChapter: Int,
+    completedQaidaCount: Int,
+    masteredVocabCount: Int,
+    totalVocabCount: Int,
+    isSignedIn: Boolean,
+    onOpenQaida: () -> Unit,
+    onOpenVocab: () -> Unit,
+    onOpenAi: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .height(190.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Left Hero Feature: Noorani Qaida Studio
+        Card(
+            modifier = Modifier
+                .weight(1.22f)
+                .fillMaxHeight()
+                .tourTarget(TourTargetId.QAIDA_CARD)
+                .clickable { onOpenQaida() },
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+            border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.55f)),
+            elevation = CardDefaults.cardElevation(1.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(LightGreen, PointedArchShape)
+                            .border(1.dp, GoldAccent.copy(alpha = 0.45f), PointedArchShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "أ ب",
+                            fontFamily = ArabicFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = PrimaryGreenDeep
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = LightGreen
+                    ) {
+                        Text(
+                            text = "Ch. $lastQaidaChapter/17",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryGreen
+                        )
+                    }
+                }
+
+                Column {
+                    Text(
+                        text = "Noorani Qaida",
+                        fontFamily = LibreCaslonTextFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = DarkText
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "Audio letters, finger tracing & letter joining ($completedQaidaCount done)",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = GrayText,
+                            lineHeight = 16.sp,
+                            fontSize = 11.5.sp
+                        ),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Right Stacked Pair: Word Builder & Ask Noor AI
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clickable { onOpenVocab() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = LightGreenSoft),
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f)),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(Color.White, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Translate,
+                            contentDescription = "Word Builder",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Word Builder",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreenDeep
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "$masteredVocabCount/$totalVocabCount • Quiz",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = GrayText,
+                                fontSize = 11.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .tourTarget(TourTargetId.AI_CHAT_CARD)
+                    .clickable { onOpenAi() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.28f)),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(LightGreen, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = "Ask Noor AI",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Ask Noor AI",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = DarkText
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isSignedIn) "Study tutor" else "Sign in to chat",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = GrayText,
+                                fontSize = 11.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DAILY ARABIC ROOT SPOTLIGHT (Unique Live Micro-Lesson on Home)
+// ══════════════════════════════════════════════════════════════════
+@Composable
+private fun DailyArabicRootSpotlightCard(
+    word: VocabularyWord,
+    onSpeak: () -> Unit,
+    onOpenWordBuilder: () -> Unit
+) {
+    val roots = remember(word.rootLetters) {
+        word.rootLetters.split("-").map { it.trim() }.filter { it.isNotBlank() }
+    }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .clickable { onOpenWordBuilder() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "WORD & ROOT OF THE DAY",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = GoldAccent,
+                        letterSpacing = 0.7.sp
+                    )
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${word.transliteration} \u2022 ${word.english}",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (roots.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Root:",
+                            fontSize = 11.sp,
+                            color = GrayText
+                        )
+                        roots.forEach { letter ->
+                            Surface(
+                                shape = RoundedCornerShape(7.dp),
+                                color = OrangeLight
+                            ) {
+                                Text(
+                                    text = letter,
+                                    fontFamily = ArabicFontFamily,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryGreenDeep,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = word.arabic,
+                    fontFamily = ArabicFontFamily,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryGreen,
+                    textAlign = TextAlign.Center
+                )
+                FilledTonalIconButton(
+                    onClick = onSpeak,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = LightGreen,
+                        contentColor = PrimaryGreen
+                    ),
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = "Pronounce word",
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// KNOWLEDGE & REFLECTION SHELF (Asymmetric Editorial Bento)
+// ══════════════════════════════════════════════════════════════════
+@Composable
+private fun KnowledgeShelfBento(
+    onOpenHadith: () -> Unit,
+    onOpenStories: () -> Unit,
+    onOpenJournal: () -> Unit
 ) {
     Column(
         modifier = Modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Row 1: Qur'an (2 cols) + Hadith (1 col)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            BentoItemLarge(
-                label = "Qur'an",
-                subtitle = "114 Surahs & 30 Juz (Para)",
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                modifier = Modifier.weight(2f),
-                onClick = { navController.navigateToBottomTab("surah_list") }
-            )
-            BentoItemSquare(
-                label = "Hadith",
-                icon = Icons.Filled.HistoryEdu,
-                modifier = Modifier
-                    .weight(1f)
-                    .tourTarget(TourTargetId.HADITH_CARD),
-                onClick = { navController.navigate("hadith_hub") }
-            )
-        }
-
-        // Row 2: Stories (1 col) + Journal (2 cols)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            BentoItemSquare(
-                label = "Stories",
-                icon = Icons.Filled.AutoStories,
-                modifier = Modifier.weight(1f),
-                onClick = { navController.navigate("prophet_stories") }
-            )
-            BentoItemLarge(
-                label = "Journal",
-                subtitle = "Record daily spiritual reflections",
-                icon = Icons.Filled.EditNote,
-                modifier = Modifier.weight(2f),
-                onClick = { navController.navigate("reflection_journal") }
-            )
-        }
-
-        // Row 3: Qaida (1 col) + Vocab (2 cols)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            BentoItemSquare(
-                label = "Qaida",
-                icon = Icons.Filled.School,
-                modifier = Modifier
-                    .weight(1f)
-                    .tourTarget(TourTargetId.QAIDA_CARD),
-                onClick = { navController.navigate("qaida") }
-            )
-            BentoItemLarge(
-                label = "Vocab",
-                subtitle = "Master essential Arabic words",
-                icon = Icons.Filled.Translate,
-                modifier = Modifier.weight(2f),
-                onClick = { navController.navigate("vocabulary_builder") }
-            )
-        }
-    }
-}
-
-@Composable
-private fun BentoItemLarge(
-    label: String,
-    subtitle: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier
-            .height(110.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, DividerLight),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(
+        Card(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .fillMaxWidth()
+                .tourTarget(TourTargetId.HADITH_CARD)
+                .clickable { onOpenHadith() },
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight),
+            elevation = CardDefaults.cardElevation(0.dp)
         ) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .background(LightGreen, RoundedCornerShape(14.dp)),
+                        .size(46.dp)
+                        .background(LightGreen, PointedArchShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = icon,
-                        contentDescription = label,
+                        imageVector = Icons.Filled.HistoryEdu,
+                        contentDescription = "Hadith Collection",
                         tint = PrimaryGreen,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = DarkText
-                        )
+                        text = "Hadith Collection",
+                        fontFamily = LibreCaslonTextFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = DarkText
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = GrayText
-                        ),
-                        maxLines = 2,
+                        text = "Sahih narrations with Arabic text & plain explanations",
+                        style = MaterialTheme.typography.bodySmall.copy(color = GrayText),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = GrayText,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BentoItemSquare(
-    label: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier
-            .height(110.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, DividerLight),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(LightGreen, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
                 Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(20.dp)
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = GrayText
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = DarkText
-                )
-            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(104.dp)
+                    .clickable { onOpenStories() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = OrangeLight),
+                border = BorderStroke(1.dp, OrangeAccent.copy(alpha = 0.25f)),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoStories,
+                        contentDescription = "Prophet Stories",
+                        tint = GoldAccent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column {
+                        Text(
+                            text = "Prophet Stories",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = DarkText
+                            )
+                        )
+                        Text(
+                            text = "Moral lessons",
+                            style = MaterialTheme.typography.bodySmall.copy(color = GrayText, fontSize = 11.sp)
+                        )
+                    }
+                }
+            }
+
+            Card(
+                modifier = Modifier
+                    .weight(1.22f)
+                    .height(104.dp)
+                    .clickable { onOpenJournal() },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.22f)),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(LightGreen, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.EditNote,
+                            contentDescription = "Reflection Journal",
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Reflection Journal",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = DarkText
+                            )
+                        )
+                        Text(
+                            text = "Save personal study notes",
+                            style = MaterialTheme.typography.bodySmall.copy(color = GrayText, fontSize = 11.sp),
+                            maxLines = 2
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1062,228 +1371,8 @@ private fun DailyHadithCard(hadith: com.noorlearn.domain.model.Hadith?) {
 }
 
 // ══════════════════════════════════════════════════════════════════
-// AI CHAT CTA
+// PRAYER TIMES CARD
 // ══════════════════════════════════════════════════════════════════
-@Composable
-private fun AiChatCard(
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .then(modifier)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f)),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(LightGreen, RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.AutoAwesome,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Ask Noor AI",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
-                    )
-                )
-                Text(
-                    "Islamic answers from Qur'an & Hadith",
-                    style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
-                )
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = GrayText)
-        }
-    }
-}
-
-// ══════════════════════════════════════════════════════════════════
-// RECITATION LOG ITEM
-// ══════════════════════════════════════════════════════════════════
-@Composable
-private fun RecitationLogItem(log: RecitationLog) {
-    val isGood = log.accuracyScore >= 85f
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, DividerLight),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(if (isGood) LightGreen else OrangeLight, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.Mic,
-                    contentDescription = null,
-                    tint = if (isGood) PrimaryGreen else OrangeAccent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Ayah ${log.ayahId}",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = DarkText
-                    )
-                )
-                Text(
-                    log.transcribedText.take(35).let {
-                        if (log.transcribedText.length > 35) "$it…" else it
-                    },
-                    style = MaterialTheme.typography.bodySmall.copy(color = GrayText),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (isGood) LightGreen else OrangeLight
-            ) {
-                Text(
-                    "%.0f%%".format(log.accuracyScore),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = if (isGood) PrimaryGreen else GoldAccent
-                    )
-                )
-            }
-        }
-    }
-}
-
-// Legacy composables kept for backward compatibility
-@Composable
-fun ExploreCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    BentoItemSquare(label = title, icon = icon, modifier = modifier.height(160.dp), onClick = onClick)
-}
-
-@Composable
-fun RecitationHistorySection(logs: List<RecitationLog>) {
-    logs.take(3).forEach { log ->
-        RecitationLogItem(log = log)
-        Spacer(modifier = Modifier.height(8.dp))
-    }
-}
-
-@Composable
-fun RecitationProgressChart(logs: List<RecitationLog>) {
-    // Embedded in main screen now
-}
-
-@Composable
-private fun ContinueReadingCard(
-    surahId: Int?,
-    surahName: String?,
-    lastAyahNumber: Int = 1,
-    onNavigate: (Int, String, Int) -> Unit
-) {
-    val finalId = surahId ?: 67
-    val finalName = surahName ?: "Al-Mulk"
-    val finalAyah = if (surahId == null) 1 else lastAyahNumber.coerceAtLeast(1)
-    val isNew = surahId == null
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        border = BorderStroke(1.dp, DividerLight),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(LightGreen, RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = null,
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "CONTINUE READING",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = AccentTeal,
-                        letterSpacing = 1.sp
-                    )
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Surah $finalName",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
-                    )
-                )
-                Text(
-                    text = if (isNew) "Start reading today's recommended Surah" else "Resume from Ayah $finalAyah",
-                    style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
-                )
-            }
-            Button(
-                onClick = { onNavigate(finalId, finalName, finalAyah) },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = if (isNew) "Start" else "Resume",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun PrayerTimesCard(
@@ -1293,11 +1382,14 @@ private fun PrayerTimesCard(
     onUpdateSettings: (String, Boolean) -> Unit = { _, _ -> },
     onOpenQibla: () -> Unit = {}
 ) {
-    val calendar = remember { Calendar.getInstance() }
+    val calendar = remember(savedLocation) {
+        if (savedLocation == null) com.noorlearn.data.local.PrayerTimesHelper.defaultCalendar()
+        else Calendar.getInstance()
+    }
     val method = remember(methodId) { com.noorlearn.data.local.PrayerCalculationMethod.fromId(methodId) }
     val lat = savedLocation?.first ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LATITUDE
     val lon = savedLocation?.second ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LONGITUDE
-    val locationName = savedLocation?.third ?: "Makkah (Default)"
+    val locationName = savedLocation?.third ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LOCATION_LABEL
 
     val prayerTimes = remember(calendar, lat, lon, method, isHanafiAsr) {
         com.noorlearn.data.local.PrayerTimesHelper.getPrayerTimes(

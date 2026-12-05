@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -48,6 +50,8 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val userName by viewModel.userName.collectAsState()
+    val isSignedIn by viewModel.isSignedIn.collectAsState()
+    val learningGoalSummary by viewModel.learningGoalSummary.collectAsState()
     val surahsRead by viewModel.surahsRead.collectAsState()
     val bookmarksCount by viewModel.bookmarksCount.collectAsState()
     val studyMinutes by viewModel.studyMinutes.collectAsState()
@@ -103,7 +107,7 @@ fun ProfileScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = userName.take(1).uppercase(),
+                        text = if (!isSignedIn) "G" else userName.take(1).uppercase(),
                         style = MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -113,12 +117,19 @@ fun ProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    userName,
+                    if (!isSignedIn) "Guest Learner" else userName,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                 )
+                if (!isSignedIn) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Saved locally on this device",
+                        style = MaterialTheme.typography.labelMedium.copy(color = OrangeLight)
+                    )
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -190,7 +201,7 @@ fun ProfileScreen(
                         SettingsItem(
                             icon = Icons.Outlined.Settings,
                             title = "Preferences",
-                            subtitle = "Learning level, goals",
+                            subtitle = learningGoalSummary,
                             onClick = { navController.navigate("onboarding") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
@@ -206,6 +217,13 @@ fun ProfileScreen(
                             title = "Achievements",
                             subtitle = "Track your milestones",
                             onClick = { navController.navigate("achievements") }
+                        )
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                        SettingsItem(
+                            icon = Icons.Filled.Mic,
+                            title = "Recitation History",
+                            subtitle = "Review past recitation sessions",
+                            onClick = { navController.navigate("recitation_history") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
@@ -270,30 +288,41 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Sign out & Account Deletion
+                // Cloud backup / Sign in for guests, or Sign out & Delete Account for signed-in accounts
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = CardWhite),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
-                    Column {
+                    if (!isSignedIn) {
                         SettingsItem(
-                            icon = Icons.AutoMirrored.Outlined.ExitToApp,
-                            title = "Sign Out",
-                            titleColor = ErrorRed,
-                            iconColor = ErrorRed,
-                            onClick = { viewModel.signOut() }
+                            icon = Icons.Filled.CloudUpload,
+                            title = "Back Up Progress & Unlock Noor AI",
+                            subtitle = "Sign in with Google or Email",
+                            titleColor = PrimaryGreen,
+                            iconColor = PrimaryGreen,
+                            onClick = { navController.navigate("auth") }
                         )
-                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
-                        SettingsItem(
-                            icon = Icons.Outlined.Settings,
-                            title = "Delete Account",
-                            subtitle = "Permanently remove your data",
-                            titleColor = ErrorRed,
-                            iconColor = ErrorRed,
-                            onClick = { showDeleteDialog = true }
-                        )
+                    } else {
+                        Column {
+                            SettingsItem(
+                                icon = Icons.AutoMirrored.Outlined.ExitToApp,
+                                title = "Sign Out",
+                                titleColor = ErrorRed,
+                                iconColor = ErrorRed,
+                                onClick = { viewModel.signOut() }
+                            )
+                            HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                            SettingsItem(
+                                icon = Icons.Outlined.Settings,
+                                title = "Delete Account",
+                                subtitle = "Permanently remove your data",
+                                titleColor = ErrorRed,
+                                iconColor = ErrorRed,
+                                onClick = { showDeleteDialog = true }
+                            )
+                        }
                     }
                 }
 

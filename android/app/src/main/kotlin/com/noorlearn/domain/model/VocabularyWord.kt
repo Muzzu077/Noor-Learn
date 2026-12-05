@@ -8,5 +8,10 @@ data class VocabularyWord(
     val occurrences: Int,
     val exampleArabic: String,
     val exampleTranslation: String,
-    val isMastered: Boolean = false
+    val isMastered: Boolean = false,
+    val category: String = "Qur'anic Foundations",
+    val rootLetters: String = "",
+    val ttsText: String = arabic,
+    val isDueForReview: Boolean = true,
+    val reviewIntervalDays: Int = 0
 )

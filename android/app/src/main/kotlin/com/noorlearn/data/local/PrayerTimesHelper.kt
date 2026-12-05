@@ -2,6 +2,7 @@ package com.noorlearn.data.local
 
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -43,12 +44,17 @@ enum class PrayerCalculationMethod(
 
 object PrayerTimesHelper {
 
-    // Fallback reference: Makkah (21.4225° N, 39.8262° E) when location has not been granted yet
-    const val DEFAULT_LATITUDE = 21.4225
-    const val DEFAULT_LONGITUDE = 39.8262
+    const val DEFAULT_TIMEZONE_ID = "Asia/Kolkata"
+    const val DEFAULT_LOCATION_LABEL = "Chennai, India (IST)"
+    // Fallback reference: Chennai, India (13.0827° N, 80.2707° E, Asia/Kolkata IST) when GPS is unset
+    const val DEFAULT_LATITUDE = 13.0827
+    const val DEFAULT_LONGITUDE = 80.2707
+
+    fun defaultCalendar(): Calendar =
+        Calendar.getInstance(TimeZone.getTimeZone(DEFAULT_TIMEZONE_ID))
 
     fun getPrayerTimes(
-        calendar: Calendar,
+        calendar: Calendar = defaultCalendar(),
         latitude: Double = DEFAULT_LATITUDE,
         longitude: Double = DEFAULT_LONGITUDE,
         timeZoneOffsetHours: Double = calendar.timeZone.getOffset(calendar.timeInMillis) / 3_600_000.0,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -31,9 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,12 +54,15 @@ fun ChatbotScreen(
 ) {
     val messages by viewModel.messages.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val isSignedIn by viewModel.isSignedIn.collectAsState()
     var textState by remember { mutableStateOf(TextFieldValue("")) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    val density = LocalDensity.current
+    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     
     // Text-To-Speech Setup
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
@@ -89,7 +95,7 @@ fun ChatbotScreen(
         }
     }
 
-    LaunchedEffect(messages.size, isLoading) {
+    LaunchedEffect(messages.size, isLoading, isImeVisible) {
         if (messages.isNotEmpty()) {
             val targetIdx = (messages.lastIndex + if (isLoading) 1 else 0).coerceAtLeast(0)
             listState.animateScrollToItem(targetIdx)
@@ -110,8 +116,10 @@ fun ChatbotScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(contentAlignment = Alignment.BottomEnd) {
@@ -183,6 +191,7 @@ fun ChatbotScreen(
                 .background(BeigeBackground)
                 .gridBackground()
                 .padding(padding)
+                .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
         ) {
             LazyColumn(
                 state = listState,
@@ -263,7 +272,11 @@ fun ChatbotScreen(
                         )
                         
                         SuggestionGrid { suggestion ->
-                            viewModel.sendMessage(suggestion)
+                            if (isSignedIn) {
+                                viewModel.sendMessage(suggestion)
+                            } else {
+                                navController.navigate("auth")
+                            }
                         }
                     }
                 }
@@ -326,68 +339,104 @@ fun ChatbotScreen(
                 }
             }
 
-            // Floating Input bar
+            // Floating Input bar or Sign-in Banner for Guest Mode
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BeigeBackground).gridBackground()
+                    .background(BeigeBackground)
+                    .gridBackground()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .navigationBarsPadding()
             ) {
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = CardWhite,
-                    shadowElevation = 3.dp,
-                    border = BorderStroke(1.dp, BorderLight),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (!isSignedIn) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = CardWhite,
+                        shadowElevation = 3.dp,
+                        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        OutlinedTextField(
-                            value = textState,
-                            onValueChange = { textState = it },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 10.dp),
-                            placeholder = { Text("Type your question...", color = LightGrayText, fontSize = 15.sp) },
-                            maxLines = 4,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent,
-                                disabledBorderColor = Color.Transparent,
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent
-                            )
-                        )
-                        
-                        val canSend = textState.text.isNotBlank() && !isLoading
-                        IconButton(
-                            onClick = {
-                                if (canSend) {
-                                    viewModel.sendMessage(textState.text)
-                                    textState = TextFieldValue("")
-                                }
-                            },
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(
-                                    brush = Brush.linearGradient(
-                                        if (canSend) listOf(PrimaryGreen, PrimaryGreenDark)
-                                        else listOf(PrimaryGreen.copy(alpha = 0.3f), PrimaryGreenDark.copy(alpha = 0.3f))
-                                    ),
-                                    shape = CircleShape
-                                )
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "Send",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
+                            Text(
+                                text = "Sign in to chat with Noor AI",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = DarkText
                             )
+                            Text(
+                                text = "Signing in with Google or Email helps prevent automated spam on community AI servers. All lessons and Qur'an reading work without signing in.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = GrayText,
+                                lineHeight = 18.sp
+                            )
+                            Button(
+                                onClick = { navController.navigate("auth") },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Sign In with Google / Email", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = CardWhite,
+                        shadowElevation = 3.dp,
+                        border = BorderStroke(1.dp, BorderLight),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = textState,
+                                onValueChange = { textState = it },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 10.dp),
+                                placeholder = { Text("Type your question...", color = LightGrayText, fontSize = 15.sp) },
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                maxLines = 4,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    disabledBorderColor = Color.Transparent,
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent
+                                )
+                            )
+
+                            val canSend = textState.text.isNotBlank() && !isLoading
+                            IconButton(
+                                onClick = {
+                                    if (canSend) {
+                                        viewModel.sendMessage(textState.text)
+                                        textState = TextFieldValue("")
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(
+                                        brush = Brush.linearGradient(
+                                            if (canSend) listOf(PrimaryGreen, PrimaryGreenDark)
+                                            else listOf(PrimaryGreen.copy(alpha = 0.3f), PrimaryGreenDark.copy(alpha = 0.3f))
+                                        ),
+                                        shape = CircleShape
+                                    )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = "Send",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }

@@ -7,7 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material3.*
@@ -44,7 +44,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Home : Screen("dashboard", "Home", Icons.Filled.Home)
     object Quran : Screen("surah_list", "Qur'an", Icons.AutoMirrored.Filled.MenuBook)
     object Journey : Screen("daily_journey", "Journey", Icons.Filled.Explore)
-    object Tools : Screen("tools", "Tools", Icons.Filled.Handyman)
+    object Tools : Screen("tools", "Duas+", Icons.Filled.Mosque)
     object Profile : Screen("profile", "Profile", Icons.Filled.Person)
 }
 
@@ -92,6 +92,8 @@ fun AppNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val user by authViewModel.user.collectAsState()
+    val authLoading by authViewModel.isLoading.collectAsState()
+    val hasCompletedOnboarding by authViewModel.hasCompletedOnboarding.collectAsState()
     val appTourController = remember { AppTourController() }
 
     LaunchedEffect(currentRoute) {
@@ -153,17 +155,21 @@ fun AppNavigation(
                 }
             ) { innerPadding ->
 
-                // Show loading indicator until session check completes
-                if (user == null && authViewModel.isLoading.collectAsState().value) {
+                // Show loading indicator until session & onboarding preferences finish loading
+                if (hasCompletedOnboarding == null || (user == null && authLoading)) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                         CircularProgressIndicator(color = PrimaryGreen)
                     }
                     return@Scaffold
                 }
 
+                val initialStartDestination = remember {
+                    if (user != null || hasCompletedOnboarding == true) Screen.Home.route else "onboarding"
+                }
+
                 NavHost(
                     navController = navController,
-                    startDestination = if (user != null) Screen.Home.route else "auth",
+                    startDestination = initialStartDestination,
                     modifier = Modifier.padding(innerPadding)
                 ) {
                     composable("auth") {
@@ -238,8 +244,20 @@ fun AppNavigation(
                             juzNumber = juzNum
                         )
                     }
-                    composable("qaida") {
-                        QaidaScreen(navController = navController)
+                    composable(
+                        route = "qaida?chapter={chapter}",
+                        arguments = listOf(
+                            navArgument("chapter") {
+                                type = NavType.IntType
+                                defaultValue = -1
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val chapterArg = backStackEntry.arguments?.getInt("chapter") ?: -1
+                        QaidaScreen(
+                            navController = navController,
+                            initialChapterNumber = chapterArg.takeIf { it in 1..17 }
+                        )
                     }
                     composable("bookmarks") {
                         BookmarksScreen(navController = navController)
@@ -283,7 +301,9 @@ fun AppNavigation(
                 )
             }
 
-            AppUpdateHost()
+            if (currentRoute != null && currentRoute != "onboarding" && currentRoute != "auth") {
+                AppUpdateHost()
+            }
         }
     }
 }

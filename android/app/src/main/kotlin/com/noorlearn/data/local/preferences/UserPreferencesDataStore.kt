@@ -53,8 +53,42 @@ class UserPreferencesDataStore @Inject constructor(
         val DAILY_JOURNEY_DAY = intPreferencesKey("daily_journey_day")
         val DAILY_JOURNEY_TASKS_COMPLETED = stringPreferencesKey("daily_journey_tasks_completed")
 
-        // Vocabulary Builder
+        // Vocabulary Builder & Spaced Repetition (SRS)
         val MASTERED_VOCAB_IDS = stringPreferencesKey("mastered_vocab_ids")
+        val VOCAB_REVIEW_STATES = stringPreferencesKey("vocab_review_states") // wordId:nextDueEpochDay:intervalDays
+
+        internal fun currentEpochDayUtc(): Long = System.currentTimeMillis() / 86_400_000L
+
+        internal fun computeNextSrsState(
+            currentIntervalDays: Int,
+            todayEpochDay: Long,
+            remembered: Boolean
+        ): Pair<Long, Int> {
+            val nextInterval = if (!remembered) {
+                1
+            } else {
+                when {
+                    currentIntervalDays <= 0 -> 1
+                    currentIntervalDays == 1 -> 3
+                    currentIntervalDays < 7 -> 7
+                    currentIntervalDays < 14 -> 14
+                    else -> 30
+                }
+            }
+            return (todayEpochDay + nextInterval) to nextInterval
+        }
+
+        internal fun parseVocabReviewMap(raw: String): Map<Int, Pair<Long, Int>> {
+            if (raw.isBlank()) return emptyMap()
+            return raw.split(",").mapNotNull { entry ->
+                val parts = entry.split(":")
+                if (parts.size != 3) return@mapNotNull null
+                val id = parts[0].toIntOrNull() ?: return@mapNotNull null
+                val dueDay = parts[1].toLongOrNull() ?: return@mapNotNull null
+                val interval = parts[2].toIntOrNull() ?: return@mapNotNull null
+                id to (dueDay to interval)
+            }.toMap()
+        }
 
         // Daily reset tracking — stores the date string of last journey reset (e.g. "2026-06-26")
         val LAST_JOURNEY_DATE = stringPreferencesKey("last_journey_date")
@@ -80,8 +114,9 @@ class UserPreferencesDataStore @Inject constructor(
         val COMPLETED_QAIDA_CHAPTERS = stringPreferencesKey("completed_qaida_chapters")
         val LAST_QAIDA_CHAPTER = intPreferencesKey("last_qaida_chapter")
 
-        // New-user interactive walkthrough tour
+        // New-user interactive walkthrough tour & onboarding gate
         val HAS_COMPLETED_APP_TOUR = booleanPreferencesKey("has_completed_app_tour")
+        val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
 
         internal fun computeNextStreakState(
             lastActiveDay: String?,
@@ -138,6 +173,10 @@ class UserPreferencesDataStore @Inject constructor(
         else raw.split(",").mapNotNull { it.toIntOrNull() }.toSet()
     }
 
+    val vocabReviewStates: Flow<Map<Int, Pair<Long, Int>>> = context.dataStore.data.map { prefs ->
+        parseVocabReviewMap(prefs[VOCAB_REVIEW_STATES] ?: "")
+    }
+
     val lastReadSurahId: Flow<Int?> = context.dataStore.data.map { it[LAST_READ_SURAH_ID] }
     val lastReadSurahName: Flow<String?> = context.dataStore.data.map { it[LAST_READ_SURAH_NAME] }
     val lastReadAyahNumber: Flow<Int?> = context.dataStore.data.map { it[LAST_READ_AYAH_NUMBER] }
@@ -150,9 +189,14 @@ class UserPreferencesDataStore @Inject constructor(
     val lastQaidaChapter: Flow<Int> = context.dataStore.data.map { it[LAST_QAIDA_CHAPTER] ?: 1 }
 
     val hasCompletedAppTour: Flow<Boolean> = context.dataStore.data.map { it[HAS_COMPLETED_APP_TOUR] ?: false }
+    val hasCompletedOnboarding: Flow<Boolean> = context.dataStore.data.map { it[HAS_COMPLETED_ONBOARDING] ?: false }
 
     suspend fun setAppTourCompleted(completed: Boolean) {
         context.dataStore.edit { it[HAS_COMPLETED_APP_TOUR] = completed }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { it[HAS_COMPLETED_ONBOARDING] = completed }
     }
 
     val tasbeehCount: Flow<Int> = context.dataStore.data.map { it[TASBEEH_COUNT] ?: 0 }
@@ -225,6 +269,31 @@ class UserPreferencesDataStore @Inject constructor(
             prefs[MASTERED_VOCAB_IDS] = current.joinToString(",")
         }
         return isMastered
+    }
+
+    suspend fun recordVocabReview(
+        vocabId: Int,
+        remembered: Boolean,
+        todayEpochDay: Long = currentEpochDayUtc()
+    ) {
+        context.dataStore.edit { prefs ->
+            val currentMap = parseVocabReviewMap(prefs[VOCAB_REVIEW_STATES] ?: "").toMutableMap()
+            val prevInterval = currentMap[vocabId]?.second ?: 0
+            currentMap[vocabId] = computeNextSrsState(prevInterval, todayEpochDay, remembered)
+            prefs[VOCAB_REVIEW_STATES] = currentMap.entries.joinToString(",") { (id, state) ->
+                "$id:${state.first}:${state.second}"
+            }
+
+            val rawMastered = prefs[MASTERED_VOCAB_IDS] ?: ""
+            val masteredSet = if (rawMastered.isBlank()) mutableSetOf()
+            else rawMastered.split(",").mapNotNull { it.toIntOrNull() }.toMutableSet()
+            if (remembered) {
+                masteredSet.add(vocabId)
+            } else {
+                masteredSet.remove(vocabId)
+            }
+            prefs[MASTERED_VOCAB_IDS] = masteredSet.sorted().joinToString(",")
+        }
     }
 
     suspend fun saveLastQaidaChapter(chapterNumber: Int) {
@@ -322,6 +391,7 @@ class UserPreferencesDataStore @Inject constructor(
             it[LEARNING_LEVEL] = level
             it[PRIMARY_GOAL] = goal
             it[DAILY_COMMITMENT] = commitment
+            it[HAS_COMPLETED_ONBOARDING] = true
         }
     }
 
@@ -426,6 +496,9 @@ class UserPreferencesDataStore @Inject constructor(
             if (!level.isNullOrBlank()) prefs[LEARNING_LEVEL] = level
             if (!goal.isNullOrBlank()) prefs[PRIMARY_GOAL] = goal
             if (!commitment.isNullOrBlank()) prefs[DAILY_COMMITMENT] = commitment
+            if (!level.isNullOrBlank() || !goal.isNullOrBlank()) {
+                prefs[HAS_COMPLETED_ONBOARDING] = true
+            }
             if (streakDays != null && streakDays > (prefs[STREAK_COUNT] ?: 0)) {
                 prefs[STREAK_COUNT] = streakDays
             }

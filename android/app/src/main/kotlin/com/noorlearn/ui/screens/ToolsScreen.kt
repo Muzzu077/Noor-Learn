@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.noorlearn.data.local.PrayerTimesHelper
 import com.noorlearn.ui.components.PermissionDeniedSettingsDialog
 import com.noorlearn.ui.components.PermissionRationaleDialog
 import com.noorlearn.ui.components.findActivity
@@ -543,11 +544,11 @@ fun QiblaContent(
     val kaabaLat = Math.toRadians(21.4225)
     val kaabaLon = Math.toRadians(39.8262)
 
-    // Dynamic user location
-    var userLat by remember { mutableDoubleStateOf(Math.toRadians(21.4225)) } // Default to Makkah until GPS granted
-    var userLon by remember { mutableDoubleStateOf(Math.toRadians(39.8262)) }
+    // Dynamic user location (defaults to Chennai, India / Asia/Kolkata until GPS granted)
+    var userLat by remember { mutableDoubleStateOf(Math.toRadians(PrayerTimesHelper.DEFAULT_LATITUDE)) }
+    var userLon by remember { mutableDoubleStateOf(Math.toRadians(PrayerTimesHelper.DEFAULT_LONGITUDE)) }
     var locationFetched by remember { mutableStateOf(false) }
-    var locationLabel by remember { mutableStateOf("Default reference (Makkah)") }
+    var locationLabel by remember { mutableStateOf("Default reference (${PrayerTimesHelper.DEFAULT_LOCATION_LABEL})") }
     var showLocationRationaleDialog by remember { mutableStateOf(false) }
     var showLocationSettingsDialog by remember { mutableStateOf(false) }
 

@@ -8,11 +8,16 @@ import com.noorlearn.data.update.AppUpdateManager
 import com.noorlearn.data.update.AppUpdateUiState
 import com.noorlearn.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -22,13 +27,30 @@ class ProfileViewModel @Inject constructor(
     private val userPreferences: UserPreferencesDataStore,
     private val authRepository: AuthRepository,
     private val reflectionDao: ReflectionDao,
-    private val appUpdateManager: AppUpdateManager
+    private val appUpdateManager: AppUpdateManager,
+    private val supabaseClient: SupabaseClient
 ) : ViewModel() {
 
     val updateState: StateFlow<AppUpdateUiState> = appUpdateManager.state
 
     val userName: StateFlow<String> = userPreferences.userName
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Learner")
+
+    val isSignedIn: StateFlow<Boolean> = combine(
+        userPreferences.userId,
+        supabaseClient.auth.sessionStatus
+    ) { savedId, session ->
+        session is SessionStatus.Authenticated || !savedId.isNullOrBlank()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val learningGoalSummary: StateFlow<String> = combine(
+        userPreferences.learningLevel,
+        userPreferences.primaryGoal
+    ) { level, goal ->
+        val safeLevel = level?.takeIf { it.isNotBlank() } ?: "Beginner"
+        val safeGoal = goal?.takeIf { it.isNotBlank() } ?: "Learning Arabic Alphabet"
+        "$safeLevel \u2022 $safeGoal"
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Beginner \u2022 Learning Arabic Alphabet")
 
     val surahsRead: StateFlow<Int> = userPreferences.surahsRead
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)

@@ -288,11 +288,7 @@ class QuranRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 if (userId.startsWith("demo") || userId.isBlank()) {
-                    val mockLogs = listOf(
-                        RecitationLog("1", userId, 1, "الحمد لله رب العالمين", 95f, "Great pronunciation of Al-hamdu lillah.", (System.currentTimeMillis() - 86400000).toString()),
-                        RecitationLog("2", userId, 2, "الرحمن الرحيم", 88f, "Watch out for the Madd length on Ar-Rahman.", (System.currentTimeMillis() - 43200000).toString())
-                    )
-                    return@withContext Result.success(mockLogs)
+                    return@withContext Result.success(emptyList())
                 }
 
                 val remoteLogs = supabaseClient.postgrest["recitation_logs"]
@@ -352,10 +348,7 @@ class QuranRepositoryImpl @Inject constructor(
                     }
                 }
 
-                val mockReflections = listOf(
-                    Reflection("1", userId, "This Ayah reminds me to start everything with Bismillah and keep a positive intention.", "2026-06-25", 1)
-                )
-                Result.success(mockReflections)
+                Result.success(emptyList())
             } catch (e: Exception) {
                 android.util.Log.e("QuranRepo", "Error fetching reflections", e)
                 Result.failure(e)

@@ -1,6 +1,7 @@
 package com.noorlearn.ui.screens
 
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.domain.model.VocabularyWord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -28,14 +29,27 @@ class VocabularyBuilderViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: VocabularyBuilderViewModel
 
+    private val sampleCatalog = (1..10).map { idx ->
+        VocabularyWord(
+            id = idx,
+            arabic = "كلمة $idx",
+            transliteration = "Word $idx",
+            english = "Meaning $idx",
+            occurrences = idx * 10,
+            exampleArabic = "مثال $idx",
+            exampleTranslation = "Example $idx"
+        )
+    }
+
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
         Dispatchers.setMain(testDispatcher)
 
         `when`(userPreferences.masteredVocabIds).thenReturn(flowOf(setOf(1, 3)))
+        `when`(userPreferences.vocabReviewStates).thenReturn(flowOf(emptyMap()))
 
-        viewModel = VocabularyBuilderViewModel(userPreferences)
+        viewModel = VocabularyBuilderViewModel(userPreferences) { sampleCatalog }
     }
 
     @After
@@ -50,7 +64,6 @@ class VocabularyBuilderViewModelTest {
         val words = viewModel.words.value
         assertEquals(10, words.size)
 
-        // Word with ID 1 and 3 should be mastered
         val word1 = words.first { it.id == 1 }
         val word2 = words.first { it.id == 2 }
         val word3 = words.first { it.id == 3 }
@@ -66,6 +79,16 @@ class VocabularyBuilderViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         verify(userPreferences).toggleVocabMastery(2)
+        verify(userPreferences).updateStreak()
+    }
+
+    @Test
+    fun `recordStudyOutcome delegates SRS update and marks vocab daily journey task complete`() = runTest {
+        viewModel.recordStudyOutcome(wordId = 2, remembered = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        verify(userPreferences).recordVocabReview(2, true)
+        verify(userPreferences).completeDailyJourneyTask("vocab_review")
         verify(userPreferences).updateStreak()
     }
 }

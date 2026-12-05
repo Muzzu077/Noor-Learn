@@ -194,6 +194,23 @@ class QaidaAudioController internal constructor(
         }
     }
 
+    fun speakPlainArabic(text: String, speed: Float = activeSpeed) {
+        if (text.isBlank()) return
+        val engine = ttsEngine
+        if (engine == null || !ttsReady) {
+            if (ttsMissingArabicVoice) {
+                audioNotice = "Install Arabic Text-to-Speech voice in device settings to hear spoken examples."
+            }
+            return
+        }
+        try {
+            stopPlayback()
+            engine.setSpeechRate(speed)
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "qaida_join_${System.currentTimeMillis()}")
+        } catch (_: Exception) {
+        }
+    }
+
     fun openInstallArabicVoice() {
         try {
             val installIntent = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).apply {

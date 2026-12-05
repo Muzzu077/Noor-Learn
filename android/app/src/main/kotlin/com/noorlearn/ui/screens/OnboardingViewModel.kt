@@ -70,4 +70,11 @@ class OnboardingViewModel @Inject constructor(
             onComplete()
         }
     }
+
+    fun skipOnboarding(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            dataStore.setOnboardingCompleted(true)
+            onComplete()
+        }
+    }
 }

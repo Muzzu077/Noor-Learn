@@ -2,12 +2,20 @@ package com.noorlearn.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.BuildConfig
+import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.domain.model.ChatTurn
 import com.noorlearn.domain.usecase.AskChatbotUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -20,13 +28,22 @@ data class ChatMessage(
 
 @HiltViewModel
 class ChatbotViewModel @Inject constructor(
-    private val askChatbotUseCase: AskChatbotUseCase
+    private val askChatbotUseCase: AskChatbotUseCase,
+    private val supabaseClient: SupabaseClient,
+    userPreferences: UserPreferencesDataStore
 ) : ViewModel() {
 
     companion object {
         private const val MAX_STORED_MESSAGES = 50
         private const val MAX_HISTORY_TURNS = 8
     }
+
+    val isSignedIn: StateFlow<Boolean> = combine(
+        supabaseClient.auth.sessionStatus,
+        userPreferences.userId
+    ) { status, savedId ->
+        status is SessionStatus.Authenticated || (BuildConfig.DEBUG && savedId?.startsWith("demo") == true)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()

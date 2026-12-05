@@ -33,6 +33,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.navigation.NavController
+import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,7 +166,7 @@ fun DailyJourneyScreen(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("$completedCount/4", style = MaterialTheme.typography.titleLarge.copy(color = GoldAccent, fontWeight = FontWeight.Bold))
+                            Text("$completedCount/${viewModel.tasks.size}", style = MaterialTheme.typography.titleLarge.copy(color = GoldAccent, fontWeight = FontWeight.Bold))
                             Text("TASKS DONE", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
                         }
                     }
@@ -306,7 +307,11 @@ fun DailyJourneyScreen(
                                     onClick = {
                                         selectedTask = null
                                         if (task.route.isNotEmpty()) {
-                                            navController.navigate(task.route)
+                                            if (task.route.startsWith("tools") || task.route == "surah_list" || task.route == "daily_journey") {
+                                                navController.navigateToBottomTab(task.route)
+                                            } else {
+                                                navController.navigate(task.route)
+                                            }
                                         } else {
                                             viewModel.toggleTask(task.id)
                                         }
@@ -546,6 +551,7 @@ private fun getIconForType(type: String): ImageVector {
     return when (type) {
         "adhkar" -> Icons.Default.LightMode
         "quran" -> Icons.AutoMirrored.Filled.MenuBook
+        "vocab" -> Icons.Default.Translate
         "hadith" -> Icons.Default.AutoAwesome
         "reflection" -> Icons.Default.Create
         else -> Icons.Default.Star

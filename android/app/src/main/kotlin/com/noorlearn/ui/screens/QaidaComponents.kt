@@ -659,7 +659,8 @@ fun QaidaDetailBottomSheet(
     onStop: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
-    onInstallArabicVoice: () -> Unit
+    onInstallArabicVoice: () -> Unit,
+    onTraceClick: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -801,6 +802,18 @@ fun QaidaDetailBottomSheet(
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
+                }
+            }
+
+            if (onTraceClick != null && item.arabic.length <= 5) {
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onTraceClick,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Practice Tracing This Shape", color = PrimaryGreen, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
 

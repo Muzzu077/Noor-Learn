@@ -53,10 +53,15 @@ fun OnboardingScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { 
-                        navController.navigate("dashboard") { 
-                            popUpTo("onboarding") { inclusive = true } 
-                        } 
+                    TextButton(onClick = { navController.navigate("auth") }) {
+                        Text("Sign In", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = {
+                        viewModel.skipOnboarding {
+                            navController.navigate("dashboard") {
+                                popUpTo("onboarding") { inclusive = true }
+                            }
+                        }
                     }) {
                         Text("Skip", color = GrayText)
                     }

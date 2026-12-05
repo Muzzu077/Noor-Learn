@@ -35,6 +35,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
@@ -103,11 +105,20 @@ private enum class QaidaTrackFilter(val label: String) {
 @Composable
 fun QaidaScreen(
     navController: NavController,
+    initialChapterNumber: Int? = null,
     viewModel: QaidaViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val audioController = rememberQaidaAudioController()
     var selectedFilter by remember { mutableStateOf(QaidaTrackFilter.ALL) }
+    var appliedInitialChapter by remember(initialChapterNumber) { mutableStateOf(false) }
+
+    LaunchedEffect(initialChapterNumber, uiState.chapters) {
+        if (!appliedInitialChapter && initialChapterNumber != null && uiState.chapters.isNotEmpty()) {
+            viewModel.openChapter(initialChapterNumber)
+            appliedInitialChapter = true
+        }
+    }
 
     val selectedChapter = uiState.selectedChapter
 
@@ -407,6 +418,15 @@ private fun QaidaChapterReaderContent(
     var sheetItemIndex by remember(chapter.chapterNumber) {
         mutableIntStateOf(-1)
     }
+    var showTracingSheet by remember(chapter.chapterNumber) {
+        mutableStateOf(false)
+    }
+    var tracingInitialIndex by remember(chapter.chapterNumber) {
+        mutableIntStateOf(0)
+    }
+    var showLetterJoinSheet by remember(chapter.chapterNumber) {
+        mutableStateOf(false)
+    }
 
     LaunchedEffect(audioController.playingItemId, chapter.chapterNumber) {
         val currentId = audioController.playingItemId
@@ -474,6 +494,59 @@ private fun QaidaChapterReaderContent(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Quiz",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrimaryGreen
+                        )
+                    }
+                }
+
+                if (chapter.items.any { it.arabic.length <= 5 }) {
+                    OutlinedButton(
+                        onClick = {
+                            audioController.stopPlayback()
+                            tracingInitialIndex = chapter.items.indexOfFirst { it.id == activeItem?.id }.coerceAtLeast(0)
+                            showTracingSheet = true
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.45f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Trace",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PrimaryGreen
+                        )
+                    }
+                }
+
+                if (chapter.chapterNumber in 1..6) {
+                    OutlinedButton(
+                        onClick = {
+                            audioController.stopPlayback()
+                            showLetterJoinSheet = true
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.45f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GridView,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Join Letters",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PrimaryGreen
@@ -678,7 +751,34 @@ private fun QaidaChapterReaderContent(
                     audioController.playItem(next, playbackSpeed)
                 }
             },
-            onInstallArabicVoice = audioController::openInstallArabicVoice
+            onInstallArabicVoice = audioController::openInstallArabicVoice,
+            onTraceClick = {
+                tracingInitialIndex = sheetItemIndex.coerceAtLeast(0)
+                sheetItemIndex = -1
+                showTracingSheet = true
+            }
+        )
+    }
+
+    if (showTracingSheet) {
+        QaidaTracingSheet(
+            items = chapter.items,
+            initialIndex = tracingInitialIndex,
+            onListenItem = { traced -> audioController.playItem(traced, playbackSpeed) },
+            onDismiss = {
+                audioController.stopPlayback()
+                showTracingSheet = false
+            }
+        )
+    }
+
+    if (showLetterJoinSheet) {
+        ArabicLetterJoinSheet(
+            onSpeakArabic = { text -> audioController.speakPlainArabic(text, playbackSpeed) },
+            onDismiss = {
+                audioController.stopPlayback()
+                showLetterJoinSheet = false
+            }
         )
     }
 }

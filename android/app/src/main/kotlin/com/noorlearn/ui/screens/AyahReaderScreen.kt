@@ -111,6 +111,7 @@ fun AyahReaderScreen(
     val listState = rememberLazyListState()
     var scrolledToInitial by remember(surahId, initialAyahNumber, juzNumber) { mutableStateOf(false) }
     var mushafFontSizeSp by remember { mutableFloatStateOf(25f) }
+    var showTajweedColors by remember { mutableStateOf(false) }
     val mushafPages = remember(ayahs, isJuzMode) {
         if (isJuzMode) buildJuzMushafPages(ayahs) else emptyList()
     }
@@ -316,6 +317,25 @@ fun AyahReaderScreen(
                                 tint = if (juzNumber < 30) PrimaryGreen else GrayText.copy(alpha = 0.35f)
                             )
                         }
+                    } else {
+                        FilterChip(
+                            selected = showTajweedColors,
+                            onClick = { showTajweedColors = !showTajweedColors },
+                            label = {
+                                Text(
+                                    text = "Tajweed",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = LightGreen,
+                                selectedLabelColor = PrimaryGreen,
+                                containerColor = BeigeBackground,
+                                labelColor = GrayText
+                            ),
+                            modifier = Modifier.padding(end = 10.dp)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -376,52 +396,63 @@ fun AyahReaderScreen(
                     )
                 }
                 else -> {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Bismillah header for single-Surah mode (except Surah At-Tawbah #9)
-                        if (surahId != 9) {
-                            item {
-                                BismillahArchCard()
-                            }
-                        }
-
-                        itemsIndexed(ayahs, key = { _, a -> a.id }) { _, ayah ->
-                            val isActive = activeRecitationAyahId == ayah.id
-
-                            AyahCard(
-                                ayah = ayah,
-                                isBookmarked = ayah.id in bookmarkedAyahIds,
-                                onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
-                                onExplainClick = { viewModel.explainAyah(ayah) },
-                                isExplainLoading = isExplaining && explainAyahId == ayah.id,
-                                explanationText = if (explainAyahId == ayah.id) explanation else null,
-                                onDismissExplanation = { viewModel.dismissExplanation() },
-
-                                recitationState = if (isActive) recitationState else SpeechState.Idle,
-                                isActiveRecitation = isActive,
-                                alignedWords = if (isActive) alignedWords else null,
-                                recitationScore = if (isActive) recitationScore else null,
-                                recitationFeedback = if (isActive) recitationFeedback else null,
-                                isFeedbackLoading = isActive && isFeedbackLoading,
-                                onReciteClick = {
-                                    val hasPermission = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (hasPermission) {
-                                        viewModel.startRecitation(ayah.id)
-                                    } else {
-                                        permissionTargetAyahId = ayah.id
-                                        showMicRationaleDialog = true
-                                    }
-                                },
-                                onStopRecitation = { viewModel.stopRecitation() },
-                                onDismissRecitation = { viewModel.resetRecitation() }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        AnimatedVisibility(visible = showTajweedColors) {
+                            TajweedLegendBar(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                onPracticeQaidaChapter = { chapter ->
+                                    navController.navigate("qaida?chapter=$chapter")
+                                }
                             )
+                        }
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // Bismillah header for single-Surah mode (except Surah At-Tawbah #9)
+                            if (surahId != 9) {
+                                item {
+                                    BismillahArchCard()
+                                }
+                            }
+
+                            itemsIndexed(ayahs, key = { _, a -> a.id }) { _, ayah ->
+                                val isActive = activeRecitationAyahId == ayah.id
+
+                                AyahCard(
+                                    ayah = ayah,
+                                    isBookmarked = ayah.id in bookmarkedAyahIds,
+                                    highlightTajweed = showTajweedColors,
+                                    onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
+                                    onExplainClick = { viewModel.explainAyah(ayah) },
+                                    isExplainLoading = isExplaining && explainAyahId == ayah.id,
+                                    explanationText = if (explainAyahId == ayah.id) explanation else null,
+                                    onDismissExplanation = { viewModel.dismissExplanation() },
+
+                                    recitationState = if (isActive) recitationState else SpeechState.Idle,
+                                    isActiveRecitation = isActive,
+                                    alignedWords = if (isActive) alignedWords else null,
+                                    recitationScore = if (isActive) recitationScore else null,
+                                    recitationFeedback = if (isActive) recitationFeedback else null,
+                                    isFeedbackLoading = isActive && isFeedbackLoading,
+                                    onReciteClick = {
+                                        val hasPermission = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (hasPermission) {
+                                            viewModel.startRecitation(ayah.id)
+                                        } else {
+                                            permissionTargetAyahId = ayah.id
+                                            showMicRationaleDialog = true
+                                        }
+                                    },
+                                    onStopRecitation = { viewModel.stopRecitation() },
+                                    onDismissRecitation = { viewModel.resetRecitation() }
+                                )
+                            }
                         }
                     }
                 }
@@ -962,6 +993,7 @@ private fun formatTime(ms: Long): String {
 fun AyahCard(
     ayah: Ayah,
     isBookmarked: Boolean = false,
+    highlightTajweed: Boolean = false,
     onBookmarkToggle: () -> Unit = {},
     onExplainClick: () -> Unit = {},
     isExplainLoading: Boolean = false,
@@ -1024,9 +1056,12 @@ fun AyahCard(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Arabic text
+            // Arabic text (with optional Tajweed color highlighting)
+            val displayedArabic = remember(ayah.arabicText, highlightTajweed) {
+                buildTajweedAnnotatedString(ayah.arabicText, highlightTajweed, DarkText)
+            }
             Text(
-                text = ayah.arabicText,
+                text = displayedArabic,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontFamily = ArabicFontFamily,
                     fontWeight = FontWeight.Medium,
@@ -1102,11 +1137,18 @@ fun AyahCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "Recitation Practice",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = PrimaryGreenDark
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Word Follow-Along Practice",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = PrimaryGreenDark
+                                )
+                                Text(
+                                    "Checks Arabic word match (vowels & Tajweed require a teacher)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = GrayText
+                                )
+                            }
                             IconButton(onClick = onStopRecitation, modifier = Modifier.size(24.dp)) {
                                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = GrayText)
                             }
@@ -1174,7 +1216,7 @@ fun AyahCard(
                                         modifier = Modifier.align(Alignment.Start)
                                     ) {
                                         Text(
-                                            "Accuracy: %.0f%%".format(recitationScore),
+                                            "Word Match: %.0f%%".format(recitationScore),
                                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                             color = badgeColor,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

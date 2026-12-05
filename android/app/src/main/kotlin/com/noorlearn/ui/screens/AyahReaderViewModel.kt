@@ -109,7 +109,12 @@ class AyahReaderViewModel @Inject constructor(
                     userPreferences.saveLastRead(surahId, surahName, initialAyahNumber.coerceAtLeast(1))
                     userPreferences.recordSurahVisited(surahId)
                     userPreferences.addStudyMinutes(1)
-                    if (surahId == 67) {
+                    val cal = java.util.Calendar.getInstance()
+                    val recommendedDailySurah = pickDailySurahRecommendation(
+                        dayOfYear = cal.get(java.util.Calendar.DAY_OF_YEAR),
+                        dayOfWeek = cal.get(java.util.Calendar.DAY_OF_WEEK)
+                    )
+                    if (surahId == recommendedDailySurah.surahId) {
                         userPreferences.completeDailyJourneyTask("surah_reading")
                     }
                 }
@@ -215,7 +220,9 @@ class AyahReaderViewModel @Inject constructor(
         viewModelScope.launch {
             val prompt = "Explain this Qur'an verse briefly (3-4 sentences). Give the historical context and main lesson:\n\nArabic: ${ayah.arabicText}\nTranslation: ${ayah.translationEn}\n\nKeep it simple and clear."
             val result = askChatbotUseCase(prompt)
-            _explanation.value = result.getOrElse { "Could not load explanation. Please try again." }
+            _explanation.value = result.getOrElse {
+                it.message ?: "Could not load explanation. Please try again."
+            }
             _isExplaining.value = false
         }
     }

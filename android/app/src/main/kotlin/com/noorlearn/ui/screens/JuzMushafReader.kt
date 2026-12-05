@@ -4,11 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.model.Surah
 import com.noorlearn.ui.theme.*
+import kotlinx.coroutines.launch
 
 private val MushafPaper = Color(0xFFFFFDF7)
 private val MushafPaperInnerBorder = Color(0xFFE7DEC8)
@@ -143,6 +146,16 @@ internal fun buildJuzMushafPages(
     return pages
 }
 
+internal fun buildJuzSurahJumpTargets(juzPages: List<JuzMushafPage>): List<Pair<Int, Int>> {
+    val seen = LinkedHashMap<Int, Int>()
+    juzPages.forEachIndexed { idx, page ->
+        if (!seen.containsKey(page.surahId)) {
+            seen[page.surahId] = idx
+        }
+    }
+    return seen.entries.map { it.key to it.value }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JuzMushafView(
@@ -157,35 +170,80 @@ fun JuzMushafView(
     onNavigateToJuz: (Int) -> Unit
 ) {
     var sheetPage by remember { mutableStateOf<JuzMushafPage?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+    val surahJumpTargets = remember(juzPages) { buildJuzSurahJumpTargets(juzPages) }
+    val activeSurahId by remember(juzPages, listState) {
+        derivedStateOf {
+            juzPages.getOrNull(listState.firstVisibleItemIndex.coerceIn(0, (juzPages.size - 1).coerceAtLeast(0)))
+                ?.surahId
+        }
+    }
 
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        itemsIndexed(
-            items = juzPages,
-            key = { _, page -> "juz_${juzNumber}_p_${page.pageNumberInJuz}_s_${page.surahId}" }
-        ) { _, page ->
-            val surah = surahMap[page.surahId]
-            MushafPageCard(
-                juzNumber = juzNumber,
-                page = page,
-                totalPages = juzPages.size,
-                surah = surah,
-                fontSizeSp = fontSizeSp,
-                hasBookmarkedVerse = page.ayahs.any { it.id in bookmarkedAyahIds },
-                onPlaySurahAudio = { onPlaySurahAudio(page.surahId) },
-                onOpenPageBookmarks = { sheetPage = page }
-            )
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (surahJumpTargets.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White.copy(alpha = 0.92f))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                surahJumpTargets.forEach { (surahId, firstPageIdx) ->
+                    val selected = surahId == activeSurahId
+                    val label = surahMap[surahId]?.nameRoman ?: "Surah $surahId"
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) PrimaryGreen else MushafHeaderBg,
+                        border = BorderStroke(1.dp, if (selected) PrimaryGreen else GoldAccent.copy(alpha = 0.4f)),
+                        modifier = Modifier.clickable {
+                            coroutineScope.launch {
+                                listState.animateScrollToItem(firstPageIdx)
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = "$surahId. $label",
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) Color.White else PrimaryGreenDeep,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
         }
 
-        item(key = "juz_footer_nav_$juzNumber") {
-            JuzFooterNavBar(
-                juzNumber = juzNumber,
-                onNavigateToJuz = onNavigateToJuz
-            )
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
+            itemsIndexed(
+                items = juzPages,
+                key = { _, page -> "juz_${juzNumber}_p_${page.pageNumberInJuz}_s_${page.surahId}" }
+            ) { _, page ->
+                val surah = surahMap[page.surahId]
+                MushafPageCard(
+                    juzNumber = juzNumber,
+                    page = page,
+                    totalPages = juzPages.size,
+                    surah = surah,
+                    fontSizeSp = fontSizeSp,
+                    hasBookmarkedVerse = page.ayahs.any { it.id in bookmarkedAyahIds },
+                    onPlaySurahAudio = { onPlaySurahAudio(page.surahId) },
+                    onOpenPageBookmarks = { sheetPage = page }
+                )
+            }
+
+            item(key = "juz_footer_nav_$juzNumber") {
+                JuzFooterNavBar(
+                    juzNumber = juzNumber,
+                    onNavigateToJuz = onNavigateToJuz
+                )
+            }
         }
     }
 

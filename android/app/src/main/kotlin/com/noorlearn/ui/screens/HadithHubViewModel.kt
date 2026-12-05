@@ -85,7 +85,9 @@ class HadithHubViewModel @Inject constructor(
         viewModelScope.launch {
             val prompt = "Explain this Hadith briefly (3-4 sentences). Give the context, lessons, and how to apply it in daily life:\n\nArabic: ${hadith.arabicText}\nTranslation: ${hadith.translationEn}\nSource: ${hadith.source}\nGrade: ${hadith.grade}\n\nKeep it simple and practical."
             val result = askChatbotUseCase(prompt)
-            _explanation.value = result.getOrElse { "Could not load explanation. Please try again." }
+            _explanation.value = result.getOrElse {
+                it.message ?: "Could not load explanation. Please try again."
+            }
             _isExplaining.value = false
         }
     }

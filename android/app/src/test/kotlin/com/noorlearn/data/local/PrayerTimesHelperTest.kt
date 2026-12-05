@@ -63,4 +63,22 @@ class PrayerTimesHelperTest {
         assertEquals("Fajr", next.name)
         assertEquals("5h 30m", countdown)
     }
+
+    @Test
+    fun `default prayer calendar uses Asia Kolkata timezone and Chennai IST prayer windows`() {
+        val defaultCal = PrayerTimesHelper.defaultCalendar()
+        assertEquals("Asia/Kolkata", defaultCal.timeZone.id)
+        assertEquals(13.0827, PrayerTimesHelper.DEFAULT_LATITUDE, 0.0001)
+        assertEquals(80.2707, PrayerTimesHelper.DEFAULT_LONGITUDE, 0.0001)
+
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata")).apply {
+            set(2026, Calendar.DECEMBER, 5, 10, 0, 0)
+        }
+        val times = PrayerTimesHelper.getPrayerTimes(calendar = cal)
+        assertEquals(5, times.size)
+        // Chennai in December (IST): Fajr ~05:00-05:25, Dhuhr ~11:55-12:15, Maghrib ~17:35-17:55
+        assertEquals(5, times[0].hour)
+        assertTrue("Expected Chennai Dhuhr around 11-12 IST, was ${times[1]}", times[1].hour in 11..12)
+        assertEquals(17, times[3].hour)
+    }
 }

@@ -62,10 +62,18 @@ fun AuthScreen(
 
     LaunchedEffect(user, pendingOnboarding) {
         if (user != null) {
-            val destination = if (pendingOnboarding) "onboarding" else "dashboard"
-            pendingOnboarding = false
-            navController.navigate(destination) {
-                popUpTo("auth") { inclusive = true }
+            if (pendingOnboarding) {
+                pendingOnboarding = false
+                navController.navigate("onboarding") {
+                    popUpTo("auth") { inclusive = true }
+                }
+            } else {
+                val popped = navController.popBackStack("auth", inclusive = true)
+                if (!popped) {
+                    navController.navigate("dashboard") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             }
         }
     }
@@ -309,7 +317,30 @@ fun AuthScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Continue as Guest (Zero-Friction Free Access)
+                        TextButton(
+                            onClick = {
+                                viewModel.continueAsGuest {
+                                    val popped = navController.popBackStack("auth", inclusive = true)
+                                    if (!popped) {
+                                        navController.navigate("dashboard") {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Continue as Guest (No Sign-In Needed)",
+                                color = GrayText,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Switch mode button
                         TextButton(

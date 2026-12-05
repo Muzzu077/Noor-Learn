@@ -12,9 +12,12 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -47,6 +50,10 @@ class AuthViewModel @Inject constructor(
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    val hasCompletedOnboarding: StateFlow<Boolean?> = userPreferences.hasCompletedOnboarding
+        .map<Boolean, Boolean?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     
     init {
         observeSessionStatus()
@@ -93,6 +100,13 @@ class AuthViewModel @Inject constructor(
     fun markAppTourCompleted() {
         viewModelScope.launch {
             userPreferences.setAppTourCompleted(true)
+        }
+    }
+
+    fun continueAsGuest(onReady: () -> Unit) {
+        viewModelScope.launch {
+            userPreferences.setOnboardingCompleted(true)
+            onReady()
         }
     }
     

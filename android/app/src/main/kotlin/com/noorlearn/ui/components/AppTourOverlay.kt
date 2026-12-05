@@ -39,8 +39,8 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.HistoryEdu
+import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.rounded.Check
@@ -120,16 +120,43 @@ data class AppTourStep(
 val DEFAULT_APP_TOUR_STEPS = listOf(
     AppTourStep(
         targetId = TourTargetId.GUIDE_BUTTON,
-        badgeLabel = "Welcome",
-        title = "Assalamu Alaikum! Meet NoorLearn",
-        description = "Let's take a quick guided walk around the app so you always know where every learning feature lives. Tap this ? button anytime to replay.",
+        badgeLabel = "Quick Guide",
+        title = "Welcome to NoorLearn",
+        description = "Your Arabic studio, Qur'an, and study tools live cleanly between Home and the bottom tabs. Tap ? anytime to replay.",
         icon = Icons.Rounded.Lightbulb
+    ),
+    AppTourStep(
+        targetId = TourTargetId.QAIDA_CARD,
+        badgeLabel = "Beginners",
+        title = "Noorani Qaida Studio",
+        description = "Starting from zero? Open all 17 structured lessons with audio, finger letter tracing, letter joining, and quizzes.",
+        icon = Icons.Filled.School,
+        quickRoute = "qaida",
+        quickLabel = "Noorani Qaida"
+    ),
+    AppTourStep(
+        targetId = TourTargetId.AI_CHAT_CARD,
+        badgeLabel = "AI Guide",
+        title = "Ask Noor AI Anytime",
+        description = "Curious about a verse meaning, dua, or Islamic question? Sign in with Google to chat with your AI study tutor.",
+        icon = Icons.Filled.AutoAwesome,
+        quickRoute = "chatbot",
+        quickLabel = "Noor AI"
+    ),
+    AppTourStep(
+        targetId = TourTargetId.HADITH_CARD,
+        badgeLabel = "Knowledge",
+        title = "Hadith Collection",
+        description = "Tap Hadith here to read authentic Sahih sayings with plain English translations and AI study explanations.",
+        icon = Icons.Filled.HistoryEdu,
+        quickRoute = "hadith_hub",
+        quickLabel = "Hadith Collection"
     ),
     AppTourStep(
         targetId = TourTargetId.DAILY_JOURNEY,
         badgeLabel = "Daily Plan",
         title = "Your Daily Journey",
-        description = "Check here each day for structured tasks — Morning Adhkar, Qur'an reading, Daily Hadith, and Reflections — to keep your streak alive.",
+        description = "Keep a steady habit with daily Morning Adhkar, Qur'an reading, Daily Hadith, and Reflections.",
         icon = Icons.Filled.Explore,
         quickRoute = "daily_journey",
         quickLabel = "Daily Journey"
@@ -137,53 +164,26 @@ val DEFAULT_APP_TOUR_STEPS = listOf(
     AppTourStep(
         targetId = TourTargetId.NAV_QURAN,
         badgeLabel = "Qur'an",
-        title = "114 Surahs & 30 Juz (Para)",
-        description = "Open Qur'an anytime from the bottom bar to browse all 114 Surahs or switch to the 30 Juz (Para) tab with full audio, translations, and bookmarks.",
+        title = "114 Surahs & 30 Juz Mushaf",
+        description = "Open Qur'an anytime from the bottom bar to study all 114 Surahs or read continuously like a printed Mushaf across 30 Juz.",
         icon = Icons.AutoMirrored.Filled.MenuBook,
         quickRoute = "surah_list",
         quickLabel = "Qur'an"
     ),
     AppTourStep(
-        targetId = TourTargetId.QAIDA_CARD,
-        badgeLabel = "Beginners",
-        title = "Noorani Qaida (17 Chapters)",
-        description = "Learning Arabic reading from scratch? Open Noorani Qaida right here for all 17 chapters, audio letters, Tajweed drills, and listening quizzes.",
-        icon = Icons.Filled.School,
-        quickRoute = "qaida",
-        quickLabel = "Noorani Qaida"
-    ),
-    AppTourStep(
-        targetId = TourTargetId.HADITH_CARD,
-        badgeLabel = "Knowledge",
-        title = "Hadith & Prophet Stories",
-        description = "Tap Hadith here to explore Sahih collections and study notes — with Prophet Stories, Vocab Builder, and Spiritual Journal right alongside it.",
-        icon = Icons.Filled.HistoryEdu,
-        quickRoute = "hadith_hub",
-        quickLabel = "Hadith Hub"
-    ),
-    AppTourStep(
-        targetId = TourTargetId.AI_CHAT_CARD,
-        badgeLabel = "AI Guide",
-        title = "Ask Noor AI Anytime",
-        description = "Curious about a verse meaning, dua, or Islamic guidance? Click here to ask Noor AI directly with suggested starter prompts.",
-        icon = Icons.Filled.AutoAwesome,
-        quickRoute = "chatbot",
-        quickLabel = "Noor AI"
-    ),
-    AppTourStep(
         targetId = TourTargetId.NAV_TOOLS,
-        badgeLabel = "Utilities",
-        title = "Prayer Times, Qibla, Duas & Tasbeeh",
-        description = "Everything for daily worship lives under Tools in the bottom bar — live prayer times, Qibla compass, curated Duas, and a digital Tasbeeh.",
-        icon = Icons.Filled.Handyman,
-        quickRoute = "tools",
-        quickLabel = "Tools"
+        badgeLabel = "Daily Worship",
+        title = "Duas, Qibla & Tasbeeh",
+        description = "Everything for daily worship lives right here under Duas+ in the bottom bar — curated Duas, Qibla compass, and digital Tasbeeh.",
+        icon = Icons.Filled.Mosque,
+        quickRoute = "tools?tab=1",
+        quickLabel = "Duas, Qibla & Tasbeeh"
     ),
     AppTourStep(
         targetId = TourTargetId.NAV_PROFILE,
         badgeLabel = "Progress",
-        title = "Bookmarks, Streaks & Replay Guide",
-        description = "Visit Profile to review your saved bookmarks, achievements, study minutes, account preferences, or replay this interactive walkthrough.",
+        title = "Bookmarks, Backup & Guide",
+        description = "Visit Profile to see your study progress, back up your data with Google, or replay this interactive walkthrough.",
         icon = Icons.Filled.Person,
         quickRoute = "profile",
         quickLabel = "Profile"

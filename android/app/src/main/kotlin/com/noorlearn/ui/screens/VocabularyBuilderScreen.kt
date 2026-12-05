@@ -1,33 +1,44 @@
 package com.noorlearn.ui.screens
 
+import android.speech.tts.TextToSpeech
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarOutline
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.theme.*
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,13 +47,51 @@ fun VocabularyBuilderScreen(
     viewModel: VocabularyBuilderViewModel = hiltViewModel()
 ) {
     val words by viewModel.words.collectAsState()
-    var currentIndex by remember { mutableIntStateOf(0) }
+    val selectedFilter by viewModel.selectedFilter.collectAsState()
+    val quizQuestions by viewModel.quizQuestions.collectAsState()
+
+    val filteredWords = remember(words, selectedFilter) {
+        when (selectedFilter) {
+            "All" -> words
+            "Due Today" -> words.filter { it.isDueForReview }
+            else -> words.filter { it.category == selectedFilter }
+        }
+    }
+
+    var currentIndex by remember(selectedFilter) { mutableIntStateOf(0) }
     var isFlipped by remember { mutableStateOf(false) }
 
-    val activeWord = words.getOrNull(currentIndex)
+    val safeIndex = if (filteredWords.isEmpty()) 0 else currentIndex.coerceIn(0, filteredWords.lastIndex)
+    val activeWord = filteredWords.getOrNull(safeIndex)
+    val dueCount = remember(words) { words.count { it.isDueForReview } }
 
-    // Reset flip status when word changes
-    LaunchedEffect(currentIndex) {
+    // Arabic TextToSpeech for offline/local word & phrase pronunciation
+    val context = LocalContext.current
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = engine?.setLanguage(Locale.forLanguageTag("ar-SA"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    engine?.setLanguage(Locale.forLanguageTag("ar"))
+                }
+            }
+        }
+        tts = engine
+        onDispose {
+            engine?.stop()
+            engine?.shutdown()
+        }
+    }
+
+    val speakArabic: (String) -> Unit = { text ->
+        if (text.isNotBlank()) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vocab_${System.currentTimeMillis()}")
+        }
+    }
+
+    LaunchedEffect(safeIndex, selectedFilter) {
         isFlipped = false
     }
 
@@ -50,17 +99,47 @@ fun VocabularyBuilderScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Quranic Vocabulary", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Column {
+                        Text(
+                            "Arabic Word Builder",
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryGreen,
+                            fontSize = 19.sp
+                        )
+                        Text(
+                            "${words.count { it.isMastered }} / ${words.size} Mastered \u2022 $dueCount due today",
+                            fontSize = 11.5.sp,
+                            color = GrayText
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
                     }
                 },
+                actions = {
+                    if (words.size >= 4) {
+                        FilledTonalButton(
+                            onClick = { viewModel.startQuiz(filteredWords) },
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = LightGreen,
+                                contentColor = PrimaryGreen
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(end = 10.dp)
+                        ) {
+                            Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Quiz", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         if (words.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -70,67 +149,144 @@ fun VocabularyBuilderScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.White).gridBackground()
+                    .background(BeigeBackground)
+                    .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
                     .padding(padding)
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Progress indicator
-                val masteredCount = words.count { it.isMastered }
-                val progress = masteredCount.toFloat() / words.size
+                // Category & Spaced Repetition Filter Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    viewModel.categories.forEach { category ->
+                        val selected = category == selectedFilter
+                        val labelText = when (category) {
+                            "Due Today" -> "Due Today ($dueCount)"
+                            "All" -> "All (${words.size})"
+                            else -> category
+                        }
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.selectFilter(category) },
+                            label = {
+                                Text(
+                                    text = labelText,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = PrimaryGreen,
+                                selectedLabelColor = Color.White,
+                                containerColor = CardWhite,
+                                labelColor = DarkText
+                            )
+                        )
+                    }
+                }
 
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Progress Summary Card
+                val masteredCount = words.count { it.isMastered }
+                val progress = if (words.isEmpty()) 0f else masteredCount.toFloat() / words.size
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = CardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    border = BorderStroke(1.dp, DividerLight),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Overall Mastery",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = PrimaryGreen
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "Mastery Progress",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = PrimaryGreen
+                                )
+                                Text(
+                                    text = if (filteredWords.isEmpty()) "0 / 0" else "${safeIndex + 1} / ${filteredWords.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = GrayText
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
                             LinearProgressIndicator(
                                 progress = { progress },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(8.dp)
+                                    .height(7.dp)
                                     .clip(RoundedCornerShape(4.dp)),
                                 color = SuccessGreen,
                                 trackColor = BeigeBackground
                             )
                         }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(
-                            "$masteredCount / ${words.size}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PrimaryGreen
-                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(0.5f))
+                Spacer(modifier = Modifier.weight(0.4f))
 
-                // Interactive Flipping Card
-                activeWord?.let { word ->
+                if (activeWord == null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite),
+                        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "All caught up for today!",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = PrimaryGreen
+                            )
+                            Text(
+                                text = "No spaced-repetition cards are due right now. Browse All Words or take a 5-question Quiz.",
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = GrayText
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = { viewModel.selectFilter("All") }) {
+                                    Text("Browse All")
+                                }
+                                Button(
+                                    onClick = { viewModel.startQuiz(words) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                                ) {
+                                    Text("Start Quiz", color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Interactive Flipping Flashcard
                     val rotation by animateFloatAsState(
                         targetValue = if (isFlipped) 180f else 0f,
-                        animationSpec = tween(durationMillis = 400),
+                        animationSpec = tween(durationMillis = 360),
                         label = "cardFlip"
                     )
 
                     Card(
                         modifier = Modifier
-                            .fillMaxWidth(0.85f)
-                            .height(320.dp)
+                            .fillMaxWidth()
+                            .height(335.dp)
                             .graphicsLayer {
                                 rotationY = rotation
                                 cameraDistance = 12f * density
@@ -138,157 +294,466 @@ fun VocabularyBuilderScreen(
                             .clickable { isFlipped = !isFlipped },
                         shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = CardWhite),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                        border = BorderStroke(1.dp, DividerLight),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                     ) {
                         if (rotation <= 90f) {
-                            // Card Front
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = LightGreen
-                                ) {
-                                    Text(
-                                        text = "${word.occurrences} Occurrences",
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = PrimaryGreen
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(32.dp))
-
-                                Text(
-                                    text = word.arabic,
-                                    style = MaterialTheme.typography.headlineLarge.copy(
-                                        fontFamily = ArabicFontFamily,
-                                        fontSize = 54.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = PrimaryGreen,
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Tap to reveal meaning",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
-                                    color = GrayText
-                                )
-                            }
+                            VocabCardFront(
+                                word = activeWord,
+                                onSpeak = { speakArabic(activeWord.ttsText) }
+                            )
                         } else {
-                            // Card Back (Rotated 180 deg to prevent mirroring)
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { rotationY = 180f }
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = word.transliteration,
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = OrangeAccent
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = word.english,
-                                    fontSize = 28.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DarkText,
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-                                HorizontalDivider(color = DividerLight)
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Example:",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = GrayText,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = word.exampleArabic,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = ArabicFontFamily,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = PrimaryGreen,
-                                    textAlign = TextAlign.Right,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = word.exampleTranslation,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = DarkText,
-                                    textAlign = TextAlign.Left,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
+                            VocabCardBack(
+                                word = activeWord,
+                                onSpeakExample = { speakArabic(activeWord.exampleArabic) }
+                            )
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.weight(0.5f))
+                    Spacer(modifier = Modifier.weight(0.4f))
 
-                // Action buttons row
-                activeWord?.let { word ->
+                    // SRS Review & Navigation Controls
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Mastery toggle button
-                        Button(
-                            onClick = { viewModel.toggleMastery(word.id) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (word.isMastered) SuccessGreen else PrimaryGreen
-                            ),
-                            shape = RoundedCornerShape(12.dp)
+                        IconButton(
+                            onClick = {
+                                currentIndex = if (safeIndex == 0) filteredWords.lastIndex else safeIndex - 1
+                            },
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CardWhite)
                         ) {
-                            Icon(
-                                if (word.isMastered) Icons.Default.Star else Icons.Default.StarOutline,
-                                contentDescription = null,
-                                tint = Color.White
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (word.isMastered) "Mastered!" else "Mark Mastered", color = Color.White)
+                            Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = "Previous", tint = PrimaryGreen)
                         }
 
-                        // Next word button
                         OutlinedButton(
                             onClick = {
-                                currentIndex = (currentIndex + 1) % words.size
+                                viewModel.recordStudyOutcome(activeWord.id, remembered = false)
+                                currentIndex = (safeIndex + 1) % filteredWords.size
                             },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryGreen)
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, OrangeAccent.copy(alpha = 0.7f)),
+                            modifier = Modifier.weight(1f).height(48.dp)
                         ) {
-                            Text("Next Word")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = null)
+                            Icon(Icons.Filled.Refresh, contentDescription = null, tint = OrangeAccent, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Review Again", color = GoldAccent, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = {
+                                viewModel.recordStudyOutcome(activeWord.id, remembered = true)
+                                if (filteredWords.isNotEmpty()) {
+                                    currentIndex = (safeIndex + 1) % filteredWords.size
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (activeWord.isMastered) SuccessGreen else PrimaryGreen
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Got It!", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        IconButton(
+                            onClick = {
+                                currentIndex = (safeIndex + 1) % filteredWords.size
+                            },
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CardWhite)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.NavigateNext, contentDescription = "Next", tint = PrimaryGreen)
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
         }
     }
+
+    if (quizQuestions.isNotEmpty()) {
+        VocabQuizDialog(
+            questions = quizQuestions,
+            onSpeakArabic = speakArabic,
+            onAnswer = { wordId, isCorrect ->
+                viewModel.recordStudyOutcome(wordId, remembered = isCorrect)
+            },
+            onRetry = { viewModel.startQuiz(filteredWords) },
+            onDismiss = { viewModel.dismissQuiz() }
+        )
+    }
+}
+
+@Composable
+private fun VocabCardFront(
+    word: VocabularyWord,
+    onSpeak: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(shape = RoundedCornerShape(10.dp), color = LightGreen) {
+                Text(
+                    text = word.category,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = PrimaryGreen
+                )
+            }
+
+            if (word.occurrences > 0) {
+                Surface(shape = RoundedCornerShape(10.dp), color = OrangeLight) {
+                    Text(
+                        text = "${word.occurrences}x in Qur'an",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = GoldAccent
+                    )
+                }
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = word.arabic,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = ArabicFontFamily,
+                    fontSize = if (word.arabic.length > 14) 36.sp else 50.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = PrimaryGreen,
+                textAlign = TextAlign.Center
+            )
+            val rootParts = remember(word.rootLetters) {
+                word.rootLetters.split("-").map { it.trim() }.filter { it.isNotBlank() }
+            }
+            if (rootParts.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Root:",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GrayText
+                    )
+                    rootParts.forEach { ch ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = OrangeLight
+                        ) {
+                            Text(
+                                text = ch,
+                                fontFamily = ArabicFontFamily,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreenDeep,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onSpeak,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = LightGreen,
+                    contentColor = PrimaryGreen
+                ),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Pronounce", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Text(
+                text = "Tap card to flip",
+                style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
+                color = GrayText
+            )
+        }
+    }
+}
+
+@Composable
+private fun VocabCardBack(
+    word: VocabularyWord,
+    onSpeakExample: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { rotationY = 180f }
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = word.transliteration,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = OrangeAccent
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = word.english,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = DarkText,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        if (word.rootLetters.isNotBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Root: ${word.rootLetters}",
+                fontSize = 12.sp,
+                color = GrayText
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        HorizontalDivider(color = DividerLight)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Example in Context:",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = GrayText
+            )
+            IconButton(onClick = onSpeakExample, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = "Listen example",
+                    tint = PrimaryGreen,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = word.exampleArabic,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = ArabicFontFamily,
+                fontSize = 17.sp,
+                lineHeight = 28.sp
+            ),
+            color = PrimaryGreen,
+            textAlign = TextAlign.Right,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = word.exampleTranslation,
+            style = MaterialTheme.typography.bodySmall,
+            color = DarkText,
+            textAlign = TextAlign.Left,
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun VocabQuizDialog(
+    questions: List<VocabQuizQuestion>,
+    onSpeakArabic: (String) -> Unit,
+    onAnswer: (Int, Boolean) -> Unit,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var index by remember(questions) { mutableIntStateOf(0) }
+    var selectedOption by remember(questions) { mutableStateOf<String?>(null) }
+    var score by remember(questions) { mutableIntStateOf(0) }
+    var isCompleted by remember(questions) { mutableStateOf(false) }
+
+    val active = questions.getOrNull(index)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CardWhite,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isCompleted) "Quiz Complete" else "Word Quiz (${index + 1}/${questions.size})",
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryGreen
+                )
+                IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close", tint = GrayText)
+                }
+            }
+        },
+        text = {
+            if (isCompleted || active == null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "$score / ${questions.size} Correct",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (score >= 4) SuccessGreen else PrimaryGreen
+                    )
+                    Text(
+                        text = "Your spaced-repetition review schedule has been updated for every word you practiced.",
+                        textAlign = TextAlign.Center,
+                        fontSize = 13.sp,
+                        color = GrayText
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = BeigeBackground,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = active.word.arabic,
+                                fontFamily = ArabicFontFamily,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreen,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = active.word.transliteration,
+                                fontSize = 13.sp,
+                                color = OrangeAccent,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            TextButton(onClick = { onSpeakArabic(active.word.ttsText) }) {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Listen", color = PrimaryGreen, fontSize = 12.sp)
+                            }
+                        }
+                    }
+
+                    active.options.forEach { option ->
+                        val isChosen = selectedOption == option
+                        val isRight = option == active.correctOption
+                        val bgColor = when {
+                            selectedOption == null -> Color.White
+                            isRight -> LightGreen
+                            isChosen -> ErrorRed.copy(alpha = 0.14f)
+                            else -> Color.White
+                        }
+                        val borderColor = when {
+                            selectedOption == null -> DividerLight
+                            isRight -> SuccessGreen
+                            isChosen -> ErrorRed
+                            else -> DividerLight
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = bgColor,
+                            border = BorderStroke(1.dp, borderColor),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = selectedOption == null) {
+                                    selectedOption = option
+                                    val correct = option == active.correctOption
+                                    if (correct) score++
+                                    onAnswer(active.word.id, correct)
+                                }
+                        ) {
+                            Text(
+                                text = option,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                fontSize = 14.sp,
+                                fontWeight = if (isRight && selectedOption != null) FontWeight.Bold else FontWeight.Medium,
+                                color = DarkText
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (isCompleted) {
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) {
+                    Text("New Quiz", color = Color.White)
+                }
+            } else if (selectedOption != null) {
+                Button(
+                    onClick = {
+                        if (index < questions.lastIndex) {
+                            index++
+                            selectedOption = null
+                        } else {
+                            isCompleted = true
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) {
+                    Text(if (index < questions.lastIndex) "Next Question" else "See Results", color = Color.White)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = GrayText)
+            }
+        }
+    )
 }

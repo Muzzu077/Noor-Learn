@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
@@ -19,16 +20,53 @@ data class JourneyTask(
     val title: String,
     val description: String,
     val route: String,
-    val iconType: String // "adhkar", "quran", "hadith", "reflection"
+    val iconType: String // "adhkar", "quran", "vocab", "hadith", "reflection"
 )
+
+data class DailySurahPick(
+    val surahId: Int,
+    val surahName: String,
+    val description: String
+)
+
+private val DAILY_SURAH_ROTATION = listOf(
+    DailySurahPick(67, "Al-Mulk", "Read Surah Al-Mulk for protection and reflection."),
+    DailySurahPick(55, "Ar-Rahman", "Reflect on Allah's favors in Surah Ar-Rahman."),
+    DailySurahPick(36, "Ya-Sin", "Recite Surah Ya-Sin with meaning and clarity."),
+    DailySurahPick(56, "Al-Waqi'ah", "Read Surah Al-Waqi'ah with peaceful contemplation."),
+    DailySurahPick(73, "Al-Muzzammil", "Read Surah Al-Muzzammil on devotion and prayer."),
+    DailySurahPick(32, "As-Sajdah", "Read Surah As-Sajdah and reflect on creation."),
+    DailySurahPick(76, "Al-Insan", "Read Surah Al-Insan on gratitude and patience.")
+)
+
+internal fun pickDailySurahRecommendation(dayOfYear: Int, dayOfWeek: Int): DailySurahPick {
+    if (dayOfWeek == Calendar.FRIDAY) {
+        return DailySurahPick(
+            surahId = 18,
+            surahName = "Al-Kahf",
+            description = "Friday Sunnah — Read Surah Al-Kahf for light between two Fridays."
+        )
+    }
+    val idx = ((dayOfYear % DAILY_SURAH_ROTATION.size) + DAILY_SURAH_ROTATION.size) % DAILY_SURAH_ROTATION.size
+    return DAILY_SURAH_ROTATION[idx]
+}
 
 @HiltViewModel
 class DailyJourneyViewModel @Inject constructor(
     private val userPreferences: UserPreferencesDataStore
 ) : ViewModel() {
 
-    // The tasks for each day (same every day — reset at midnight)
-    val tasks = listOf(
+    companion object {
+        const val TOTAL_DAILY_TASKS = 5
+    }
+
+    private val cal = Calendar.getInstance()
+    private val dailySurah = pickDailySurahRecommendation(
+        dayOfYear = cal.get(Calendar.DAY_OF_YEAR),
+        dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+    )
+
+    val tasks: List<JourneyTask> = listOf(
         JourneyTask(
             id = "morning_adhkar",
             title = "Morning Adhkar",
@@ -38,10 +76,17 @@ class DailyJourneyViewModel @Inject constructor(
         ),
         JourneyTask(
             id = "surah_reading",
-            title = "Surah Reading",
-            description = "Read Surah Al-Mulk for protection and blessings.",
-            route = "ayah_reader/67/Al-Mulk",
+            title = "Surah ${dailySurah.surahName}",
+            description = dailySurah.description,
+            route = "ayah_reader/${dailySurah.surahId}/${dailySurah.surahName}",
             iconType = "quran"
+        ),
+        JourneyTask(
+            id = "vocab_review",
+            title = "Arabic Word Drill",
+            description = "Learn or review 5 essential Arabic words in Word Builder.",
+            route = "vocabulary_builder",
+            iconType = "vocab"
         ),
         JourneyTask(
             id = "hadith_day",
@@ -53,7 +98,7 @@ class DailyJourneyViewModel @Inject constructor(
         JourneyTask(
             id = "reflection_journal",
             title = "Reflection Journal",
-            description = "Reflect on your growth and record your thoughts.",
+            description = "Record one sincere thought or gratitude note today.",
             route = "reflection_journal",
             iconType = "reflection"
         )
@@ -71,14 +116,9 @@ class DailyJourneyViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 200)
 
     init {
-        // On launch, check if tasks need to be reset for a new day
         checkDailyReset()
     }
 
-    /**
-     * Resets daily tasks if the last reset was on a different calendar date.
-     * This ensures fresh tasks every morning at midnight.
-     */
     private fun checkDailyReset() {
         viewModelScope.launch {
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())

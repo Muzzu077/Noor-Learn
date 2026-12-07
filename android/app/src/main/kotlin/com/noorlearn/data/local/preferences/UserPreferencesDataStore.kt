@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.noorlearn.domain.model.AppLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -117,6 +118,7 @@ class UserPreferencesDataStore @Inject constructor(
         // New-user interactive walkthrough tour & onboarding gate
         val HAS_COMPLETED_APP_TOUR = booleanPreferencesKey("has_completed_app_tour")
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
 
         internal fun computeNextStreakState(
             lastActiveDay: String?,
@@ -190,6 +192,7 @@ class UserPreferencesDataStore @Inject constructor(
 
     val hasCompletedAppTour: Flow<Boolean> = context.dataStore.data.map { it[HAS_COMPLETED_APP_TOUR] ?: false }
     val hasCompletedOnboarding: Flow<Boolean> = context.dataStore.data.map { it[HAS_COMPLETED_ONBOARDING] ?: false }
+    val appLanguage: Flow<AppLanguage> = context.dataStore.data.map { AppLanguage.fromCode(it[APP_LANGUAGE]) }
 
     suspend fun setAppTourCompleted(completed: Boolean) {
         context.dataStore.edit { it[HAS_COMPLETED_APP_TOUR] = completed }
@@ -197,6 +200,10 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { it[HAS_COMPLETED_ONBOARDING] = completed }
+    }
+
+    suspend fun saveAppLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[APP_LANGUAGE] = language.code }
     }
 
     val tasbeehCount: Flow<Int> = context.dataStore.data.map { it[TASBEEH_COUNT] ?: 0 }

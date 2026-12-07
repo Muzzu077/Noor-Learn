@@ -32,6 +32,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.QuranJuz
 import com.noorlearn.domain.model.Surah
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,6 +48,12 @@ fun SurahListScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     var selectedTabIndex by remember { mutableStateOf(0) }
+    val strings = LocalStrings.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
 
     val filteredSurahs = remember(surahs, searchQuery) {
         if (searchQuery.isBlank()) surahs else surahs.filter {
@@ -89,15 +98,22 @@ fun SurahListScreen(
                 .padding(top = 8.dp)
         ) {
             Column {
-                Text(
-                    text = "Al-Qur'an",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = strings.navQuran,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     )
-                )
+                    LanguageQuickChip(onClick = { showLanguageDialog = true })
+                }
                 Text(
-                    text = "${surahs.size} Surahs \u2022 ${juzList.size} Juz (Para) \u2022 6,236 Ayahs",
+                    text = "${surahs.size} ${strings.surahsTab} \u2022 ${juzList.size} ${strings.juzTab} \u2022 6,236 Ayahs",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = Color.White.copy(alpha = 0.78f)
                     )
@@ -150,12 +166,12 @@ fun SurahListScreen(
             Tab(
                 selected = selectedTabIndex == 0,
                 onClick = { selectedTabIndex = 0 },
-                text = { Text("Surahs (${surahs.size})", fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal) }
+                text = { Text("${strings.surahsTab} (${surahs.size})", fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal) }
             )
             Tab(
                 selected = selectedTabIndex == 1,
                 onClick = { selectedTabIndex = 1 },
-                text = { Text("Juz / Para (${juzList.size})", fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal) }
+                text = { Text("${strings.juzTab} (${juzList.size})", fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal) }
             )
         }
 

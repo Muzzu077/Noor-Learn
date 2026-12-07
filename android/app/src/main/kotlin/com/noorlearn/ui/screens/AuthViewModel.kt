@@ -3,6 +3,7 @@ package com.noorlearn.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.BuildConfig
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.User
 import com.noorlearn.domain.repository.AuthRepository
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
@@ -54,6 +55,15 @@ class AuthViewModel @Inject constructor(
     val hasCompletedOnboarding: StateFlow<Boolean?> = userPreferences.hasCompletedOnboarding
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val appLanguage: StateFlow<AppLanguage> = userPreferences.appLanguage
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppLanguage.ENGLISH)
+
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            userPreferences.saveAppLanguage(language)
+        }
+    }
     
     init {
         observeSessionStatus()

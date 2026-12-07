@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.noorlearn.data.local.NoorLearnDatabase
 import com.noorlearn.data.local.dao.AyahDao
+import com.noorlearn.data.local.dao.AyahTranslationDao
 import com.noorlearn.data.local.dao.SurahDao
 import com.noorlearn.data.local.dao.ReflectionDao
 import dagger.Module
@@ -36,6 +37,22 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `ayah_translations` (
+                    `surahId` INTEGER NOT NULL,
+                    `ayahNumber` INTEGER NOT NULL,
+                    `languageCode` TEXT NOT NULL,
+                    `translatedText` TEXT NOT NULL,
+                    PRIMARY KEY(`surahId`, `ayahNumber`, `languageCode`)
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideRoomDatabase(
@@ -46,7 +63,7 @@ object DatabaseModule {
             NoorLearnDatabase::class.java,
             "noorlearn_db"
         )
-        .addMigrations(MIGRATION_6_7)
+        .addMigrations(MIGRATION_6_7, MIGRATION_7_8)
         .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5)
         .build()
     }
@@ -59,4 +76,7 @@ object DatabaseModule {
 
     @Provides
     fun provideReflectionDao(db: NoorLearnDatabase): ReflectionDao = db.reflectionDao
+
+    @Provides
+    fun provideAyahTranslationDao(db: NoorLearnDatabase): AyahTranslationDao = db.ayahTranslationDao
 }

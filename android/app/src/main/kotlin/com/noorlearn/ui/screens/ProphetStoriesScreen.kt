@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -26,8 +27,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.RegionalContentTranslations
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Prophet
 import com.noorlearn.domain.model.ParaStory
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,12 +54,29 @@ fun ProphetStoriesScreen(
     val isParaLoading by viewModel.isLoading.collectAsState()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val speechController = rememberRegionalSpeechController()
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Islamic Stories", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Text(strings.storiesTitle, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                },
+                actions = {
+                    LanguageQuickChip(
+                        onClick = { showLanguageDialog = true },
+                        containerColor = BeigeBackground,
+                        contentColor = PrimaryGreen,
+                        borderColor = PrimaryGreen.copy(alpha = 0.25f),
+                        modifier = Modifier.padding(end = 10.dp)
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { 
@@ -94,12 +119,12 @@ fun ProphetStoriesScreen(
                 Tab(
                     selected = selectedTabIndex == 0,
                     onClick = { selectedTabIndex = 0 },
-                    text = { Text("Prophets", fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal) }
+                    text = { Text(strings.prophetsTab, fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Normal) }
                 )
                 Tab(
                     selected = selectedTabIndex == 1,
                     onClick = { selectedTabIndex = 1 },
-                    text = { Text("Juz / Para", fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal) }
+                    text = { Text(strings.juzTab, fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Normal) }
                 )
             }
 
@@ -120,8 +145,28 @@ fun ProphetStoriesScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(prophets, key = { it.id }) { prophet ->
+                            val translated = RegionalContentTranslations.translateProphet(
+                                prophetId = prophet.id,
+                                fallbackSummary = prophet.summary,
+                                fallbackMoral = prophet.moralLesson,
+                                language = appLanguage
+                            )
                             ProphetCard(
                                 prophet = prophet,
+                                localizedSummary = translated.title,
+                                localizedMoral = translated.body,
+                                hearMeaningLabel = strings.hearMeaning,
+                                explainLabel = strings.explainAction,
+                                onSpeakStory = {
+                                    speechController.speakTranslation(
+                                        key = "prophet_${prophet.id}",
+                                        text = "${translated.title} ${translated.body}",
+                                        language = appLanguage
+                                    )
+                                },
+                                onSpeakExplanation = { expText ->
+                                    speechController.speakTranslation("prophet_exp_${prophet.id}", expText, appLanguage)
+                                },
                                 onExplainClick = { viewModel.explainProphetStory(prophet) },
                                 isExplainLoading = isExplaining && explainProphetId == prophet.id,
                                 explanationText = if (explainProphetId == prophet.id) explanation else null,
@@ -156,9 +201,16 @@ fun ProphetStoriesScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProphetCard(
     prophet: Prophet,
+    localizedSummary: String = prophet.summary,
+    localizedMoral: String = prophet.moralLesson,
+    hearMeaningLabel: String = "Hear Meaning",
+    explainLabel: String = "Explain This",
+    onSpeakStory: () -> Unit = {},
+    onSpeakExplanation: (String) -> Unit = {},
     onExplainClick: () -> Unit = {},
     isExplainLoading: Boolean = false,
     explanationText: String? = null,
@@ -213,12 +265,12 @@ fun ProphetCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = prophet.summary,
+                text = localizedSummary,
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
                 color = GrayText
             )
 
-            if (prophet.moralLesson.isNotBlank()) {
+            if (localizedMoral.isNotBlank()) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -233,7 +285,7 @@ fun ProphetCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = prophet.moralLesson,
+                            text = localizedMoral,
                             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                             color = DarkText
                         )
@@ -241,32 +293,62 @@ fun ProphetCard(
                 }
             }
 
-            // AI Explanation Section
-            if (explanationText == null && !isExplainLoading) {
-                Spacer(modifier = Modifier.height(16.dp))
+            // Hear Story + AI Explanation Section
+            Spacer(modifier = Modifier.height(14.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Surface(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .clickable { onExplainClick() },
+                        .clickable { onSpeakStory() },
                     shape = RoundedCornerShape(20.dp),
-                    color = OrangeLight
+                    color = LightGreen
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Filled.AutoAwesome,
-                            contentDescription = null,
-                            tint = OrangeAccent,
+                            Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = hearMeaningLabel,
+                            tint = PrimaryGreen,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            "Explain This",
+                            hearMeaningLabel,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = OrangeAccent
+                            color = PrimaryGreen
                         )
+                    }
+                }
+                if (explanationText == null && !isExplainLoading) {
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { onExplainClick() },
+                        shape = RoundedCornerShape(20.dp),
+                        color = OrangeLight
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                tint = OrangeAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                explainLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = OrangeAccent
+                            )
+                        }
                     }
                 }
             }
@@ -310,16 +392,29 @@ fun ProphetCard(
                                     color = PrimaryGreen
                                 )
                             }
-                            IconButton(
-                                onClick = onDismissExplanation,
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = "Close",
-                                    tint = GrayText,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onSpeakExplanation(explanationText) },
+                                    modifier = Modifier.size(26.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = hearMeaningLabel,
+                                        tint = PrimaryGreen,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onDismissExplanation,
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "Close",
+                                        tint = GrayText,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))

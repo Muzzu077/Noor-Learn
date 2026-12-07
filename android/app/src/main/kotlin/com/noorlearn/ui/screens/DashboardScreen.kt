@@ -1,6 +1,5 @@
 package com.noorlearn.ui.screens
 
-import android.speech.tts.TextToSpeech
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -38,16 +37,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.RegionalContentTranslations
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.components.DEFAULT_APP_TOUR_STEPS
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.LocalAppTourController
 import com.noorlearn.ui.components.TourTargetId
+import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.components.tourTarget
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.LocalizedStrings
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.delay
 import java.util.Calendar
-import java.util.Locale
 import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,23 +75,13 @@ fun DashboardScreen(
     val spotlightWord = viewModel.spotlightWord
     val dailyHadith by viewModel.dailyHadith.collectAsState()
 
-    val context = LocalContext.current
-    var arabicTts by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(context) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                val res = engine?.setLanguage(Locale.forLanguageTag("ar-SA"))
-                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    engine?.setLanguage(Locale.forLanguageTag("ar"))
-                }
-            }
-        }
-        arabicTts = engine
-        onDispose {
-            engine?.stop()
-            engine?.shutdown()
-        }
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val speechController = rememberRegionalSpeechController()
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
     }
     val journeyProgress by viewModel.journeyProgressPercent.collectAsState()
     val completedJourneyTasks by viewModel.completedJourneyTasks.collectAsState()
@@ -193,7 +189,7 @@ fun DashboardScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(276.dp)
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(PrimaryGreenDeep, PrimaryGreen)
@@ -235,38 +231,86 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.height(30.dp))
 
             // Greeting Section over the header
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Assalamu Alaikum",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            color = OrangeLight.copy(alpha = 0.9f),
-                            fontWeight = FontWeight.Medium
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (isSignedIn) userName.ifBlank { "Learner" } else "Learner",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Assalamu Alaikum",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = OrangeLight.copy(alpha = 0.9f),
+                                fontWeight = FontWeight.Medium
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isSignedIn) userName.ifBlank { "Learner" } else "Learner",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .tourTarget(TourTargetId.GUIDE_BUTTON)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.15f))
+                                .border(1.2.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                                .clickable { appTourController?.startTour() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                                contentDescription = "Interactive App Guide",
+                                tint = Color.White,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.15f))
+                                .border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+                                .clickable { navController.navigateToBottomTab("profile") },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = "Profile",
+                                tint = Color.White,
+                                modifier = Modifier.size(23.dp)
+                            )
+                        }
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    LanguageQuickChip(onClick = { showLanguageDialog = true })
+
                     if (streakCount > 0) {
                         Surface(
                             shape = RoundedCornerShape(20.dp),
@@ -274,7 +318,7 @@ fun DashboardScreen(
                             contentColor = Color.White
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -282,51 +326,16 @@ fun DashboardScreen(
                                     imageVector = Icons.Filled.LocalFireDepartment,
                                     contentDescription = "Streak",
                                     tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = if (streakCount == 1) "1 Day" else "$streakCount Days",
-                                    style = MaterialTheme.typography.labelLarge.copy(
+                                    style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold
                                     )
                                 )
                             }
                         }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .tourTarget(TourTargetId.GUIDE_BUTTON)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.15f))
-                            .border(1.2.dp, Color.White.copy(alpha = 0.45f), CircleShape)
-                            .clickable { appTourController?.startTour() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                            contentDescription = "Interactive App Guide",
-                            tint = Color.White,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.15f))
-                            .border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                            .clickable { navController.navigateToBottomTab("profile") },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = "Profile",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
                     }
                 }
             }
@@ -369,11 +378,12 @@ fun DashboardScreen(
 
                 // ─── 2. ARABIC & AI STUDIO (Asymmetric Bento) ───────────────────────────
                 SectionHeader(
-                    title = "Arabic & AI Studio",
+                    title = strings.studioTitle,
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ArabicStudioBento(
+                    strings = strings,
                     lastQaidaChapter = lastQaidaChapter,
                     completedQaidaCount = completedQaidaCount,
                     masteredVocabCount = masteredVocabCount,
@@ -389,12 +399,21 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.height(18.dp))
                     DailyArabicRootSpotlightCard(
                         word = spotlightWord,
+                        appLanguage = appLanguage,
+                        strings = strings,
                         onSpeak = {
-                            arabicTts?.speak(
-                                spotlightWord.ttsText,
-                                TextToSpeech.QUEUE_FLUSH,
-                                null,
-                                "home_spotlight"
+                            speechController.speakArabicWord(
+                                key = "home_spotlight_ar_${spotlightWord.id}",
+                                fullVowelArabic = spotlightWord.ttsText,
+                                qariAudioUrl = spotlightWord.audioUrl,
+                                speed = 0.72f
+                            )
+                        },
+                        onSpeakMeaning = {
+                            speechController.speakTranslation(
+                                key = "home_spotlight_tr_${spotlightWord.id}",
+                                text = spotlightWord.meaningFor(appLanguage),
+                                language = appLanguage
                             )
                         },
                         onOpenWordBuilder = { navController.navigate("vocabulary_builder") }
@@ -405,11 +424,12 @@ fun DashboardScreen(
 
                 // ─── 4. KNOWLEDGE & REFLECTION SHELF ──────────────────────────────────
                 SectionHeader(
-                    title = "Knowledge & Reflection",
+                    title = strings.knowledgeSectionTitle,
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 KnowledgeShelfBento(
+                    strings = strings,
                     onOpenHadith = { navController.navigate("hadith_hub") },
                     onOpenStories = { navController.navigate("prophet_stories") },
                     onOpenJournal = { navController.navigate("reflection_journal") }
@@ -419,7 +439,7 @@ fun DashboardScreen(
 
                 // ─── 5. PRAYER & DAILY RHYTHM ─────────────────────────────────────────
                 SectionHeader(
-                    title = "Prayer & Daily Plan",
+                    title = strings.dailyPlanTitle,
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -447,7 +467,18 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                DailyHadithCard(hadith = dailyHadith)
+                DailyHadithCard(
+                    hadith = dailyHadith,
+                    appLanguage = appLanguage,
+                    hearMeaningLabel = strings.hearMeaning,
+                    onSpeakMeaning = { localizedHadith ->
+                        speechController.speakTranslation(
+                            key = "home_daily_hadith",
+                            text = localizedHadith,
+                            language = appLanguage
+                        )
+                    }
+                )
 
                 if (!isSignedIn) {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -833,6 +864,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
 // ══════════════════════════════════════════════════════════════════
 @Composable
 private fun ArabicStudioBento(
+    strings: LocalizedStrings,
     lastQaidaChapter: Int,
     completedQaidaCount: Int,
     masteredVocabCount: Int,
@@ -903,7 +935,7 @@ private fun ArabicStudioBento(
 
                 Column {
                     Text(
-                        text = "Noorani Qaida",
+                        text = strings.qaidaTitle,
                         fontFamily = LibreCaslonTextFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
@@ -911,7 +943,7 @@ private fun ArabicStudioBento(
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "Audio letters, finger tracing & letter joining ($completedQaidaCount done)",
+                        text = "${strings.qaidaSubtitle} ($completedQaidaCount/17)",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = GrayText,
                             lineHeight = 16.sp,
@@ -963,7 +995,7 @@ private fun ArabicStudioBento(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Word Builder",
+                            text = strings.wordBuilderTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = PrimaryGreenDeep
@@ -972,7 +1004,7 @@ private fun ArabicStudioBento(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "$masteredVocabCount/$totalVocabCount • Quiz",
+                            text = "$masteredVocabCount/$totalVocabCount • ${strings.wordBuilderQuizHint}",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = GrayText,
                                 fontSize = 11.sp
@@ -1017,7 +1049,7 @@ private fun ArabicStudioBento(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Ask Noor AI",
+                            text = strings.askNoorTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = DarkText
@@ -1026,12 +1058,13 @@ private fun ArabicStudioBento(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isSignedIn) "Study tutor" else "Sign in to chat",
+                            text = if (isSignedIn) strings.aiSubtitle else strings.chatSignInTitle,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = GrayText,
-                                fontSize = 11.sp
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp
                             ),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -1047,7 +1080,10 @@ private fun ArabicStudioBento(
 @Composable
 private fun DailyArabicRootSpotlightCard(
     word: VocabularyWord,
+    appLanguage: AppLanguage,
+    strings: LocalizedStrings,
     onSpeak: () -> Unit,
+    onSpeakMeaning: () -> Unit,
     onOpenWordBuilder: () -> Unit
 ) {
     val roots = remember(word.rootLetters) {
@@ -1072,7 +1108,7 @@ private fun DailyArabicRootSpotlightCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "WORD & ROOT OF THE DAY",
+                    text = strings.wordSpotlightTitle,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = GoldAccent,
@@ -1081,7 +1117,7 @@ private fun DailyArabicRootSpotlightCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${word.transliteration} \u2022 ${word.english}",
+                    text = "${word.transliteration} \u2022 ${word.meaningFor(appLanguage)}",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = DarkText
@@ -1096,7 +1132,7 @@ private fun DailyArabicRootSpotlightCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Root:",
+                            text = strings.rootLabel,
                             fontSize = 11.sp,
                             color = GrayText
                         )
@@ -1116,6 +1152,16 @@ private fun DailyArabicRootSpotlightCard(
                             }
                         }
                     }
+                }
+                if (appLanguage != AppLanguage.ENGLISH) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "\uD83D\uDD0A ${strings.hearMeaning}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryGreen,
+                        modifier = Modifier.clickable(onClick = onSpeakMeaning)
+                    )
                 }
             }
 
@@ -1152,6 +1198,7 @@ private fun DailyArabicRootSpotlightCard(
 // ══════════════════════════════════════════════════════════════════
 @Composable
 private fun KnowledgeShelfBento(
+    strings: LocalizedStrings,
     onOpenHadith: () -> Unit,
     onOpenStories: () -> Unit,
     onOpenJournal: () -> Unit
@@ -1192,14 +1239,14 @@ private fun KnowledgeShelfBento(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hadith Collection",
+                        text = strings.hadithTitle,
                         fontFamily = LibreCaslonTextFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = DarkText
                     )
                     Text(
-                        text = "Sahih narrations with Arabic text & plain explanations",
+                        text = strings.hadithSubtitle,
                         style = MaterialTheme.typography.bodySmall.copy(color = GrayText),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1241,14 +1288,14 @@ private fun KnowledgeShelfBento(
                     )
                     Column {
                         Text(
-                            text = "Prophet Stories",
+                            text = strings.storiesTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = DarkText
                             )
                         )
                         Text(
-                            text = "Moral lessons",
+                            text = strings.storiesSubtitle,
                             style = MaterialTheme.typography.bodySmall.copy(color = GrayText, fontSize = 11.sp)
                         )
                     }
@@ -1287,7 +1334,7 @@ private fun KnowledgeShelfBento(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Reflection Journal",
+                            text = strings.journalTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = DarkText
@@ -1309,7 +1356,12 @@ private fun KnowledgeShelfBento(
 // DAILY HADITH CARD
 // ══════════════════════════════════════════════════════════════════
 @Composable
-private fun DailyHadithCard(hadith: com.noorlearn.domain.model.Hadith?) {
+private fun DailyHadithCard(
+    hadith: com.noorlearn.domain.model.Hadith?,
+    appLanguage: AppLanguage,
+    hearMeaningLabel: String,
+    onSpeakMeaning: (String) -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1321,31 +1373,67 @@ private fun DailyHadithCard(hadith: com.noorlearn.domain.model.Hadith?) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(OrangeAccent.copy(alpha = 0.15f), CircleShape),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("☀", fontSize = 16.sp)
-                }
-                Text(
-                    text = "HADITH OF THE DAY",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = GoldAccent,
-                        letterSpacing = 1.sp
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(OrangeAccent.copy(alpha = 0.15f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("☀", fontSize = 16.sp)
+                    }
+                    Text(
+                        text = "HADITH OF THE DAY",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = GoldAccent,
+                            letterSpacing = 1.sp
+                        )
                     )
-                )
+                }
+                if (hadith != null) {
+                    val localizedBody = RegionalContentTranslations.translateHadith(
+                        hadithId = hadith.id,
+                        fallbackEn = hadith.translationEn,
+                        language = appLanguage
+                    )
+                    FilledTonalButton(
+                        onClick = { onSpeakMeaning(localizedBody) },
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color.White,
+                            contentColor = PrimaryGreen
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = hearMeaningLabel,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(hearMeaningLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(12.dp))
 
             if (hadith != null) {
+                val localizedBody = RegionalContentTranslations.translateHadith(
+                    hadithId = hadith.id,
+                    fallbackEn = hadith.translationEn,
+                    language = appLanguage
+                )
                 Text(
-                    text = "\"${hadith.translationEn}\"",
+                    text = "\"$localizedBody\"",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontStyle = FontStyle.Italic,
                         color = DarkText,

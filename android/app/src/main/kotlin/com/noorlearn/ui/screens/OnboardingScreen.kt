@@ -18,6 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.domain.model.AppLanguage
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalOnChangeLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,13 +30,17 @@ fun OnboardingScreen(
     navController: NavController,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
-    var currentStep by remember { mutableStateOf(0) }
-    
-    // Selections
+    var currentStep by remember { mutableIntStateOf(0) }
+
+    val activeLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val onChangeLanguage = LocalOnChangeLanguage.current
+
+    // Canonical selections saved for dashboard personalization
     var selectedLevel by remember { mutableStateOf("") }
     var selectedGoal by remember { mutableStateOf("") }
     var selectedCommitment by remember { mutableStateOf("") }
-    
+
     val isLoading by viewModel.isLoading.collectAsState()
 
     val levelOptions = listOf("Beginner", "Intermediate", "Advanced")
@@ -54,7 +62,7 @@ fun OnboardingScreen(
                 },
                 actions = {
                     TextButton(onClick = { navController.navigate("auth") }) {
-                        Text("Sign In", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
+                        Text(strings.signInAction, color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
                     }
                     TextButton(onClick = {
                         viewModel.skipOnboarding {
@@ -63,7 +71,7 @@ fun OnboardingScreen(
                             }
                         }
                     }) {
-                        Text("Skip", color = GrayText)
+                        Text(strings.skipAction, color = GrayText)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
@@ -82,7 +90,7 @@ fun OnboardingScreen(
         ) {
             // Step Progress
             LinearProgressIndicator(
-                progress = { (currentStep + 1) / 3f },
+                progress = { (currentStep + 1) / 4f },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp),
@@ -104,21 +112,33 @@ fun OnboardingScreen(
             ) { step ->
                 when (step) {
                     0 -> OnboardingStepUI(
-                        title = "What is your current level?",
+                        title = strings.onboardingLangTitle,
+                        description = strings.onboardingLangDesc,
+                        options = AppLanguage.entries.map { "${it.nativeName} (${it.englishName})" },
+                        selectedOption = "${activeLanguage.nativeName} (${activeLanguage.englishName})",
+                        onSelect = { label ->
+                            val picked = AppLanguage.entries.firstOrNull {
+                                "${it.nativeName} (${it.englishName})" == label
+                            }
+                            if (picked != null) onChangeLanguage(picked)
+                        }
+                    )
+                    1 -> OnboardingStepUI(
+                        title = strings.onboardingLevelTitle,
                         description = "This helps us personalize your initial experience.",
                         options = levelOptions,
                         selectedOption = selectedLevel,
                         onSelect = { selectedLevel = it }
                     )
-                    1 -> OnboardingStepUI(
-                        title = "What is your primary goal?",
+                    2 -> OnboardingStepUI(
+                        title = strings.onboardingGoalTitle,
                         description = "We will organize your dashboard based on what you want to achieve.",
                         options = goalOptions,
                         selectedOption = selectedGoal,
                         onSelect = { selectedGoal = it }
                     )
-                    2 -> OnboardingStepUI(
-                        title = "What is your daily commitment?",
+                    3 -> OnboardingStepUI(
+                        title = strings.onboardingTimeTitle,
                         description = "Consistency is key. We'll help you build a habit.",
                         options = commitmentOptions,
                         selectedOption = selectedCommitment,
@@ -131,7 +151,7 @@ fun OnboardingScreen(
 
             Button(
                 onClick = {
-                    if (currentStep < 2) {
+                    if (currentStep < 3) {
                         currentStep++
                     } else {
                         viewModel.completeOnboarding(
@@ -154,9 +174,10 @@ fun OnboardingScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                 enabled = !isLoading && (
-                    (currentStep == 0 && selectedLevel.isNotEmpty()) ||
-                    (currentStep == 1 && selectedGoal.isNotEmpty()) ||
-                    (currentStep == 2 && selectedCommitment.isNotEmpty())
+                    currentStep == 0 ||
+                    (currentStep == 1 && selectedLevel.isNotEmpty()) ||
+                    (currentStep == 2 && selectedGoal.isNotEmpty()) ||
+                    (currentStep == 3 && selectedCommitment.isNotEmpty())
                 )
             ) {
                 if (isLoading) {
@@ -164,12 +185,12 @@ fun OnboardingScreen(
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (currentStep == 2) "Complete" else "Continue",
+                            text = if (currentStep == 3) strings.getStarted else strings.continueAction,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
-                            if (currentStep == 2) Icons.Default.Check else Icons.AutoMirrored.Filled.ArrowForward,
+                            if (currentStep == 3) Icons.Default.Check else Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null
                         )
                     }

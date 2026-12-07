@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,6 +60,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.ui.text.font.FontStyle
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -80,6 +86,12 @@ fun ToolsScreen(
     viewModel: ToolsViewModel = hiltViewModel()
 ) {
     var selectedTab by remember { mutableIntStateOf(initialTab) }
+    val strings = LocalStrings.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
 
     LaunchedEffect(selectedTab) {
         if (selectedTab == 1 || selectedTab == 0) {
@@ -103,16 +115,23 @@ fun ToolsScreen(
                     )
                 )
         ) {
-            Text(
-                text = "Islamic Essentials",
+            Row(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .padding(top = 20.dp),
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = strings.essentialsTitle,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 )
-            )
+                LanguageQuickChip(onClick = { showLanguageDialog = true })
+            }
 
             // Tab Row
             Row(
@@ -123,9 +142,9 @@ fun ToolsScreen(
                     .padding(8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ToolTabItem(title = "Tasbeeh", icon = Icons.Filled.Handyman, isActive = selectedTab == 0) { selectedTab = 0 }
-                ToolTabItem(title = "Duas", icon = Icons.AutoMirrored.Filled.MenuBook, isActive = selectedTab == 1) { selectedTab = 1 }
-                ToolTabItem(title = "Qibla", icon = Icons.Filled.Explore, isActive = selectedTab == 2) { selectedTab = 2 }
+                ToolTabItem(title = strings.tasbeehTab, icon = Icons.Filled.Handyman, isActive = selectedTab == 0) { selectedTab = 0 }
+                ToolTabItem(title = strings.duasTab, icon = Icons.AutoMirrored.Filled.MenuBook, isActive = selectedTab == 1) { selectedTab = 1 }
+                ToolTabItem(title = strings.qiblaTab, icon = Icons.Filled.Explore, isActive = selectedTab == 2) { selectedTab = 2 }
             }
         }
 
@@ -430,8 +449,13 @@ fun DuasContent() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LazyColumnScope(duas: List<DuaItem>) {
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val speechController = rememberRegionalSpeechController()
+
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -511,6 +535,51 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
                                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                                     color = GrayText
                                 )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (item.arabic.isNotEmpty()) {
+                                    FilledTonalButton(
+                                        onClick = {
+                                            speechController.speakArabicWord(
+                                                key = "dua_ar_$index",
+                                                fullVowelArabic = item.arabic,
+                                                speed = 0.78f
+                                            )
+                                        },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = LightGreen,
+                                            contentColor = PrimaryGreen
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(strings.pronounceArabic, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                if (item.translation.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            speechController.speakTranslation(
+                                                key = "dua_tr_$index",
+                                                text = item.translation,
+                                                language = appLanguage
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Text(strings.hearMeaning, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreen)
+                                    }
+                                }
                             }
 
                             if (item.reference.isNotEmpty()) {

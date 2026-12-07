@@ -2,6 +2,7 @@ package com.noorlearn.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.model.QuranJuz
 import com.noorlearn.domain.model.Surah
@@ -15,9 +16,12 @@ import com.noorlearn.data.speech.RecitationFeedbackEngine
 import com.noorlearn.domain.usecase.SubmitRecitationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -47,7 +51,7 @@ class AyahReaderViewModel @Inject constructor(
     private val _ayahs = MutableStateFlow<List<Ayah>>(emptyList())
     val ayahs: StateFlow<List<Ayah>> = _ayahs.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(false)
+    private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
@@ -89,6 +93,15 @@ class AyahReaderViewModel @Inject constructor(
     private val _audioSurahName = MutableStateFlow("")
     val audioSurahName: StateFlow<String> = _audioSurahName.asStateFlow()
 
+    val appLanguage: StateFlow<AppLanguage> = userPreferences.appLanguage
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppLanguage.ENGLISH)
+
+    private val _regionalTranslations = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val regionalTranslations: StateFlow<Map<Int, String>> = _regionalTranslations.asStateFlow()
+
+    private val _isTranslationLoading = MutableStateFlow(false)
+    val isTranslationLoading: StateFlow<Boolean> = _isTranslationLoading.asStateFlow()
+
     private var currentSurahId: Int = 0
     private var currentUserId: String? = null
     private var isDemoUser = false
@@ -96,10 +109,11 @@ class AyahReaderViewModel @Inject constructor(
     fun loadAyahs(surahId: Int, surahName: String, initialAyahNumber: Int = 1) {
         currentSurahId = surahId
         _activeJuz.value = null
+        _ayahs.value = emptyList()
+        _isLoading.value = true
+        _error.value = null
         _audioSurahName.value = surahName
         viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
             try {
                 userPreferences.updateStreak()
                 _ayahs.value = quranRepository.getAyahs(surahId)
@@ -117,6 +131,7 @@ class AyahReaderViewModel @Inject constructor(
                     if (surahId == recommendedDailySurah.surahId) {
                         userPreferences.completeDailyJourneyTask("surah_reading")
                     }
+                    loadRegionalTranslationsForSurah(surahId)
                 }
             } catch (e: Exception) {
                 _error.value = "Failed to load ayahs: ${e.message}"
@@ -129,9 +144,10 @@ class AyahReaderViewModel @Inject constructor(
     }
 
     fun loadJuz(juzNumber: Int) {
+        _ayahs.value = emptyList()
+        _isLoading.value = true
+        _error.value = null
         viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
             try {
                 userPreferences.updateStreak()
                 val surahs = quranRepository.getSurahs()
@@ -169,6 +185,28 @@ class AyahReaderViewModel @Inject constructor(
         currentSurahId = surahId
         _audioSurahName.value = _surahMap.value[surahId]?.nameRoman ?: "Surah $surahId"
         loadAudio(surahId, _selectedReciter.value.id)
+    }
+
+    fun loadRegionalTranslationsForSurah(surahId: Int, language: AppLanguage = appLanguage.value) {
+        if (surahId <= 0) return
+        if (language == AppLanguage.ENGLISH) {
+            _regionalTranslations.value = emptyMap()
+            _isTranslationLoading.value = false
+            return
+        }
+        viewModelScope.launch {
+            _isTranslationLoading.value = true
+            try {
+                val map = quranRepository.getSurahTranslations(surahId, language)
+                val updated = _regionalTranslations.value.toMutableMap()
+                map.forEach { (ayahNum, text) ->
+                    updated[surahId * 1000 + ayahNum] = text
+                }
+                _regionalTranslations.value = updated
+            } finally {
+                _isTranslationLoading.value = false
+            }
+        }
     }
 
     fun updateLastReadAyah(surahId: Int, surahName: String, ayahNumber: Int) {
@@ -218,7 +256,10 @@ class AyahReaderViewModel @Inject constructor(
         _explanation.value = null
         _isExplaining.value = true
         viewModelScope.launch {
-            val prompt = "Explain this Qur'an verse briefly (3-4 sentences). Give the historical context and main lesson:\n\nArabic: ${ayah.arabicText}\nTranslation: ${ayah.translationEn}\n\nKeep it simple and clear."
+            val lang = userPreferences.appLanguage.first()
+            val translationHint = _regionalTranslations.value[ayah.surahId * 1000 + ayah.ayahNumber]
+                ?: ayah.translationEn
+            val prompt = "Explain this Qur'an verse briefly (3-4 simple sentences) in ${lang.aiLanguageInstruction}. Give historical context, simple Arabic root insight if helpful, and main lesson:\n\nArabic: ${ayah.arabicText}\nTranslation: $translationHint"
             val result = askChatbotUseCase(prompt)
             _explanation.value = result.getOrElse {
                 it.message ?: "Could not load explanation. Please try again."
@@ -279,6 +320,14 @@ class AyahReaderViewModel @Inject constructor(
     val activeRecitationAyahId: StateFlow<Int?> = _activeRecitationAyahId.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            userPreferences.appLanguage.collectLatest { lang ->
+                _regionalTranslations.value = emptyMap()
+                if (_activeJuz.value == null && currentSurahId > 0) {
+                    loadRegionalTranslationsForSurah(currentSurahId, lang)
+                }
+            }
+        }
         viewModelScope.launch {
             speechRecognizer.state.collect { state ->
                 if (state is SpeechState.Success) {

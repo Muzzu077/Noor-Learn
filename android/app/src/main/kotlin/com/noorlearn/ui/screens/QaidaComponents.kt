@@ -50,6 +50,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,9 +76,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.noorlearn.data.local.RegionalContentTranslations
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.QaidaChapter
 import com.noorlearn.domain.model.QaidaItem
 import com.noorlearn.domain.model.QaidaQuizQuestion
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.ArabicFontFamily
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.BorderLight
@@ -299,6 +304,13 @@ fun QaidaChapterCard(
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                val lang = LocalAppLanguage.current
+                val localizedPair = RegionalContentTranslations.translateQaidaChapter(
+                    chapterNumber = chapter.chapterNumber,
+                    fallbackTitle = chapter.title,
+                    fallbackExplanation = chapter.subtitle,
+                    language = lang
+                )
                 Text(
                     text = chapter.arabicTitle,
                     fontFamily = ArabicFontFamily,
@@ -310,7 +322,7 @@ fun QaidaChapterCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${chapter.chapterNumber}. ${chapter.title}",
+                    text = "${chapter.chapterNumber}. ${localizedPair.title}",
                     fontFamily = LibreCaslonTextFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -368,8 +380,17 @@ fun QaidaChapterCard(
 @Composable
 fun QaidaRuleBannerCard(
     chapter: QaidaChapter,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSpeakRule: ((String, AppLanguage) -> Unit)? = null
 ) {
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val localized = RegionalContentTranslations.translateQaidaChapter(
+        chapterNumber = chapter.chapterNumber,
+        fallbackTitle = chapter.title,
+        fallbackExplanation = chapter.ruleExplanation,
+        language = appLanguage
+    )
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = CardWhite,
@@ -403,20 +424,35 @@ fun QaidaRuleBannerCard(
                         style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl)
                     )
                     Text(
-                        text = chapter.subtitle,
+                        text = if (appLanguage != AppLanguage.ENGLISH) "${localized.title} • ${chapter.subtitle}" else chapter.subtitle,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = OrangeAccent
                     )
                 }
+                if (onSpeakRule != null && localized.body.isNotBlank()) {
+                    TextButton(
+                        onClick = { onSpeakRule(localized.body, appLanguage) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = strings.hearMeaning,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(strings.listenAction, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    }
+                }
             }
 
-            if (chapter.ruleExplanation.isNotBlank()) {
+            if (localized.body.isNotBlank()) {
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = DividerLight)
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = chapter.ruleExplanation,
+                    text = localized.body,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                     color = DarkText

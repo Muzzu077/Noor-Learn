@@ -35,8 +35,15 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import com.noorlearn.domain.model.AppLanguage
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
@@ -106,9 +113,20 @@ fun AyahReaderScreen(
     val recitationFeedback by viewModel.recitationFeedback.collectAsState()
     val isFeedbackLoading by viewModel.isFeedbackLoading.collectAsState()
     val activeRecitationAyahId by viewModel.activeRecitationAyahId.collectAsState()
+    val regionalTranslations by viewModel.regionalTranslations.collectAsState()
+    val isTranslationLoading by viewModel.isTranslationLoading.collectAsState()
+
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val speechController = rememberRegionalSpeechController()
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
 
     val isJuzMode = juzNumber != null
-    val listState = rememberLazyListState()
+    val listState = remember(surahId, initialAyahNumber, juzNumber) { androidx.compose.foundation.lazy.LazyListState(0, 0) }
     var scrolledToInitial by remember(surahId, initialAyahNumber, juzNumber) { mutableStateOf(false) }
     var mushafFontSizeSp by remember { mutableFloatStateOf(25f) }
     var showTajweedColors by remember { mutableStateOf(false) }
@@ -318,24 +336,35 @@ fun AyahReaderScreen(
                             )
                         }
                     } else {
-                        FilterChip(
-                            selected = showTajweedColors,
-                            onClick = { showTajweedColors = !showTajweedColors },
-                            label = {
-                                Text(
-                                    text = "Tajweed",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = LightGreen,
-                                selectedLabelColor = PrimaryGreen,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(end = 8.dp)
+                        ) {
+                            LanguageQuickChip(
+                                onClick = { showLanguageDialog = true },
                                 containerColor = BeigeBackground,
-                                labelColor = GrayText
-                            ),
-                            modifier = Modifier.padding(end = 10.dp)
-                        )
+                                contentColor = PrimaryGreen,
+                                borderColor = PrimaryGreen.copy(alpha = 0.25f)
+                            )
+                            FilterChip(
+                                selected = showTajweedColors,
+                                onClick = { showTajweedColors = !showTajweedColors },
+                                label = {
+                                    Text(
+                                        text = "Tajweed",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = LightGreen,
+                                    selectedLabelColor = PrimaryGreen,
+                                    containerColor = BeigeBackground,
+                                    labelColor = GrayText
+                                )
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -354,7 +383,7 @@ fun AyahReaderScreen(
                 .padding(padding)
         ) {
             when {
-                isLoading -> {
+                isLoading || (isJuzMode && error == null && mushafPages.isEmpty()) -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = PrimaryGreen)
                     }
@@ -390,6 +419,13 @@ fun AyahReaderScreen(
                         bookmarkedAyahIds = bookmarkedAyahIds,
                         fontSizeSp = mushafFontSizeSp,
                         listState = listState,
+                        regionalTranslations = regionalTranslations,
+                        onRequestSurahTranslation = { targetSurah ->
+                            viewModel.loadRegionalTranslationsForSurah(targetSurah, appLanguage)
+                        },
+                        onSpeakTranslation = { ayahId, trText ->
+                            speechController.speakTranslation("juz_tr_$ayahId", trText, appLanguage)
+                        },
                         onPlaySurahAudio = { targetSurahId -> viewModel.playSurahAudioInJuz(targetSurahId) },
                         onToggleBookmark = { ayahId -> viewModel.toggleBookmark(ayahId) },
                         onNavigateToJuz = navigateToJuz
@@ -397,6 +433,30 @@ fun AyahReaderScreen(
                 }
                 else -> {
                     Column(modifier = Modifier.fillMaxSize()) {
+                        if (isTranslationLoading && appLanguage != AppLanguage.ENGLISH) {
+                            LinearProgressIndicator(
+                                color = PrimaryGreen,
+                                trackColor = LightGreen,
+                                modifier = Modifier.fillMaxWidth().height(3.dp)
+                            )
+                        }
+                        speechController.speechNotice?.let { notice ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = OrangeLight,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(notice, fontSize = 11.5.sp, color = DarkText, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { speechController.openInstallVoiceData() }) {
+                                        Text("Install Voice", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                                    }
+                                }
+                            }
+                        }
                         AnimatedVisibility(visible = showTajweedColors) {
                             TajweedLegendBar(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -420,9 +480,24 @@ fun AyahReaderScreen(
 
                             itemsIndexed(ayahs, key = { _, a -> a.id }) { _, ayah ->
                                 val isActive = activeRecitationAyahId == ayah.id
+                                val localizedText = regionalTranslations[ayah.surahId * 1000 + ayah.ayahNumber]
+                                val spokenTranslation = localizedText?.takeIf { it.isNotBlank() } ?: ayah.translationEn
 
                                 AyahCard(
                                     ayah = ayah,
+                                    regionalTranslation = localizedText,
+                                    appLanguage = appLanguage,
+                                    hearMeaningLabel = strings.hearMeaning,
+                                    explainLabel = strings.explainAction,
+                                    reciteLabel = strings.reciteAction,
+                                    isSpeakingTranslation = speechController.activeKey == "ayah_tr_${ayah.id}",
+                                    isSpeakingExplanation = speechController.activeKey == "ayah_exp_${ayah.id}",
+                                    onSpeakTranslation = {
+                                        speechController.speakTranslation("ayah_tr_${ayah.id}", spokenTranslation, appLanguage)
+                                    },
+                                    onSpeakExplanation = { expText ->
+                                        speechController.speakTranslation("ayah_exp_${ayah.id}", expText, appLanguage)
+                                    },
                                     isBookmarked = ayah.id in bookmarkedAyahIds,
                                     highlightTajweed = showTajweedColors,
                                     onBookmarkToggle = { viewModel.toggleBookmark(ayah.id) },
@@ -989,9 +1064,19 @@ private fun formatTime(ms: Long): String {
     return "%d:%02d".format(minutes, seconds)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AyahCard(
     ayah: Ayah,
+    regionalTranslation: String? = null,
+    appLanguage: AppLanguage = AppLanguage.ENGLISH,
+    hearMeaningLabel: String = "Hear Meaning",
+    explainLabel: String = "Explain",
+    reciteLabel: String = "Recite",
+    isSpeakingTranslation: Boolean = false,
+    isSpeakingExplanation: Boolean = false,
+    onSpeakTranslation: () -> Unit = {},
+    onSpeakExplanation: (String) -> Unit = {},
     isBookmarked: Boolean = false,
     highlightTajweed: Boolean = false,
     onBookmarkToggle: () -> Unit = {},
@@ -1093,12 +1178,29 @@ fun AyahCard(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            // Translation
-            Text(
-                text = ayah.translationEn,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                color = GrayText
-            )
+            // Translation (selected regional language primary, English subtle reference when regional active)
+            if (!regionalTranslation.isNullOrBlank() && appLanguage != AppLanguage.ENGLISH) {
+                Text(
+                    text = regionalTranslation,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = DarkText
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = ayah.translationEn,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                    color = GrayText.copy(alpha = 0.78f)
+                )
+            } else {
+                Text(
+                    text = ayah.translationEn,
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                    color = GrayText
+                )
+            }
 
             // Tafsir
             if (ayah.tafsirShort.isNotBlank()) {
@@ -1338,12 +1440,38 @@ fun AyahCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Action row (Explain This + Recite Ayah)
-            Row(
+            // Action row (Hear Meaning + Explain This + Recite Ayah)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onSpeakTranslation() },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isSpeakingTranslation) PrimaryGreen else LightGreen
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = hearMeaningLabel,
+                            tint = if (isSpeakingTranslation) Color.White else PrimaryGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = hearMeaningLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (isSpeakingTranslation) Color.White else PrimaryGreen
+                        )
+                    }
+                }
+
                 // Explain This button
                 if (explanationText == null && !isExplainLoading && !isActiveRecitation) {
                     Surface(
@@ -1354,7 +1482,7 @@ fun AyahCard(
                         color = OrangeLight
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -1363,9 +1491,9 @@ fun AyahCard(
                                 tint = OrangeAccent,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                "Explain This",
+                                explainLabel,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = OrangeAccent
                             )
@@ -1383,7 +1511,7 @@ fun AyahCard(
                         color = LightGreenSoft
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -1392,9 +1520,9 @@ fun AyahCard(
                                 tint = PrimaryGreen,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                "Recite Ayah",
+                                reciteLabel,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = PrimaryGreen
                             )
@@ -1442,16 +1570,29 @@ fun AyahCard(
                                     color = PrimaryGreen
                                 )
                             }
-                            IconButton(
-                                onClick = onDismissExplanation,
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = "Close",
-                                    tint = GrayText,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onSpeakExplanation(explanationText) },
+                                    modifier = Modifier.size(26.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = hearMeaningLabel,
+                                        tint = if (isSpeakingExplanation) OrangeAccent else PrimaryGreen,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onDismissExplanation,
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "Close",
+                                        tint = GrayText,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))

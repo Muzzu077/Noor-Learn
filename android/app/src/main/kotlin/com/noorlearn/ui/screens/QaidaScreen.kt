@@ -80,6 +80,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.QaidaChapter
 import com.noorlearn.domain.model.QaidaItem
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.RegionalSpeechController
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.CardWhite
 import com.noorlearn.ui.theme.DarkText
@@ -110,6 +115,8 @@ fun QaidaScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val audioController = rememberQaidaAudioController()
+    val strings = LocalStrings.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf(QaidaTrackFilter.ALL) }
     var appliedInitialChapter by remember(initialChapterNumber) { mutableStateOf(false) }
 
@@ -140,16 +147,18 @@ fun QaidaScreen(
                     if (selectedChapter == null) {
                         Column {
                             Text(
-                                text = "Noorani Qaida",
+                                text = strings.qaidaTitle,
                                 fontFamily = LibreCaslonTextFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                                 color = DarkText
                             )
                             Text(
-                                text = "17 Chapters • Beginner to Tajweed",
+                                text = strings.qaidaSubtitle,
                                 fontSize = 12.sp,
-                                color = GrayText
+                                color = GrayText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     } else {
@@ -191,6 +200,13 @@ fun QaidaScreen(
                     }
                 },
                 actions = {
+                    LanguageQuickChip(
+                        onClick = { showLanguageDialog = true },
+                        containerColor = LightGreen,
+                        contentColor = PrimaryGreen,
+                        borderColor = PrimaryGreen.copy(alpha = 0.25f),
+                        modifier = Modifier.padding(end = if (selectedChapter != null) 6.dp else 12.dp)
+                    )
                     if (selectedChapter != null) {
                         Surface(
                             onClick = { viewModel.cyclePlaybackSpeed() },
@@ -300,6 +316,10 @@ fun QaidaScreen(
                 viewModel.dismissQuiz()
             }
         )
+    }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
     }
 }
 
@@ -427,6 +447,7 @@ private fun QaidaChapterReaderContent(
     var showLetterJoinSheet by remember(chapter.chapterNumber) {
         mutableStateOf(false)
     }
+    val speechController = rememberRegionalSpeechController()
 
     LaunchedEffect(audioController.playingItemId, chapter.chapterNumber) {
         val currentId = audioController.playingItemId
@@ -634,7 +655,12 @@ private fun QaidaChapterReaderContent(
                 ) {
                     item(span = { GridItemSpan(columnCount) }) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            QaidaRuleBannerCard(chapter = chapter)
+                            QaidaRuleBannerCard(
+                                chapter = chapter,
+                                onSpeakRule = { ruleText, lang ->
+                                    speechController.speakTranslation("qaida_rule_${chapter.chapterNumber}", ruleText, lang)
+                                }
+                            )
                         }
                     }
 

@@ -1,5 +1,6 @@
 package com.noorlearn.domain.repository
 
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Surah
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.model.QuranJuz
@@ -12,6 +13,9 @@ interface QuranRepository {
     suspend fun getAyahs(surahId: Int): List<Ayah>
     suspend fun getJuzList(): List<QuranJuz>
     suspend fun getAyahsByJuz(juzNumber: Int): List<Ayah>
+    suspend fun getSurahTranslations(surahId: Int, language: AppLanguage): Map<Int, String>
+    suspend fun downloadLanguagePack(language: AppLanguage): Result<Int>
+    suspend fun isLanguagePackDownloaded(language: AppLanguage): Boolean
     suspend fun getSurahAudioUrl(reciterId: Int, surahId: Int): Result<String>
     suspend fun getBookmarkedAyahIds(userId: String): Set<Int>
     suspend fun toggleBookmark(userId: String, ayahId: Int): Result<Boolean>

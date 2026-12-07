@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.BuildConfig
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.data.speech.AndroidSpeechRecognizer
+import com.noorlearn.data.speech.SpeechState
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.ChatTurn
 import com.noorlearn.domain.usecase.AskChatbotUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +33,7 @@ data class ChatMessage(
 class ChatbotViewModel @Inject constructor(
     private val askChatbotUseCase: AskChatbotUseCase,
     private val supabaseClient: SupabaseClient,
+    private val speechRecognizer: AndroidSpeechRecognizer,
     userPreferences: UserPreferencesDataStore
 ) : ViewModel() {
 
@@ -50,6 +54,26 @@ class ChatbotViewModel @Inject constructor(
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    val speechState: StateFlow<SpeechState> = speechRecognizer.state
+
+    fun startVoiceInput(language: AppLanguage) {
+        speechRecognizer.startListening(language.speechLocaleTag)
+    }
+
+    fun stopVoiceInput() {
+        speechRecognizer.stopListening()
+    }
+
+    fun resetVoiceInput() {
+        speechRecognizer.reset()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        speechRecognizer.stopListening()
+        speechRecognizer.reset()
+    }
 
     fun sendMessage(question: String) {
         if (question.isBlank() || _isLoading.value) return

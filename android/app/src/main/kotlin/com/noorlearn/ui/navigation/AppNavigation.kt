@@ -35,6 +35,10 @@ import com.noorlearn.ui.components.AppUpdateHost
 import com.noorlearn.ui.components.LocalAppTourController
 import com.noorlearn.ui.components.TourTargetId
 import com.noorlearn.ui.components.tourTarget
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalOnChangeLanguage
+import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.stringsFor
 import com.noorlearn.ui.screens.*
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.PrimaryGreen
@@ -94,6 +98,8 @@ fun AppNavigation(
     val user by authViewModel.user.collectAsState()
     val authLoading by authViewModel.isLoading.collectAsState()
     val hasCompletedOnboarding by authViewModel.hasCompletedOnboarding.collectAsState()
+    val appLanguage by authViewModel.appLanguage.collectAsState()
+    val strings = remember(appLanguage) { stringsFor(appLanguage) }
     val appTourController = remember { AppTourController() }
 
     LaunchedEffect(currentRoute) {
@@ -110,7 +116,12 @@ fun AppNavigation(
         currentRoute == "profile"
     )
 
-    CompositionLocalProvider(LocalAppTourController provides appTourController) {
+    CompositionLocalProvider(
+        LocalAppTourController provides appTourController,
+        LocalAppLanguage provides appLanguage,
+        LocalStrings provides strings,
+        LocalOnChangeLanguage provides { lang -> authViewModel.setAppLanguage(lang) }
+    ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = BeigeBackground,
@@ -129,10 +140,17 @@ fun AppNavigation(
                                     Screen.Profile -> Modifier.tourTarget(TourTargetId.NAV_PROFILE)
                                     else -> Modifier
                                 }
+                                val navTitle = when (screen) {
+                                    Screen.Home -> strings.navHome
+                                    Screen.Quran -> strings.navQuran
+                                    Screen.Journey -> strings.navJourney
+                                    Screen.Tools -> strings.navDuas
+                                    Screen.Profile -> strings.navProfile
+                                }
                                 NavigationBarItem(
                                     modifier = itemTourModifier,
-                                    icon = { Icon(screen.icon, contentDescription = screen.title) },
-                                    label = { Text(screen.title) },
+                                    icon = { Icon(screen.icon, contentDescription = navTitle) },
+                                    label = { Text(navTitle) },
                                     selected = currentDestination?.hierarchy?.any {
                                         val baseRoute = it.route?.substringBefore("?") ?: ""
                                         val screenBaseRoute = screen.route.substringBefore("?")

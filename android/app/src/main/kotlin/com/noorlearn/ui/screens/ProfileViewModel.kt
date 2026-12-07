@@ -6,7 +6,9 @@ import com.noorlearn.data.local.dao.ReflectionDao
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.data.update.AppUpdateManager
 import com.noorlearn.data.update.AppUpdateUiState
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.repository.AuthRepository
+import com.noorlearn.domain.repository.QuranRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -26,10 +29,49 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
     private val userPreferences: UserPreferencesDataStore,
     private val authRepository: AuthRepository,
+    private val quranRepository: QuranRepository,
     private val reflectionDao: ReflectionDao,
     private val appUpdateManager: AppUpdateManager,
     private val supabaseClient: SupabaseClient
 ) : ViewModel() {
+
+    val appLanguage: StateFlow<AppLanguage> = userPreferences.appLanguage
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppLanguage.ENGLISH)
+
+    private val _isDownloadingPack = MutableStateFlow(false)
+    val isDownloadingPack: StateFlow<Boolean> = _isDownloadingPack.asStateFlow()
+
+    private val _isLanguagePackDownloaded = MutableStateFlow(true)
+    val isLanguagePackDownloaded: StateFlow<Boolean> = _isLanguagePackDownloaded.asStateFlow()
+
+    private val _packStatusMessage = MutableStateFlow<String?>(null)
+    val packStatusMessage: StateFlow<String?> = _packStatusMessage.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            userPreferences.appLanguage.collectLatest { lang ->
+                _packStatusMessage.value = null
+                _isLanguagePackDownloaded.value = quranRepository.isLanguagePackDownloaded(lang)
+            }
+        }
+    }
+
+    fun downloadActiveLanguagePack() {
+        val lang = appLanguage.value
+        if (lang == AppLanguage.ENGLISH || _isDownloadingPack.value) return
+        viewModelScope.launch {
+            _isDownloadingPack.value = true
+            _packStatusMessage.value = null
+            val res = quranRepository.downloadLanguagePack(lang)
+            _isDownloadingPack.value = false
+            if (res.isSuccess) {
+                _isLanguagePackDownloaded.value = true
+                _packStatusMessage.value = "${lang.nativeName} (${res.getOrDefault(6236)} ayahs) saved offline."
+            } else {
+                _packStatusMessage.value = "Download failed. Check internet and try again."
+            }
+        }
+    }
 
     val updateState: StateFlow<AppUpdateUiState> = appUpdateManager.state
 

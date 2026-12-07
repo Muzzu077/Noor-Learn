@@ -17,8 +17,10 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -40,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.domain.model.AppLanguage
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
@@ -60,8 +66,18 @@ fun ProfileScreen(
     val isDeletingAccount by viewModel.isDeletingAccount.collectAsState()
     val accountError by viewModel.accountError.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
+    val isDownloadingPack by viewModel.isDownloadingPack.collectAsState()
+    val isLanguagePackDownloaded by viewModel.isLanguagePackDownloaded.collectAsState()
+    val packStatusMessage by viewModel.packStatusMessage.collectAsState()
 
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
 
     LaunchedEffect(isSignedOut) {
         if (isSignedOut) {
@@ -198,6 +214,29 @@ fun ProfileScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column {
+                        SettingsItem(
+                            icon = Icons.Filled.Translate,
+                            title = strings.languageTitle,
+                            subtitle = "${appLanguage.nativeName} (${appLanguage.englishName}) — Tap to switch",
+                            onClick = { showLanguageDialog = true }
+                        )
+                        if (appLanguage != AppLanguage.ENGLISH) {
+                            HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                            SettingsItem(
+                                icon = Icons.Filled.CloudDownload,
+                                title = strings.downloadOfflineQuran,
+                                subtitle = when {
+                                    isDownloadingPack -> strings.loadingTranslation
+                                    packStatusMessage != null -> packStatusMessage!!
+                                    isLanguagePackDownloaded -> strings.downloadedOfflineReady
+                                    else -> "Tap to download all 114 Surahs in ${appLanguage.nativeName}"
+                                },
+                                titleColor = if (isLanguagePackDownloaded) SuccessGreen else PrimaryGreen,
+                                iconColor = if (isLanguagePackDownloaded) SuccessGreen else PrimaryGreen,
+                                onClick = { viewModel.downloadActiveLanguagePack() }
+                            )
+                        }
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Outlined.Settings,
                             title = "Preferences",

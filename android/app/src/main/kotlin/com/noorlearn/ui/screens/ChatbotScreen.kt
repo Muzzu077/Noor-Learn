@@ -1,8 +1,13 @@
 package com.noorlearn.ui.screens
 
+import android.Manifest
 import android.content.Intent
-import android.speech.tts.TextToSpeech
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -35,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -42,9 +48,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.speech.SpeechState
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.PermissionDeniedSettingsDialog
+import com.noorlearn.ui.components.PermissionRationaleDialog
+import com.noorlearn.ui.components.findActivity
+import com.noorlearn.ui.components.openAppSettings
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +70,13 @@ fun ChatbotScreen(
     val messages by viewModel.messages.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isSignedIn by viewModel.isSignedIn.collectAsState()
+    val speechState by viewModel.speechState.collectAsState()
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
     var textState by remember { mutableStateOf(TextFieldValue("")) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showMicRationaleDialog by remember { mutableStateOf(false) }
+    var showMicSettingsDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     
@@ -63,37 +84,62 @@ fun ChatbotScreen(
     val clipboardManager = LocalClipboardManager.current
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
-    
-    // Text-To-Speech Setup
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    var ttsSpeakingMessageId by remember { mutableStateOf<String?>(null) }
+    val speechController = rememberRegionalSpeechController()
+    val isListening = speechState is SpeechState.Listening ||
+        speechState is SpeechState.PartialResult ||
+        speechState is SpeechState.Processing
 
-    DisposableEffect(context) {
-        var ttsInstance: TextToSpeech? = null
-        ttsInstance = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ttsInstance?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
-                    override fun onDone(utteranceId: String?) {
-                        coroutineScope.launch {
-                            ttsSpeakingMessageId = null
-                        }
-                    }
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        coroutineScope.launch {
-                            ttsSpeakingMessageId = null
-                        }
-                    }
-                })
-            }
-        }
-        tts = ttsInstance
+    DisposableEffect(Unit) {
         onDispose {
-            ttsInstance?.stop()
-            ttsInstance?.shutdown()
+            viewModel.stopVoiceInput()
+            viewModel.resetVoiceInput()
         }
     }
+
+    LaunchedEffect(speechState) {
+        when (val s = speechState) {
+            is SpeechState.PartialResult -> {
+                if (s.text.isNotBlank()) {
+                    textState = TextFieldValue(s.text, TextRange(s.text.length))
+                }
+            }
+            is SpeechState.Success -> {
+                if (s.text.isNotBlank()) {
+                    textState = TextFieldValue(s.text, TextRange(s.text.length))
+                }
+                viewModel.resetVoiceInput()
+            }
+            is SpeechState.Error -> {
+                if (s.message.isNotBlank()) {
+                    Toast.makeText(context, s.message, Toast.LENGTH_SHORT).show()
+                }
+                viewModel.resetVoiceInput()
+            }
+            else -> Unit
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted ->
+            if (isGranted) {
+                viewModel.startVoiceInput(appLanguage)
+            } else {
+                val activity = context.findActivity()
+                val canAskAgain = activity != null &&
+                    ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO)
+                if (canAskAgain) {
+                    Toast.makeText(
+                        context,
+                        "Microphone permission is required for voice questions.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    showMicSettingsDialog = true
+                }
+            }
+        }
+    )
 
     LaunchedEffect(messages.size, isLoading, isImeVisible) {
         if (messages.isNotEmpty()) {
@@ -103,16 +149,12 @@ fun ChatbotScreen(
     }
 
     val speakToggle = { messageId: String, text: String ->
-        if (ttsSpeakingMessageId == messageId) {
-            tts?.stop()
-            ttsSpeakingMessageId = null
-        } else {
-            tts?.stop()
-            val cleanText = text.replace("**", "").replace("*", "")
-            tts?.language = Locale.US
-            tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, messageId)
-            ttsSpeakingMessageId = messageId
-        }
+        val cleanText = text.replace("**", "").replace("*", "")
+        speechController.speakTranslation(
+            key = messageId,
+            text = cleanText,
+            language = appLanguage
+        )
     }
 
     Scaffold(
@@ -147,8 +189,8 @@ fun ChatbotScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                "Online Islamic Companion",
-                                color = Color.White.copy(alpha = 0.65f),
+                                strings.aiSubtitle,
+                                color = Color.White.copy(alpha = 0.72f),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
@@ -164,11 +206,14 @@ fun ChatbotScreen(
                     }
                 },
                 actions = {
+                    LanguageQuickChip(
+                        onClick = { showLanguageDialog = true },
+                        modifier = Modifier.padding(end = if (messages.isEmpty()) 12.dp else 4.dp)
+                    )
                     if (messages.isNotEmpty()) {
                         IconButton(onClick = { 
                             viewModel.clearChat()
-                            tts?.stop()
-                            ttsSpeakingMessageId = null
+                            speechController.stop()
                         }) {
                             Icon(
                                 imageVector = Icons.Rounded.Delete,
@@ -263,7 +308,7 @@ fun ChatbotScreen(
                         Spacer(modifier = Modifier.height(28.dp))
                         
                         Text(
-                            "Suggested Questions",
+                            strings.suggestedQuestionsTitle,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 color = DarkText,
                                 fontWeight = FontWeight.Bold
@@ -271,7 +316,7 @@ fun ChatbotScreen(
                             modifier = Modifier.padding(bottom = 12.dp)
                         )
                         
-                        SuggestionGrid { suggestion ->
+                        SuggestionGrid(suggestions = strings.suggestedQuestions) { suggestion ->
                             if (isSignedIn) {
                                 viewModel.sendMessage(suggestion)
                             } else {
@@ -297,7 +342,7 @@ fun ChatbotScreen(
                             val shareIntent = Intent.createChooser(sendIntent, null)
                             context.startActivity(shareIntent)
                         },
-                        isSpeaking = ttsSpeakingMessageId == message.id,
+                        isSpeaking = speechController.activeKey == message.id,
                         onSpeakToggle = {
                             speakToggle(message.id, message.text)
                         }
@@ -339,6 +384,42 @@ fun ChatbotScreen(
                 }
             }
 
+            val notice = speechController.speechNotice
+            if (notice != null) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = GoldLight,
+                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = notice,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = DarkText,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { speechController.openInstallVoiceData() },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text("Install Voice", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                        }
+                        IconButton(
+                            onClick = { speechController.clearNotice() },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Dismiss", modifier = Modifier.size(16.dp), tint = GrayText)
+                        }
+                    }
+                }
+            }
+
             // Floating Input bar or Sign-in Banner for Guest Mode
             Box(
                 modifier = Modifier
@@ -360,7 +441,7 @@ fun ChatbotScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "Sign in to chat with Noor AI",
+                                text = strings.chatSignInTitle,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = DarkText
                             )
@@ -376,7 +457,7 @@ fun ChatbotScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Sign In with Google / Email", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(strings.signInAction, color = Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -400,7 +481,14 @@ fun ChatbotScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 10.dp),
-                                placeholder = { Text("Type your question...", color = LightGrayText, fontSize = 15.sp) },
+                                placeholder = {
+                                    Text(
+                                        if (isListening) "${strings.speakQuestionHint} (${appLanguage.nativeName})..." else strings.typeQuestionHint,
+                                        color = if (isListening) PrimaryGreen else LightGrayText,
+                                        fontSize = 14.sp,
+                                        maxLines = 1
+                                    )
+                                },
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                 maxLines = 4,
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -411,6 +499,48 @@ fun ChatbotScreen(
                                     unfocusedContainerColor = Color.Transparent
                                 )
                             )
+
+                            IconButton(
+                                onClick = {
+                                    if (isListening) {
+                                        viewModel.stopVoiceInput()
+                                    } else {
+                                        val granted = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (granted) {
+                                            viewModel.startVoiceInput(appLanguage)
+                                        } else {
+                                            val activity = context.findActivity()
+                                            if (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+                                                    activity,
+                                                    Manifest.permission.RECORD_AUDIO
+                                                )
+                                            ) {
+                                                showMicRationaleDialog = true
+                                            } else {
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(
+                                        color = if (isListening) OrangeAccent.copy(alpha = 0.16f) else LightGreenSoft,
+                                        shape = CircleShape
+                                    )
+                            ) {
+                                Icon(
+                                    imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                                    contentDescription = strings.speakQuestionHint,
+                                    tint = if (isListening) OrangeAccent else PrimaryGreen,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(6.dp))
 
                             val canSend = textState.text.isNotBlank() && !isLoading
                             IconButton(
@@ -442,6 +572,35 @@ fun ChatbotScreen(
                 }
             }
         }
+    }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
+
+    if (showMicRationaleDialog) {
+        PermissionRationaleDialog(
+            title = "Microphone Access for Voice Questions",
+            message = "NoorLearn uses your microphone to transcribe your question in ${appLanguage.nativeName} or English.",
+            confirmLabel = "Allow Microphone",
+            onConfirm = {
+                showMicRationaleDialog = false
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            },
+            onDismiss = { showMicRationaleDialog = false }
+        )
+    }
+
+    if (showMicSettingsDialog) {
+        PermissionDeniedSettingsDialog(
+            title = "Enable Microphone in Settings",
+            message = "Microphone permission is currently disabled. Open app settings to allow voice input.",
+            onOpenSettings = {
+                showMicSettingsDialog = false
+                openAppSettings(context)
+            },
+            onDismiss = { showMicSettingsDialog = false }
+        )
     }
 }
 
@@ -521,7 +680,14 @@ fun TypingIndicator(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SuggestionGrid(onSuggestionClick: (String) -> Unit) {
+fun SuggestionGrid(
+    suggestions: List<String> = emptyList(),
+    onSuggestionClick: (String) -> Unit
+) {
+    val q1 = suggestions.getOrNull(0) ?: "Tell me about Surah Al-Fatiha"
+    val q2 = suggestions.getOrNull(1) ?: "What are the 5 pillars of Islam?"
+    val q3 = suggestions.getOrNull(2) ?: "How to perform Wudu properly?"
+    val q4 = suggestions.getOrNull(3) ?: "Share a hadith about patience"
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -530,21 +696,21 @@ fun SuggestionGrid(onSuggestionClick: (String) -> Unit) {
             Box(modifier = Modifier.weight(1f)) {
                 SuggestionCard(
                     category = "QUR'AN TAFSIR",
-                    text = "Tell me about Surah Al-Fatiha",
+                    text = q1,
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
                     iconBg = GoldLight,
                     iconTint = GoldAccent,
-                    onClick = { onSuggestionClick("Tell me about Surah Al-Fatiha") }
+                    onClick = { onSuggestionClick(q1) }
                 )
             }
             Box(modifier = Modifier.weight(1f)) {
                 SuggestionCard(
                     category = "FIVE PILLARS",
-                    text = "What are the 5 pillars of Islam?",
+                    text = q2,
                     icon = Icons.Rounded.Star,
                     iconBg = LightGreenSoft,
                     iconTint = PrimaryGreen,
-                    onClick = { onSuggestionClick("What are the 5 pillars of Islam?") }
+                    onClick = { onSuggestionClick(q2) }
                 )
             }
         }
@@ -555,21 +721,21 @@ fun SuggestionGrid(onSuggestionClick: (String) -> Unit) {
             Box(modifier = Modifier.weight(1f)) {
                 SuggestionCard(
                     category = "PURITY & WUDU",
-                    text = "How to perform Wudu properly?",
+                    text = q3,
                     icon = Icons.Rounded.Opacity,
                     iconBg = Color(0xFFE8F4FD),
                     iconTint = InfoBlue,
-                    onClick = { onSuggestionClick("How to perform Wudu properly?") }
+                    onClick = { onSuggestionClick(q3) }
                 )
             }
             Box(modifier = Modifier.weight(1f)) {
                 SuggestionCard(
                     category = "HADITH & SUNNAH",
-                    text = "Share a hadith about patience",
+                    text = q4,
                     icon = Icons.Rounded.Favorite,
                     iconBg = OrangeLight,
                     iconTint = OrangeAccent,
-                    onClick = { onSuggestionClick("Share a hadith about patience") }
+                    onClick = { onSuggestionClick(q4) }
                 )
             }
         }

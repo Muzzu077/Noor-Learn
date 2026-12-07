@@ -2,6 +2,7 @@ package com.noorlearn.data.remote
 
 import com.noorlearn.BuildConfig
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.ChatTurn
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -137,14 +138,23 @@ CRITICAL RULES:
             }
         val conversation = trimmedHistory + ChatTurn(role = "user", content = sanitizedQuestion)
         val level = userPreferences.learningLevel.first() ?: "Beginner"
+        val activeLanguage = userPreferences.appLanguage.first()
 
         val dynamicSystemPrompt = buildString {
             append(SYSTEM_PROMPT)
+            append("\n\nNLP & Multilingual Understanding Rules:")
+            append("\n• Understand natural everyday questions written in English, Telugu (తెలుగు), Tenglish (Telugu typed in English letters), Hindi (हिन्दी), Hinglish, Tamil (தமிழ்), Tanglish, Urdu (اردو), Roman Urdu, or Arabic.")
+            if (activeLanguage != AppLanguage.ENGLISH) {
+                append("\n• CRITICAL OUTPUT LANGUAGE: Reply clearly and warmly in ${activeLanguage.aiLanguageInstruction}. Keep Arabic Qur'an/Dua terms with clear phonetic pronunciation in ${activeLanguage.englishName} script so the learner reads easily without needing English fluency.")
+            } else {
+                append("\n• If the user writes in another language (e.g. Telugu, Hindi, Tamil, or Urdu), reply naturally in that same language.")
+            }
+            append("\n• When the user asks about an Arabic word or verse, naturally break down its 3-letter root, letter-by-letter pronunciation hint, and everyday meaning.")
             append("\n\nContext: The user's current Arabic learning level is '$level'. ")
             if (level == "Beginner") {
-                append("Explain concepts in very simple terms. Always use English transliterations for Arabic words. Do not use complex Fiqh terminology without basic explanations. Strongly encourage the user.")
+                append("Explain concepts in very simple terms with clear pronunciation hints for Arabic words. Strongly encourage the user.")
             } else if (level == "Advanced") {
-                append("The user is advanced. You may use deep academic Fiqh/Tafsir terminology. Provide exact linguistic breakdowns of Arabic words if relevant.")
+                append("The user is advanced. You may use deeper academic Fiqh/Tafsir terminology and exact morphological Arabic breakdowns when helpful.")
             }
         }
 

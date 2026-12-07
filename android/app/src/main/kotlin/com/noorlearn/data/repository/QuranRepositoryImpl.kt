@@ -2,6 +2,7 @@ package com.noorlearn.data.repository
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Surah
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.model.QuranJuz
@@ -11,8 +12,10 @@ import com.noorlearn.domain.model.RecitationLog
 import com.noorlearn.domain.repository.QuranRepository
 import com.noorlearn.data.local.dao.SurahDao
 import com.noorlearn.data.local.dao.AyahDao
+import com.noorlearn.data.local.dao.AyahTranslationDao
 import com.noorlearn.data.local.entity.SurahEntity
 import com.noorlearn.data.local.entity.AyahEntity
+import com.noorlearn.data.local.entity.AyahTranslationEntity
 import com.noorlearn.data.remote.dto.AyahDto
 import com.noorlearn.data.remote.dto.BookmarkDto
 import com.noorlearn.data.remote.dto.SurahDto
@@ -30,10 +33,20 @@ import com.noorlearn.data.local.dao.ReflectionDao
 import com.noorlearn.data.local.entity.ReflectionEntity
 import com.noorlearn.domain.model.Reflection
 
+internal fun sanitizeQuranTranslation(raw: String): String {
+    if (raw.isBlank()) return ""
+    return raw
+        .replace(Regex("<sup[^>]*>.*?</sup>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+        .replace(Regex("<[^>]+>"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
 class QuranRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val surahDao: SurahDao,
     private val ayahDao: AyahDao,
+    private val ayahTranslationDao: AyahTranslationDao,
     private val reflectionDao: ReflectionDao,
     private val supabaseClient: SupabaseClient,
     private val quranDataIngestor: QuranDataIngestor
@@ -148,6 +161,80 @@ class QuranRepositoryImpl @Inject constructor(
             endAyah = juz.endAyahNumber
         ).map { it.toDomain() }
     }
+
+    override suspend fun getSurahTranslations(surahId: Int, language: AppLanguage): Map<Int, String> =
+        withContext(Dispatchers.IO) {
+            val editionId = language.quranComTranslationId ?: return@withContext emptyMap()
+            val cached = ayahTranslationDao.getTranslationsBySurah(surahId, language.code)
+            if (cached.isNotEmpty()) {
+                return@withContext cached.associate { it.ayahNumber to it.translatedText }
+            }
+            try {
+                val surahAyahs = getAyahs(surahId)
+                if (surahAyahs.isEmpty()) return@withContext emptyMap()
+                val response = httpClient.get(
+                    "https://api.quran.com/api/v4/quran/translations/$editionId?chapter_number=$surahId"
+                )
+                val translationsArray = JSONObject(response.bodyAsText()).optJSONArray("translations")
+                    ?: return@withContext emptyMap()
+                val count = minOf(surahAyahs.size, translationsArray.length())
+                val entities = ArrayList<AyahTranslationEntity>(count)
+                val result = LinkedHashMap<Int, String>(count)
+                for (i in 0 until count) {
+                    val ayahNum = surahAyahs[i].ayahNumber
+                    val clean = sanitizeQuranTranslation(translationsArray.getJSONObject(i).optString("text", ""))
+                    if (clean.isNotBlank()) {
+                        entities.add(AyahTranslationEntity(surahId, ayahNum, language.code, clean))
+                        result[ayahNum] = clean
+                    }
+                }
+                if (entities.isNotEmpty()) {
+                    ayahTranslationDao.insertAll(entities)
+                }
+                result
+            } catch (e: Exception) {
+                android.util.Log.w("QuranRepo", "Could not fetch ${language.code} translation for Surah $surahId", e)
+                emptyMap()
+            }
+        }
+
+    override suspend fun downloadLanguagePack(language: AppLanguage): Result<Int> =
+        withContext(Dispatchers.IO) {
+            val editionId = language.quranComTranslationId ?: return@withContext Result.success(6236)
+            try {
+                populateFromAssetsIfNeeded()
+                val existingCount = ayahTranslationDao.countByLanguage(language.code)
+                if (existingCount >= 6236) {
+                    return@withContext Result.success(existingCount)
+                }
+                val allAyahs = ayahDao.getAyahsInRange(1, 1, 114, 6)
+                if (allAyahs.size < 6236) {
+                    return@withContext Result.failure(IllegalStateException("Base Qur'an catalog not ready"))
+                }
+                val response = httpClient.get("https://api.quran.com/api/v4/quran/translations/$editionId")
+                val translationsArray = JSONObject(response.bodyAsText()).optJSONArray("translations")
+                    ?: return@withContext Result.failure(IllegalStateException("Invalid translation payload"))
+                val count = minOf(allAyahs.size, translationsArray.length())
+                val entities = ArrayList<AyahTranslationEntity>(count)
+                for (i in 0 until count) {
+                    val ayah = allAyahs[i]
+                    val clean = sanitizeQuranTranslation(translationsArray.getJSONObject(i).optString("text", ""))
+                    if (clean.isNotBlank()) {
+                        entities.add(AyahTranslationEntity(ayah.surahId, ayah.ayahNumber, language.code, clean))
+                    }
+                }
+                entities.chunked(1000).forEach { ayahTranslationDao.insertAll(it) }
+                Result.success(entities.size)
+            } catch (e: Exception) {
+                android.util.Log.e("QuranRepo", "Failed downloading ${language.code} offline pack", e)
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun isLanguagePackDownloaded(language: AppLanguage): Boolean =
+        withContext(Dispatchers.IO) {
+            language.quranComTranslationId == null || ayahTranslationDao.countByLanguage(language.code) >= 6200
+        }
 
     override suspend fun getSurahAudioUrl(reciterId: Int, surahId: Int): Result<String> =
         withContext(Dispatchers.IO) {

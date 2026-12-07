@@ -37,8 +37,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.model.Surah
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -165,11 +168,16 @@ fun JuzMushafView(
     bookmarkedAyahIds: Set<Int>,
     fontSizeSp: Float,
     listState: LazyListState,
+    regionalTranslations: Map<Int, String> = emptyMap(),
+    onRequestSurahTranslation: (Int) -> Unit = {},
+    onSpeakTranslation: (Int, String) -> Unit = { _, _ -> },
     onPlaySurahAudio: (Int) -> Unit,
     onToggleBookmark: (Int) -> Unit,
     onNavigateToJuz: (Int) -> Unit
 ) {
     var sheetPage by remember { mutableStateOf<JuzMushafPage?>(null) }
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
     val coroutineScope = rememberCoroutineScope()
     val surahJumpTargets = remember(juzPages) { buildJuzSurahJumpTargets(juzPages) }
     val activeSurahId by remember(juzPages, listState) {
@@ -177,6 +185,19 @@ fun JuzMushafView(
             juzPages.getOrNull(listState.firstVisibleItemIndex.coerceIn(0, (juzPages.size - 1).coerceAtLeast(0)))
                 ?.surahId
         }
+    }
+
+    LaunchedEffect(juzNumber, juzPages.size) {
+        if (juzPages.isNotEmpty()) {
+            listState.scrollToItem(0)
+        }
+    }
+
+    if (juzPages.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = PrimaryGreen)
+        }
+        return
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -234,7 +255,10 @@ fun JuzMushafView(
                     fontSizeSp = fontSizeSp,
                     hasBookmarkedVerse = page.ayahs.any { it.id in bookmarkedAyahIds },
                     onPlaySurahAudio = { onPlaySurahAudio(page.surahId) },
-                    onOpenPageBookmarks = { sheetPage = page }
+                    onOpenPageBookmarks = {
+                        sheetPage = page
+                        onRequestSurahTranslation(page.surahId)
+                    }
                 )
             }
 
@@ -250,6 +274,9 @@ fun JuzMushafView(
     sheetPage?.let { activePage ->
         val sheetSurah = surahMap[activePage.surahId]
         val surahName = sheetSurah?.nameRoman ?: "Surah ${activePage.surahId}"
+        LaunchedEffect(activePage.surahId, appLanguage) {
+            onRequestSurahTranslation(activePage.surahId)
+        }
         ModalBottomSheet(
             onDismissRequest = { sheetPage = null },
             containerColor = MushafPaper,
@@ -302,46 +329,70 @@ fun JuzMushafView(
                 ) {
                     items(activePage.ayahs, key = { it.id }) { ayah ->
                         val isSaved = ayah.id in bookmarkedAyahIds
+                        val trText = regionalTranslations[ayah.surahId * 1000 + ayah.ayahNumber]
+                            ?.takeIf { it.isNotBlank() }
+                            ?: ayah.translationEn
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = Color.White,
                             border = BorderStroke(1.dp, DividerLight)
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(CircleShape)
-                                        .background(LightGreen),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(LightGreen),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${ayah.ayahNumber}",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            color = PrimaryGreen
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = "${ayah.ayahNumber}",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = PrimaryGreen
+                                        text = ayah.arabicText,
+                                        fontFamily = ArabicFontFamily,
+                                        fontSize = 18.sp,
+                                        lineHeight = 30.sp,
+                                        color = MushafInk,
+                                        textAlign = TextAlign.Right,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    IconButton(onClick = { onSpeakTranslation(ayah.id, trText) }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = strings.hearMeaning,
+                                            tint = PrimaryGreen,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    IconButton(onClick = { onToggleBookmark(ayah.id) }) {
+                                        Icon(
+                                            imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                                            contentDescription = if (isSaved) "Remove bookmark" else "Save bookmark",
+                                            tint = if (isSaved) MushafMarkerGold else GrayText
+                                        )
+                                    }
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = ayah.arabicText,
-                                    fontFamily = ArabicFontFamily,
-                                    fontSize = 18.sp,
-                                    lineHeight = 30.sp,
-                                    color = MushafInk,
-                                    textAlign = TextAlign.Right,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(onClick = { onToggleBookmark(ayah.id) }) {
-                                    Icon(
-                                        imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                                        contentDescription = "Bookmark verse ${ayah.ayahNumber}",
-                                        tint = if (isSaved) GoldAccent else GrayText
+                                if (trText.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = trText,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 18.sp,
+                                        color = GrayText
                                     )
                                 }
                             }

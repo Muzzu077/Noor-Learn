@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,9 +35,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.VocabularyWord
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.RegionalSpeechController
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,34 +70,36 @@ fun VocabularyBuilderScreen(
     val activeWord = filteredWords.getOrNull(safeIndex)
     val dueCount = remember(words) { words.count { it.isDueForReview } }
 
-    // Arabic TextToSpeech for offline/local word & phrase pronunciation
-    val context = LocalContext.current
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(context) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                val res = engine?.setLanguage(Locale.forLanguageTag("ar-SA"))
-                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    engine?.setLanguage(Locale.forLanguageTag("ar"))
-                }
-            }
-        }
-        tts = engine
-        onDispose {
-            engine?.stop()
-            engine?.shutdown()
-        }
-    }
+    val activeLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val speechController: RegionalSpeechController = rememberRegionalSpeechController()
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
-    val speakArabic: (String) -> Unit = { text ->
-        if (text.isNotBlank()) {
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vocab_${System.currentTimeMillis()}")
-        }
+    val speakArabicWord: (VocabularyWord) -> Unit = { word ->
+        speechController.speakArabicWord(
+            key = "vocab_word_${word.id}",
+            fullVowelArabic = word.ttsText,
+            qariAudioUrl = word.audioUrl,
+            speed = 0.72f
+        )
+    }
+    val spellArabicLetters: (VocabularyWord) -> Unit = { word ->
+        speechController.spellArabicLetters(
+            key = "vocab_spell_${word.id}",
+            arabicText = word.arabic
+        )
+    }
+    val speakMeaning: (String, String) -> Unit = { key, text ->
+        speechController.speakTranslation(key = key, text = text, language = activeLanguage)
     }
 
     LaunchedEffect(safeIndex, selectedFilter) {
         isFlipped = false
+        speechController.stop()
+    }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
     }
 
     Scaffold(
@@ -101,13 +108,13 @@ fun VocabularyBuilderScreen(
                 title = {
                     Column {
                         Text(
-                            "Arabic Word Builder",
+                            strings.wordBuilderTitle,
                             fontWeight = FontWeight.Bold,
                             color = PrimaryGreen,
-                            fontSize = 19.sp
+                            fontSize = 18.sp
                         )
                         Text(
-                            "${words.count { it.isMastered }} / ${words.size} Mastered \u2022 $dueCount due today",
+                            "${words.count { it.isMastered }} / ${words.size} • $dueCount due",
                             fontSize = 11.5.sp,
                             color = GrayText
                         )
@@ -119,9 +126,16 @@ fun VocabularyBuilderScreen(
                     }
                 },
                 actions = {
+                    LanguageQuickChip(
+                        onClick = { showLanguageDialog = true },
+                        containerColor = BeigeBackground,
+                        contentColor = PrimaryGreen,
+                        borderColor = PrimaryGreen.copy(alpha = 0.25f),
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
                     if (words.size >= 4) {
                         FilledTonalButton(
-                            onClick = { viewModel.startQuiz(filteredWords) },
+                            onClick = { viewModel.startQuiz(filteredWords, activeLanguage) },
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = LightGreen,
                                 contentColor = PrimaryGreen
@@ -132,7 +146,7 @@ fun VocabularyBuilderScreen(
                         ) {
                             Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Quiz", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(strings.wordBuilderQuizHint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 },
@@ -190,6 +204,26 @@ fun VocabularyBuilderScreen(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
+
+                speechController.speechNotice?.let { notice ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = OrangeLight,
+                        border = BorderStroke(1.dp, OrangeAccent.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(notice, fontSize = 11.5.sp, color = DarkText, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { speechController.openInstallVoiceData() }) {
+                                Text("Install Voice", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                            }
+                        }
+                    }
+                }
 
                 // Progress Summary Card
                 val masteredCount = words.count { it.isMastered }
@@ -267,7 +301,7 @@ fun VocabularyBuilderScreen(
                                     Text("Browse All")
                                 }
                                 Button(
-                                    onClick = { viewModel.startQuiz(words) },
+                                    onClick = { viewModel.startQuiz(words, activeLanguage) },
                                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                                 ) {
                                     Text("Start Quiz", color = Color.White)
@@ -286,7 +320,7 @@ fun VocabularyBuilderScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(335.dp)
+                            .height(370.dp)
                             .graphicsLayer {
                                 rotationY = rotation
                                 cameraDistance = 12f * density
@@ -300,12 +334,34 @@ fun VocabularyBuilderScreen(
                         if (rotation <= 90f) {
                             VocabCardFront(
                                 word = activeWord,
-                                onSpeak = { speakArabic(activeWord.ttsText) }
+                                activeLanguage = activeLanguage,
+                                hearMeaningLabel = strings.hearMeaning,
+                                pronounceLabel = strings.pronounceArabic,
+                                spellLettersLabel = strings.spellLetters,
+                                onSpeak = { speakArabicWord(activeWord) },
+                                onSpellLetters = { spellArabicLetters(activeWord) },
+                                onSpeakMeaning = {
+                                    speakMeaning("meaning_${activeWord.id}", activeWord.meaningFor(activeLanguage))
+                                }
                             )
                         } else {
                             VocabCardBack(
                                 word = activeWord,
-                                onSpeakExample = { speakArabic(activeWord.exampleArabic) }
+                                activeLanguage = activeLanguage,
+                                hearMeaningLabel = strings.hearMeaning,
+                                onSpeakExampleArabic = {
+                                    speechController.speakArabicWord(
+                                        key = "vocab_ex_ar_${activeWord.id}",
+                                        fullVowelArabic = activeWord.exampleArabic,
+                                        speed = 0.78f
+                                    )
+                                },
+                                onSpeakExampleTranslation = {
+                                    speakMeaning(
+                                        "ex_tr_${activeWord.id}",
+                                        activeWord.exampleTranslationFor(activeLanguage)
+                                    )
+                                }
                             )
                         }
                     }
@@ -384,11 +440,11 @@ fun VocabularyBuilderScreen(
     if (quizQuestions.isNotEmpty()) {
         VocabQuizDialog(
             questions = quizQuestions,
-            onSpeakArabic = speakArabic,
+            onSpeakArabic = { word -> speakArabicWord(word) },
             onAnswer = { wordId, isCorrect ->
                 viewModel.recordStudyOutcome(wordId, remembered = isCorrect)
             },
-            onRetry = { viewModel.startQuiz(filteredWords) },
+            onRetry = { viewModel.startQuiz(filteredWords, activeLanguage) },
             onDismiss = { viewModel.dismissQuiz() }
         )
     }
@@ -397,12 +453,18 @@ fun VocabularyBuilderScreen(
 @Composable
 private fun VocabCardFront(
     word: VocabularyWord,
-    onSpeak: () -> Unit
+    activeLanguage: AppLanguage,
+    hearMeaningLabel: String,
+    pronounceLabel: String,
+    spellLettersLabel: String,
+    onSpeak: () -> Unit,
+    onSpellLetters: () -> Unit,
+    onSpeakMeaning: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp),
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -476,28 +538,70 @@ private fun VocabCardFront(
             }
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilledTonalButton(
-                onClick = onSpeak,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = LightGreen,
-                    contentColor = PrimaryGreen
-                ),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Pronounce", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                FilledTonalButton(
+                    onClick = onSpeak,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = LightGreen,
+                        contentColor = PrimaryGreen
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(pronounceLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = onSpellLetters,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f)),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(spellLettersLabel, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreenDeep)
+                }
             }
-            Text(
-                text = "Tap card to flip",
-                style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
-                color = GrayText
-            )
+            if (activeLanguage != AppLanguage.ENGLISH) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = BeigeBackground,
+                    modifier = Modifier.clickable(onClick = onSpeakMeaning)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = hearMeaningLabel,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "${word.meaningFor(activeLanguage)} • $hearMeaningLabel",
+                            fontSize = 11.5.sp,
+                            color = DarkText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "Tap card to see meaning & hear translation",
+                    style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
+                    color = GrayText
+                )
+            }
         }
     }
 }
@@ -505,13 +609,16 @@ private fun VocabCardFront(
 @Composable
 private fun VocabCardBack(
     word: VocabularyWord,
-    onSpeakExample: () -> Unit
+    activeLanguage: AppLanguage,
+    hearMeaningLabel: String,
+    onSpeakExampleArabic: () -> Unit,
+    onSpeakExampleTranslation: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { rotationY = 180f }
-            .padding(20.dp),
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -524,14 +631,22 @@ private fun VocabCardBack(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = word.english,
-            fontSize = 24.sp,
+            text = word.meaningFor(activeLanguage),
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = DarkText,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
+        if (activeLanguage != AppLanguage.ENGLISH) {
+            Text(
+                text = word.english,
+                fontSize = 12.sp,
+                color = GrayText,
+                textAlign = TextAlign.Center
+            )
+        }
 
         if (word.rootLetters.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -542,9 +657,9 @@ private fun VocabCardBack(
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         HorizontalDivider(color = DividerLight)
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -556,13 +671,22 @@ private fun VocabCardBack(
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = GrayText
             )
-            IconButton(onClick = onSpeakExample, modifier = Modifier.size(28.dp)) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = "Listen example",
-                    tint = PrimaryGreen,
-                    modifier = Modifier.size(18.dp)
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onSpeakExampleArabic, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = "Listen Arabic example",
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                TextButton(
+                    onClick = onSpeakExampleTranslation,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.height(28.dp)
+                ) {
+                    Text(hearMeaningLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreen)
+                }
             }
         }
 
@@ -583,7 +707,7 @@ private fun VocabCardBack(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = word.exampleTranslation,
+            text = word.exampleTranslationFor(activeLanguage),
             style = MaterialTheme.typography.bodySmall,
             color = DarkText,
             textAlign = TextAlign.Left,
@@ -597,7 +721,7 @@ private fun VocabCardBack(
 @Composable
 private fun VocabQuizDialog(
     questions: List<VocabQuizQuestion>,
-    onSpeakArabic: (String) -> Unit,
+    onSpeakArabic: (VocabularyWord) -> Unit,
     onAnswer: (Int, Boolean) -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit
@@ -677,7 +801,7 @@ private fun VocabQuizDialog(
                                 color = OrangeAccent,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            TextButton(onClick = { onSpeakArabic(active.word.ttsText) }) {
+                            TextButton(onClick = { onSpeakArabic(active.word) }) {
                                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Listen", color = PrimaryGreen, fontSize = 12.sp)

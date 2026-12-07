@@ -8,14 +8,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,7 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.RegionalContentTranslations
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Hadith
+import com.noorlearn.ui.components.LanguageQuickChip
+import com.noorlearn.ui.components.LanguageSelectionDialog
+import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,11 +52,29 @@ fun HadithHubScreen(
     val explanation by viewModel.explanation.collectAsState()
     val isExplaining by viewModel.isExplaining.collectAsState()
 
+    val appLanguage = LocalAppLanguage.current
+    val strings = LocalStrings.current
+    val speechController = rememberRegionalSpeechController()
+    var showLanguageDialog by remember { mutableStateOf(false) }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(onDismiss = { showLanguageDialog = false })
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Hadith Collection", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Text(strings.hadithTitle, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                },
+                actions = {
+                    LanguageQuickChip(
+                        onClick = { showLanguageDialog = true },
+                        containerColor = BeigeBackground,
+                        contentColor = PrimaryGreen,
+                        borderColor = PrimaryGreen.copy(alpha = 0.25f),
+                        modifier = Modifier.padding(end = 10.dp)
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { 
@@ -120,8 +144,23 @@ fun HadithHubScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(hadiths, key = { it.id }) { hadith ->
+                            val localizedText = RegionalContentTranslations.translateHadith(
+                                hadithId = hadith.id,
+                                fallbackEn = hadith.translationEn,
+                                language = appLanguage
+                            )
                             HadithCard(
                                 hadith = hadith,
+                                localizedTranslation = localizedText,
+                                appLanguage = appLanguage,
+                                hearMeaningLabel = strings.hearMeaning,
+                                explainLabel = strings.explainAction,
+                                onSpeakMeaning = {
+                                    speechController.speakTranslation("hadith_tr_${hadith.id}", localizedText, appLanguage)
+                                },
+                                onSpeakExplanation = { expText ->
+                                    speechController.speakTranslation("hadith_exp_${hadith.id}", expText, appLanguage)
+                                },
                                 onExplainClick = { viewModel.explainHadith(hadith) },
                                 isExplainLoading = isExplaining && explainHadithId == hadith.id,
                                 explanationText = if (explainHadithId == hadith.id) explanation else null,
@@ -135,9 +174,16 @@ fun HadithHubScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HadithCard(
     hadith: Hadith,
+    localizedTranslation: String = hadith.translationEn,
+    appLanguage: AppLanguage = AppLanguage.ENGLISH,
+    hearMeaningLabel: String = "Hear Meaning",
+    explainLabel: String = "Explain This",
+    onSpeakMeaning: () -> Unit = {},
+    onSpeakExplanation: (String) -> Unit = {},
     onExplainClick: () -> Unit = {},
     isExplainLoading: Boolean = false,
     explanationText: String? = null,
@@ -201,10 +247,18 @@ fun HadithCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = hadith.translationEn,
+                text = localizedTranslation,
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
                 color = DarkText
             )
+            if (appLanguage != AppLanguage.ENGLISH && localizedTranslation != hadith.translationEn) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = hadith.translationEn,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                    color = GrayText
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
             Row(
@@ -230,32 +284,62 @@ fun HadithCard(
                 }
             }
 
-            // AI Explanation Section
-            if (explanationText == null && !isExplainLoading) {
-                Spacer(modifier = Modifier.height(16.dp))
+            // Hear Meaning + AI Explanation Section
+            Spacer(modifier = Modifier.height(14.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Surface(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .clickable { onExplainClick() },
+                        .clickable { onSpeakMeaning() },
                     shape = RoundedCornerShape(20.dp),
-                    color = OrangeLight
+                    color = LightGreen
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Filled.AutoAwesome,
-                            contentDescription = null,
-                            tint = OrangeAccent,
+                            Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = hearMeaningLabel,
+                            tint = PrimaryGreen,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            "Explain This",
+                            hearMeaningLabel,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = OrangeAccent
+                            color = PrimaryGreen
                         )
+                    }
+                }
+                if (explanationText == null && !isExplainLoading) {
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { onExplainClick() },
+                        shape = RoundedCornerShape(20.dp),
+                        color = OrangeLight
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                tint = OrangeAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                explainLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = OrangeAccent
+                            )
+                        }
                     }
                 }
             }
@@ -299,16 +383,29 @@ fun HadithCard(
                                     color = PrimaryGreen
                                 )
                             }
-                            IconButton(
-                                onClick = onDismissExplanation,
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = "Close",
-                                    tint = GrayText,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onSpeakExplanation(explanationText) },
+                                    modifier = Modifier.size(26.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = hearMeaningLabel,
+                                        tint = PrimaryGreen,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onDismissExplanation,
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "Close",
+                                        tint = GrayText,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))

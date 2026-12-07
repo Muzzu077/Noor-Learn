@@ -187,9 +187,14 @@ fun JuzMushafView(
         }
     }
 
+    var didResetInitialScroll by remember(juzNumber) { mutableStateOf(false) }
+
     LaunchedEffect(juzNumber, juzPages.size) {
-        if (juzPages.isNotEmpty()) {
-            listState.scrollToItem(0)
+        if (juzPages.isNotEmpty() && !didResetInitialScroll) {
+            didResetInitialScroll = true
+            if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
+                listState.scrollToItem(0)
+            }
         }
     }
 

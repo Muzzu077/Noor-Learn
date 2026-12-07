@@ -200,15 +200,14 @@ fun AyahReaderScreen(
 
     LaunchedEffect(surahId, surahName, initialAyahNumber, juzNumber) {
         if (juzNumber != null) {
-            listState.scrollToItem(0)
             viewModel.loadJuz(juzNumber)
         } else {
             viewModel.loadAyahs(surahId, surahName, initialAyahNumber)
         }
     }
 
-    LaunchedEffect(ayahs, initialAyahNumber, juzNumber) {
-        if (!isJuzMode && !scrolledToInitial && ayahs.isNotEmpty() && initialAyahNumber > 1) {
+    LaunchedEffect(ayahs, isLoading, initialAyahNumber, juzNumber) {
+        if (!isJuzMode && !isLoading && !scrolledToInitial && ayahs.isNotEmpty() && initialAyahNumber > 1) {
             val ayahIdx = ayahs.indexOfFirst { it.ayahNumber == initialAyahNumber }
             if (ayahIdx >= 0) {
                 val listIdx = if (surahId != 9) ayahIdx + 1 else ayahIdx

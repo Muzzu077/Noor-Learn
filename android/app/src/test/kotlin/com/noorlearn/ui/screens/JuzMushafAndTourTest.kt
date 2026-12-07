@@ -1,15 +1,35 @@
 package com.noorlearn.ui.screens
 
 import androidx.compose.ui.geometry.Rect
+import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.data.speech.AndroidSpeechRecognizer
+import com.noorlearn.data.speech.SpeechState
+import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Ayah
+import com.noorlearn.domain.model.QuranJuz
+import com.noorlearn.domain.model.Surah
+import com.noorlearn.domain.repository.QuranRepository
+import com.noorlearn.domain.usecase.AskChatbotUseCase
+import com.noorlearn.domain.usecase.SubmitRecitationUseCase
 import com.noorlearn.ui.components.AppTourController
 import com.noorlearn.ui.components.DEFAULT_APP_TOUR_STEPS
 import com.noorlearn.ui.components.computePaddedTourTargetRect
 import com.noorlearn.ui.components.shouldPlaceTourTooltipAbove
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 
 class JuzMushafAndTourTest {
 
@@ -155,5 +175,66 @@ class JuzMushafAndTourTest {
         val completed = controller.nextStep(total)
         assertTrue(completed)
         assertFalse(controller.isTourVisible)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `AyahReaderViewModel loadJuz transitions isLoading to false and loads Juz ayahs cleanly`() = runTest {
+        val dispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        try {
+            val quranRepo = mock(QuranRepository::class.java)
+            val askChatbot = mock(AskChatbotUseCase::class.java)
+            val userPrefs = mock(UserPreferencesDataStore::class.java)
+            val speech = mock(AndroidSpeechRecognizer::class.java)
+            val submitRecitation = mock(SubmitRecitationUseCase::class.java)
+
+            `when`(speech.state).thenReturn(MutableStateFlow(SpeechState.Idle))
+            `when`(userPrefs.appLanguage).thenReturn(flowOf(AppLanguage.ENGLISH))
+            `when`(userPrefs.userId).thenReturn(flowOf(null))
+            `when`(userPrefs.bookmarkedAyahIds).thenReturn(flowOf(emptySet()))
+
+            val juz1 = QuranJuz(
+                juzNumber = 1,
+                nameEnglish = "Alif Laam Meem",
+                nameArabic = "الجزء ١ • الم",
+                startSurahId = 1,
+                startSurahName = "Al-Fatihah",
+                startAyahNumber = 1,
+                endSurahId = 2,
+                endSurahName = "Al-Baqarah",
+                endAyahNumber = 141,
+                totalAyahs = 148,
+                surahCount = 2
+            )
+            val surah1 = Surah(1, "The Opening", "Al-Fatihah", "الفاتحة", "Meccan", 7, "Opening")
+            val expectedAyahs = listOf(sampleAyah(1, surahId = 1, ayahNumber = 1), sampleAyah(2, surahId = 1, ayahNumber = 2))
+
+            `when`(quranRepo.getSurahs()).thenReturn(listOf(surah1))
+            `when`(quranRepo.getJuzList()).thenReturn(listOf(juz1))
+            `when`(quranRepo.getAyahsByJuz(1)).thenReturn(expectedAyahs)
+            `when`(quranRepo.getSurahAudioUrl(7, 1)).thenReturn(Result.failure(Exception("offline")))
+
+            val vm = AyahReaderViewModel(quranRepo, askChatbot, userPrefs, speech, submitRecitation)
+            assertTrue(vm.isLoading.value)
+
+            vm.loadJuz(1)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(vm.isLoading.value)
+            assertNull(vm.error.value)
+            assertEquals(juz1, vm.activeJuz.value)
+            assertEquals(expectedAyahs, vm.ayahs.value)
+
+            `when`(quranRepo.getAyahsByJuz(2)).thenReturn(emptyList())
+            vm.loadJuz(2)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(vm.isLoading.value)
+            assertTrue(vm.ayahs.value.isEmpty())
+            assertTrue(vm.error.value?.contains("Juz 2") == true)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 }

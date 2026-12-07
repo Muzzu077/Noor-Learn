@@ -406,7 +406,7 @@ fun DashboardScreen(
                                 key = "home_spotlight_ar_${spotlightWord.id}",
                                 fullVowelArabic = spotlightWord.ttsText,
                                 qariAudioUrl = spotlightWord.audioUrl,
-                                speed = 0.72f
+                                speed = 0.90f
                             )
                         },
                         onSpeakMeaning = {

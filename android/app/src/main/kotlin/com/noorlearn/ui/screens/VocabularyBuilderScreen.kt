@@ -80,7 +80,7 @@ fun VocabularyBuilderScreen(
             key = "vocab_word_${word.id}",
             fullVowelArabic = word.ttsText,
             qariAudioUrl = word.audioUrl,
-            speed = 0.72f
+            speed = 0.90f
         )
     }
     val spellArabicLetters: (VocabularyWord) -> Unit = { word ->
@@ -335,11 +335,19 @@ fun VocabularyBuilderScreen(
                             VocabCardFront(
                                 word = activeWord,
                                 activeLanguage = activeLanguage,
+                                activeAudioKey = speechController.activeKey,
                                 hearMeaningLabel = strings.hearMeaning,
                                 pronounceLabel = strings.pronounceArabic,
                                 spellLettersLabel = strings.spellLetters,
+                                stopLabel = strings.stopAction,
                                 onSpeak = { speakArabicWord(activeWord) },
                                 onSpellLetters = { spellArabicLetters(activeWord) },
+                                onSpeakRootLetter = { letterIdx, ch ->
+                                    speechController.spellArabicLetters(
+                                        key = "vocab_root_${activeWord.id}_$letterIdx",
+                                        arabicText = ch
+                                    )
+                                },
                                 onSpeakMeaning = {
                                     speakMeaning("meaning_${activeWord.id}", activeWord.meaningFor(activeLanguage))
                                 }
@@ -353,7 +361,7 @@ fun VocabularyBuilderScreen(
                                     speechController.speakArabicWord(
                                         key = "vocab_ex_ar_${activeWord.id}",
                                         fullVowelArabic = activeWord.exampleArabic,
-                                        speed = 0.78f
+                                        speed = 0.90f
                                     )
                                 },
                                 onSpeakExampleTranslation = {
@@ -454,11 +462,14 @@ fun VocabularyBuilderScreen(
 private fun VocabCardFront(
     word: VocabularyWord,
     activeLanguage: AppLanguage,
+    activeAudioKey: String?,
     hearMeaningLabel: String,
     pronounceLabel: String,
     spellLettersLabel: String,
+    stopLabel: String,
     onSpeak: () -> Unit,
     onSpellLetters: () -> Unit,
+    onSpeakRootLetter: (Int, String) -> Unit,
     onSpeakMeaning: () -> Unit
 ) {
     Column(
@@ -519,17 +530,21 @@ private fun VocabCardFront(
                         style = MaterialTheme.typography.labelSmall,
                         color = GrayText
                     )
-                    rootParts.forEach { ch ->
+                    rootParts.forEachIndexed { idx, ch ->
+                        val isRootPlaying = activeAudioKey == "vocab_root_${word.id}_$idx"
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = OrangeLight
+                            color = if (isRootPlaying) PrimaryGreen else OrangeLight,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onSpeakRootLetter(idx, ch) }
                         ) {
                             Text(
                                 text = ch,
                                 fontFamily = ArabicFontFamily,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = PrimaryGreenDeep,
+                                color = if (isRootPlaying) Color.White else PrimaryGreenDeep,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -543,6 +558,8 @@ private fun VocabCardFront(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val isWordPlaying = activeAudioKey == "vocab_word_${word.id}"
+            val isSpellPlaying = activeAudioKey == "vocab_spell_${word.id}"
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -550,23 +567,31 @@ private fun VocabCardFront(
                 FilledTonalButton(
                     onClick = onSpeak,
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = LightGreen,
-                        contentColor = PrimaryGreen
+                        containerColor = if (isWordPlaying) PrimaryGreen else LightGreen,
+                        contentColor = if (isWordPlaying) Color.White else PrimaryGreen
                     ),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listen", modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text(pronounceLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (isWordPlaying) stopLabel else pronounceLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 OutlinedButton(
                     onClick = onSpellLetters,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (isSpellPlaying) GoldLight else Color.Transparent
+                    ),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, if (isSpellPlaying) PrimaryGreen else GoldAccent.copy(alpha = 0.6f)),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text(spellLettersLabel, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = PrimaryGreenDeep)
+                    Text(
+                        text = if (isSpellPlaying) stopLabel else spellLettersLabel,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSpellPlaying) PrimaryGreen else PrimaryGreenDeep
+                    )
                 }
             }
             if (activeLanguage != AppLanguage.ENGLISH) {

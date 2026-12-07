@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,7 +42,7 @@ private val LETTER_MP3_MAP: Map<Char, String> = mapOf(
     'ة' to "qaida_audio/taa.mp3",
     'ث' to "qaida_audio/tha.mp3",
     'ج' to "qaida_audio/jeem.mp3",
-    'ح' to "qaida_audio/haa.mp3",
+    'ح' to "qaida_audio/ha.mp3",
     'خ' to "qaida_audio/khaa.mp3",
     'د' to "qaida_audio/dal.mp3",
     'ذ' to "qaida_audio/dhal.mp3",
@@ -61,20 +62,73 @@ private val LETTER_MP3_MAP: Map<Char, String> = mapOf(
     'ل' to "qaida_audio/laam.mp3",
     'م' to "qaida_audio/meem.mp3",
     'ن' to "qaida_audio/noon.mp3",
-    'ه' to "qaida_audio/ha.mp3",
+    'ه' to "qaida_audio/haa.mp3",
     'و' to "qaida_audio/waw.mp3",
-    'ي' to "qaida_audio/yaa.mp3",
-    'ى' to "qaida_audio/yaa.mp3"
+    'ي' to "qaida_audio/yaa.mp3"
 )
+
+private val ARABIC_PAUSE_MARKS_REGEX = Regex("[\\u06D6-\\u06ED\\u0640]")
+
+internal fun normalizeArabicForSpeech(text: String): String {
+    if (text.isBlank()) return ""
+    return text
+        .replace(ARABIC_PAUSE_MARKS_REGEX, "")
+        .replace("ى\u0670", "ى")
+        .replace("\u0670", "ا")
+        .replace("ٱ", "ا")
+        .replace("ى\u0651", "ي\u0651")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
+internal fun sanitizeTranslationForSpeech(text: String, language: AppLanguage): String {
+    if (text.isBlank()) return ""
+    val pauseSep = if (language == AppLanguage.URDU) "، " else ", "
+    return text
+        .replace(Regex("<[^>]*>"), " ")
+        .replace(" / ", pauseSep)
+        .replace("/", pauseSep)
+        .replace(" • ", pauseSep)
+        .replace("•", pauseSep)
+        .replace("(", pauseSep)
+        .replace(")", " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .trimEnd(',', '،')
+        .trim()
+}
 
 internal fun arabicWordToLetterAssetUris(arabicText: String): List<String> {
     if (arabicText.isBlank()) return emptyList()
     val uris = mutableListOf<String>()
-    for (ch in arabicText) {
-        val asset = LETTER_MP3_MAP[ch]
-        if (asset != null) {
-            uris.add("asset:///$asset")
+    var i = 0
+    while (i < arabicText.length) {
+        val ch = arabicText[i]
+        val next = arabicText.getOrNull(i + 1)
+        val prev = arabicText.getOrNull(i - 1)
+        when {
+            ch == 'ى' && next == '\u0670' -> {
+                uris.add("asset:///qaida_audio/alif.mp3")
+                i += 2
+                continue
+            }
+            ch == 'ى' -> {
+                val asset = if (next == '\u0651' || prev == '\u0650') {
+                    "qaida_audio/yaa.mp3"
+                } else {
+                    "qaida_audio/alif.mp3"
+                }
+                uris.add("asset:///$asset")
+            }
+            ch == '\u0670' -> uris.add("asset:///qaida_audio/alif.mp3")
+            else -> {
+                val asset = LETTER_MP3_MAP[ch]
+                if (asset != null) {
+                    uris.add("asset:///$asset")
+                }
+            }
         }
+        i++
     }
     return uris
 }
@@ -95,9 +149,10 @@ class RegionalSpeechController internal constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var ttsEngine: TextToSpeech? = null
     private var ttsInitialized = false
+    private var pendingOnTtsReady: (() -> Unit)? = null
     private var pendingFallbackArabic: String? = null
     private var pendingFallbackKey: String? = null
-    private var pendingFallbackSpeed: Float = 0.72f
+    private var pendingFallbackSpeed: Float = 0.90f
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build().apply {
         val attributes = AudioAttributes.Builder()
@@ -155,6 +210,10 @@ class RegionalSpeechController internal constructor(
                             }
                         }
                     })
+                    pendingOnTtsReady?.let { action ->
+                        pendingOnTtsReady = null
+                        action()
+                    }
                 }
             }
         }
@@ -165,7 +224,7 @@ class RegionalSpeechController internal constructor(
         key: String,
         fullVowelArabic: String,
         qariAudioUrl: String? = null,
-        speed: Float = 0.72f
+        speed: Float = 0.90f
     ) {
         if (activeKey == key) {
             stop()
@@ -207,14 +266,14 @@ class RegionalSpeechController internal constructor(
             activeKey = key
             pendingFallbackArabic = arabicText
             pendingFallbackKey = key
-            pendingFallbackSpeed = 0.65f
+            pendingFallbackSpeed = 0.90f
             exoPlayer.setMediaItems(uris.map { MediaItem.fromUri(it) })
-            exoPlayer.setPlaybackSpeed(0.88f)
+            exoPlayer.setPlaybackSpeed(0.95f)
             exoPlayer.prepare()
             exoPlayer.play()
         } catch (e: Exception) {
             Log.w("RegionalSpeech", "Asset letter spelling failed, using slow TTS", e)
-            speakArabicTtsInternal(key, arabicText, 0.65f)
+            speakArabicTtsInternal(key, arabicText, 0.88f)
         }
     }
 
@@ -222,19 +281,19 @@ class RegionalSpeechController internal constructor(
         key: String,
         text: String,
         language: AppLanguage,
-        speed: Float = 0.92f
+        speed: Float = 0.95f
     ) {
         if (activeKey == key) {
             stop()
             return
         }
         stop()
-        val cleanText = text.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+        val cleanText = sanitizeTranslationForSpeech(text, language)
         if (cleanText.isBlank()) return
 
         val engine = ttsEngine
         if (engine == null || !ttsInitialized) {
-            speechNotice = "Speech engine is initializing. Please try again."
+            pendingOnTtsReady = { speakTranslation(key, text, language, speed) }
             return
         }
 
@@ -244,16 +303,7 @@ class RegionalSpeechController internal constructor(
             else -> listOf(language.toTtsLocale(), Locale.forLanguageTag(language.code))
         }
 
-        var supported = false
-        for (locale in candidates) {
-            val res = engine.setLanguage(locale)
-            if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
-                supported = true
-                break
-            }
-        }
-
-        if (!supported) {
+        if (!applyBestVoice(engine, candidates)) {
             missingVoiceLanguage = language
             speechNotice = "${language.nativeName} (${language.englishName}) offline speech voice is not downloaded on this phone yet."
             return
@@ -271,22 +321,49 @@ class RegionalSpeechController internal constructor(
         }
     }
 
+    private fun applyBestVoice(engine: TextToSpeech, candidates: List<Locale>): Boolean {
+        val availableVoices = runCatching { engine.voices }.getOrNull().orEmpty()
+        for (locale in candidates) {
+            val matchingVoice = availableVoices
+                .filter { v ->
+                    v.locale.language.equals(locale.language, ignoreCase = true) &&
+                        (locale.country.isBlank() || v.locale.country.equals(locale.country, ignoreCase = true)) &&
+                        engine.isLanguageAvailable(v.locale) >= TextToSpeech.LANG_AVAILABLE
+                }
+                .sortedWith(
+                    compareBy<Voice> { it.isNetworkConnectionRequired }
+                        .thenByDescending { it.quality }
+                )
+                .firstOrNull()
+            if (matchingVoice != null) {
+                val res = engine.setVoice(matchingVoice)
+                if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
+                    return true
+                }
+            }
+            val langRes = engine.setLanguage(locale)
+            if (langRes != TextToSpeech.LANG_MISSING_DATA && langRes != TextToSpeech.LANG_NOT_SUPPORTED) {
+                return true
+            }
+        }
+        return false
+    }
+
     private fun speakArabicTtsInternal(key: String, text: String, speed: Float) {
-        val clean = text.trim()
+        val clean = normalizeArabicForSpeech(text)
         if (clean.isBlank()) {
             activeKey = null
             return
         }
         val engine = ttsEngine
         if (engine == null || !ttsInitialized) {
-            activeKey = null
+            pendingOnTtsReady = { speakArabicTtsInternal(key, text, speed) }
             return
         }
-        val primary = engine.setLanguage(Locale.forLanguageTag("ar-SA"))
-        val ok = if (primary == TextToSpeech.LANG_MISSING_DATA || primary == TextToSpeech.LANG_NOT_SUPPORTED) {
-            val sec = engine.setLanguage(Locale.forLanguageTag("ar"))
-            sec != TextToSpeech.LANG_MISSING_DATA && sec != TextToSpeech.LANG_NOT_SUPPORTED
-        } else true
+        val ok = applyBestVoice(
+            engine,
+            listOf(Locale.forLanguageTag("ar-SA"), Locale.forLanguageTag("ar-XA"), Locale.forLanguageTag("ar"))
+        )
 
         if (!ok) {
             speechNotice = "Install Arabic Text-to-Speech voice in Android Settings for spoken Arabic."
@@ -328,6 +405,7 @@ class RegionalSpeechController internal constructor(
 
     fun stop() {
         activeKey = null
+        pendingOnTtsReady = null
         pendingFallbackArabic = null
         try {
             exoPlayer.stop()

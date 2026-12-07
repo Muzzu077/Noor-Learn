@@ -6,6 +6,8 @@ import com.noorlearn.data.repository.sanitizeQuranTranslation
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.ui.components.arabicWordToLetterAssetUris
+import com.noorlearn.ui.components.normalizeArabicForSpeech
+import com.noorlearn.ui.components.sanitizeTranslationForSpeech
 import com.noorlearn.ui.localization.stringsFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -169,12 +171,22 @@ class Priority2And3Test {
         val raw = File(resolveAssetsDir(), "arabic_vocabulary.json").readText()
         val catalog = parseVocabularyCatalog(raw)
 
-        assertTrue(catalog.all { it.ttsText.isNotBlank() })
+        assertTrue(catalog.all { it.ttsText.isNotBlank() && !it.ttsText.contains("ىا") && !it.ttsText.contains('\u0670') && !it.ttsText.contains('ٱ') })
         assertTrue(catalog.all { it.meaningTe.isNotBlank() && it.meaningHi.isNotBlank() && it.meaningTa.isNotBlank() && it.meaningUr.isNotBlank() })
         assertTrue(catalog.all { it.exampleTe.isNotBlank() && it.exampleHi.isNotBlank() && it.exampleTa.isNotBlank() && it.exampleUr.isNotBlank() })
+        assertTrue(
+            "Expected concise matched example translations without full-verse bloat",
+            catalog.all { w ->
+                val maxAllowed = (w.exampleTranslation.length * 3).coerceAtLeast(140)
+                w.exampleTe.length <= maxAllowed &&
+                    w.exampleHi.length <= maxAllowed &&
+                    w.exampleTa.length <= maxAllowed &&
+                    w.exampleUr.length <= maxAllowed
+            }
+        )
 
         val wbwWords = catalog.filter { it.audioUrl != null }
-        assertTrue(wbwWords.isNotEmpty())
+        assertEquals(24, wbwWords.size)
         assertTrue(wbwWords.all { it.audioUrl!!.startsWith("https://audio.qurancdn.com/wbw/") && it.audioUrl!!.endsWith(".mp3") })
 
         val first = catalog.first()
@@ -208,9 +220,48 @@ class Priority2And3Test {
             mapped
         )
 
+        // Verify Haa (ح -> ha.mp3), Ha (ه -> haa.mp3), Dagger Alif (ٰ), and Alif Maqsura (ىٰ)
+        assertEquals(
+            listOf(
+                "asset:///qaida_audio/raa.mp3",
+                "asset:///qaida_audio/ha.mp3",
+                "asset:///qaida_audio/meem.mp3",
+                "asset:///qaida_audio/alif.mp3",
+                "asset:///qaida_audio/noon.mp3"
+            ),
+            arabicWordToLetterAssetUris("رَحْمَٰن")
+        )
+        assertEquals(
+            listOf(
+                "asset:///qaida_audio/taa.mp3",
+                "asset:///qaida_audio/qaaf.mp3",
+                "asset:///qaida_audio/waw.mp3",
+                "asset:///qaida_audio/alif.mp3"
+            ),
+            arabicWordToLetterAssetUris("تَقْوَىٰ")
+        )
+        assertEquals(
+            listOf(
+                "asset:///qaida_audio/noon.mp3",
+                "asset:///qaida_audio/ba.mp3",
+                "asset:///qaida_audio/yaa.mp3"
+            ),
+            arabicWordToLetterAssetUris("نَبِىّ")
+        )
+        assertEquals(listOf("asset:///qaida_audio/haa.mp3"), arabicWordToLetterAssetUris("ه"))
+
+        val qaidaRaw = File(assetsDir, "noorani_qaida.json").readText()
+        assertTrue(qaidaRaw.contains("\"id\": \"ch1_6\"") && qaidaRaw.contains("\"arabic\": \"ح\""))
+        assertTrue(Regex("\"id\": \"ch1_6\"[\\s\\S]{0,300}\"qaida_audio/ha\\.mp3\"").containsMatchIn(qaidaRaw))
+        assertTrue(Regex("\"id\": \"ch1_26\"[\\s\\S]{0,300}\"qaida_audio/haa\\.mp3\"").containsMatchIn(qaidaRaw))
+
+        assertEquals("رَحْمَان", normalizeArabicForSpeech("رَحْمَٰن ۖ"))
+        assertEquals("تَقْوَى", normalizeArabicForSpeech("تَقْوَىٰ"))
+        assertEquals("ప్రభువు, పోషకుడు", sanitizeTranslationForSpeech("ప్రభువు / పోషకుడు", AppLanguage.TELUGU))
+
         val catalog = parseVocabularyCatalog(File(assetsDir, "arabic_vocabulary.json").readText())
         catalog.forEach { word ->
-            val uris = arabicWordToLetterAssetUris(word.ttsText)
+            val uris = arabicWordToLetterAssetUris(word.arabic)
             assertTrue("Expected letter audio mapping for ${word.arabic}", uris.isNotEmpty())
             uris.forEach { uri ->
                 val relativePath = uri.removePrefix("asset:///")

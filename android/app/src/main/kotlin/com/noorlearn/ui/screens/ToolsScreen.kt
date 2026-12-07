@@ -548,7 +548,7 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
                                             speechController.speakArabicWord(
                                                 key = "dua_ar_$index",
                                                 fullVowelArabic = item.arabic,
-                                                speed = 0.78f
+                                                speed = 0.90f
                                             )
                                         },
                                         colors = ButtonDefaults.filledTonalButtonColors(

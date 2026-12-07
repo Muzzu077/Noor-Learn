@@ -76,7 +76,7 @@
           "pronunciationTip": "Clean breathy constriction from the middle of the throat.",
           "ruleTag": "Throat",
           "audioAssets": [
-            "qaida_audio/haa.mp3"
+            "qaida_audio/ha.mp3"
           ],
           "audioUrls": [],
           "ttsText": "حاء"
@@ -316,7 +316,7 @@
           "pronunciationTip": "Open airy breath from the deepest part of the throat near chest.",
           "ruleTag": "Throat",
           "audioAssets": [
-            "qaida_audio/ha.mp3"
+            "qaida_audio/haa.mp3"
           ],
           "audioUrls": [],
           "ttsText": "هاء"
@@ -438,7 +438,7 @@
           "ruleTag": "Spelling",
           "audioAssets": [
             "qaida_audio/laam.mp3",
-            "qaida_audio/haa.mp3"
+            "qaida_audio/ha.mp3"
           ],
           "audioUrls": [],
           "ttsText": "لام حاء"
@@ -622,7 +622,7 @@
           "ruleTag": "Spelling",
           "audioAssets": [
             "qaida_audio/laam.mp3",
-            "qaida_audio/ha.mp3"
+            "qaida_audio/haa.mp3"
           ],
           "audioUrls": [],
           "ttsText": "لام هاء"
@@ -634,7 +634,7 @@
           "pronunciationTip": "Haa sits cleanly atop Meem before resting on Daal.",
           "ruleTag": "Spelling",
           "audioAssets": [
-            "qaida_audio/haa.mp3",
+            "qaida_audio/ha.mp3",
             "qaida_audio/meem.mp3",
             "qaida_audio/dal.mp3"
           ],
@@ -677,7 +677,7 @@
           "ruleTag": "Spelling",
           "audioAssets": [
             "qaida_audio/sheen.mp3",
-            "qaida_audio/ha.mp3",
+            "qaida_audio/haa.mp3",
             "qaida_audio/dal.mp3"
           ],
           "audioUrls": [],

@@ -20,6 +20,7 @@ scripts/__pycache__/
 *.jks
 *.keystore
 *.b64
+android/app/google-services.json
 
 # OS
 .DS_Store

@@ -32,17 +32,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.noorlearn.BuildConfig
+import com.noorlearn.data.local.LegalContentTranslations
+import com.noorlearn.domain.model.AppLanguage
+import com.noorlearn.ui.localization.LocalAppLanguage
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.CardWhite
 import com.noorlearn.ui.theme.DarkText
 import com.noorlearn.ui.theme.GrayText
 import com.noorlearn.ui.theme.LightGreen
-import com.noorlearn.ui.theme.PrimaryGreen
+import com.noorlearn.ui.theme.PrimaryTextAccent
+import com.noorlearn.ui.theme.UrduFontFamily
 import com.noorlearn.ui.theme.gridBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,8 +55,16 @@ fun LegalScreen(
     navController: NavController,
     initialSection: String = "privacy"
 ) {
+    val appLanguage = LocalAppLanguage.current
     var selectedSection by remember(initialSection) {
         mutableStateOf(if (initialSection.equals("terms", ignoreCase = true)) "terms" else "privacy")
+    }
+    val sections = remember(selectedSection, appLanguage) {
+        if (selectedSection == "privacy") {
+            LegalContentTranslations.privacySections(appLanguage)
+        } else {
+            LegalContentTranslations.termsSections(appLanguage)
+        }
     }
 
     Scaffold(
@@ -60,7 +72,7 @@ fun LegalScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (selectedSection == "privacy") "Privacy Policy" else "Terms & Disclaimer",
+                        text = tr(if (selectedSection == "privacy") "Privacy Policy" else "Terms & AI Disclaimer"),
                         fontWeight = FontWeight.Bold,
                         color = DarkText
                     )
@@ -69,7 +81,7 @@ fun LegalScreen(
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = tr("Back"),
                             tint = DarkText
                         )
                     }
@@ -96,58 +108,33 @@ fun LegalScreen(
                 FilterChip(
                     selected = selectedSection == "privacy",
                     onClick = { selectedSection = "privacy" },
-                    label = { Text("Privacy Policy") },
+                    label = { Text(tr("Privacy Policy")) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = LightGreen,
-                        selectedLabelColor = PrimaryGreen
+                        selectedLabelColor = PrimaryTextAccent
                     )
                 )
                 FilterChip(
                     selected = selectedSection == "terms",
                     onClick = { selectedSection = "terms" },
-                    label = { Text("Terms & AI Disclaimer") },
+                    label = { Text(tr("Terms & AI Disclaimer")) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = LightGreen,
-                        selectedLabelColor = PrimaryGreen
+                        selectedLabelColor = PrimaryTextAccent
                     )
                 )
             }
 
-            if (selectedSection == "privacy") {
+            sections.forEach { (title, body) ->
                 LegalSectionCard(
-                    title = "1. Information We Collect",
-                    body = "When you create an account with email or Google Sign-In, NoorLearn stores your basic account identifier, display name, learning preferences, bookmarks, reflections journal entries, and recitation progress so your learning journey stays synced across sessions."
-                )
-                LegalSectionCard(
-                    title = "2. Permissions & On-Device Privacy",
-                    body = "• Microphone (RECORD_AUDIO): Used strictly when you tap Recite to run real-time speech recognition feedback. Raw audio is not uploaded or sold.\n" +
-                        "• Location (ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION): Used strictly on your device to calculate your Qibla compass bearing and local prayer schedule. Your coordinates are not tracked in the background or shared with advertisers."
-                )
-                LegalSectionCard(
-                    title = "3. AI Companion & Data Protection",
-                    body = "Questions you send to the NoorLearn AI companion are transmitted over encrypted HTTPS through authenticated backend endpoints solely to generate your educational response. We do not sell personal data or display third-party behavioral ad trackers."
-                )
-                LegalSectionCard(
-                    title = "4. Account & Data Deletion",
-                    body = "You may permanently delete your account and associated cloud data at any time from Profile -> Delete Account. Account deletion removes your profile, bookmarks, reflections journal entries, recitation logs, and authentication record."
-                )
-            } else {
-                LegalSectionCard(
-                    title = "1. Islamic Educational Purpose & AI Disclaimer",
-                    body = "NoorLearn and its AI companion are designed for general Islamic education, Qur'an reading practice, and Arabic vocabulary building. AI-generated explanations may occasionally contain errors and do not constitute formal religious rulings (fatwa) or scholarly legal advice. Always verify important rulings with the Qur'an, authentic Hadith, and qualified Islamic scholars."
-                )
-                LegalSectionCard(
-                    title = "2. Account & Acceptable Use",
-                    body = "You are responsible for safeguarding access to your signed-in account and using the AI assistant respectfully. Automated abuse, scraping, or attempts to bypass backend rate limits may result in temporary or permanent restriction."
-                )
-                LegalSectionCard(
-                    title = "3. Content Accuracy & Offline Calculations",
-                    body = "Prayer times and Qibla bearings are computed mathematically from your location and device sensors. Always allow a cautious buffer around local mosque timetables and calibrate your compass if magnetic interference is present."
+                    title = title,
+                    body = body,
+                    appLanguage = appLanguage
                 )
             }
 
             Text(
-                text = "NoorLearn v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • Contact: support@noorlearn.app",
+                text = "NoorLearn v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) • ${tr("Contact:")} support@noorlearn.app",
                 style = MaterialTheme.typography.labelMedium,
                 color = GrayText,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
@@ -160,8 +147,10 @@ fun LegalScreen(
 @Composable
 private fun LegalSectionCard(
     title: String,
-    body: String
+    body: String,
+    appLanguage: AppLanguage
 ) {
+    val bodyFont = if (appLanguage == AppLanguage.URDU) UrduFontFamily else MaterialTheme.typography.bodyMedium.fontFamily
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -176,13 +165,16 @@ private fun LegalSectionCard(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = PrimaryGreen
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = bodyFont
+                ),
+                color = PrimaryTextAccent
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF374151)
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = bodyFont),
+                color = DarkText
             )
         }
     }

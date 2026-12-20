@@ -60,10 +60,21 @@ jobs:
 
       - name: Compute monotonic release version
         run: |
-          VERSION_CODE=$((10 + GITHUB_RUN_NUMBER))
-          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          VERSION_CODE=$((25 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.5.${GITHUB_RUN_NUMBER}"
           echo "APP_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "APP_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+
+      - name: Decode optional Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_B64" | tr -d ' \n\r\t' | base64 --decode > android/app/google-services.json
+            echo "Firebase google-services.json configured — FCM enabled in release build."
+          else
+            echo "GOOGLE_SERVICES_JSON_BASE64 not set — building with offline AlarmManager + Supabase announcement polling."
+          fi
 
       - name: Accept Android SDK licenses and ensure platform 36
         run: |

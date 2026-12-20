@@ -27,6 +27,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.notifications.CloudNotificationChecker
+import com.noorlearn.notifications.CloudPushManager
 import com.noorlearn.notifications.ReminderNotifications
 import com.noorlearn.notifications.ReminderScheduler
 import com.noorlearn.ui.navigation.AppNavigation
@@ -35,6 +36,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.handleDeeplinks
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -113,6 +115,11 @@ class MainActivity : ComponentActivity() {
             }
             runCatching {
                 CloudNotificationChecker.checkWhenOnline(applicationContext, userPreferences)
+            }
+            runCatching {
+                val lang = userPreferences.appLanguage.first()
+                CloudPushManager.syncTopics(applicationContext, lang, userPreferences)
+                CloudPushManager.syncTokenToSupabase(applicationContext, supabaseClient, userPreferences)
             }
         }
 

@@ -135,6 +135,9 @@ class UserPreferencesDataStore @Inject constructor(
         val PRAYER_REMINDER_LEAD_MINUTES = intPreferencesKey("prayer_reminder_lead_minutes")
         val LAST_CLOUD_NOTIFY_CHECK_MS = longPreferencesKey("last_cloud_notify_check_ms")
         val LAST_NOTIFIED_UPDATE_VERSION = intPreferencesKey("last_notified_update_version")
+        val FCM_TOKEN = stringPreferencesKey("fcm_token")
+        val LAST_FCM_TOPIC_LANGUAGE = stringPreferencesKey("last_fcm_topic_language")
+        val LAST_SEEN_ANNOUNCEMENT_ID = stringPreferencesKey("last_seen_announcement_id")
 
         // Calendar-day streak & unique visited Surahs tracking
         val LAST_ACTIVE_DAY = stringPreferencesKey("last_active_day")
@@ -285,6 +288,9 @@ class UserPreferencesDataStore @Inject constructor(
     val prayerReminderLeadMinutes: Flow<Int> = context.dataStore.data.map { (it[PRAYER_REMINDER_LEAD_MINUTES] ?: 0).coerceIn(0, 30) }
     val lastCloudNotifyCheckMs: Flow<Long> = context.dataStore.data.map { it[LAST_CLOUD_NOTIFY_CHECK_MS] ?: 0L }
     val lastNotifiedUpdateVersion: Flow<Int> = context.dataStore.data.map { it[LAST_NOTIFIED_UPDATE_VERSION] ?: 0 }
+    val fcmToken: Flow<String?> = context.dataStore.data.map { it[FCM_TOKEN] }
+    val lastFcmTopicLanguage: Flow<String?> = context.dataStore.data.map { it[LAST_FCM_TOPIC_LANGUAGE] }
+    val lastSeenAnnouncementId: Flow<String?> = context.dataStore.data.map { it[LAST_SEEN_ANNOUNCEMENT_ID] }
 
     suspend fun saveTasbeehCount(count: Int) {
         context.dataStore.edit { it[TASBEEH_COUNT] = count.coerceAtLeast(0) }
@@ -323,6 +329,18 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun recordNotifiedUpdateVersion(versionCode: Int) {
         context.dataStore.edit { it[LAST_NOTIFIED_UPDATE_VERSION] = versionCode }
+    }
+
+    suspend fun saveFcmToken(token: String) {
+        context.dataStore.edit { it[FCM_TOKEN] = token }
+    }
+
+    suspend fun saveLastFcmTopicLanguage(code: String) {
+        context.dataStore.edit { it[LAST_FCM_TOPIC_LANGUAGE] = code }
+    }
+
+    suspend fun saveLastSeenAnnouncementId(id: String) {
+        context.dataStore.edit { it[LAST_SEEN_ANNOUNCEMENT_ID] = id }
     }
 
     suspend fun recordSurahVisited(surahId: Int) {

@@ -576,14 +576,14 @@ fun ProfileScreen(
                         SettingsItem(
                             icon = Icons.Outlined.PrivacyTip,
                             title = tr("Privacy Policy"),
-                            subtitle = "Data handling & permissions",
+                            subtitle = tr("Data handling & permissions"),
                             onClick = { navController.navigate("legal/privacy") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Outlined.Description,
                             title = tr("Terms & AI Disclaimer"),
-                            subtitle = "Usage terms & scholarly note",
+                            subtitle = tr("Usage terms & scholarly note"),
                             onClick = { navController.navigate("legal/terms") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
@@ -622,17 +622,17 @@ fun ProfileScreen(
                     if (!isSignedIn) {
                         SettingsItem(
                             icon = Icons.Filled.CloudUpload,
-                            title = "Back Up Progress & Unlock Noor AI",
-                            subtitle = "Sign in with Google or Email",
-                            titleColor = PrimaryGreen,
-                            iconColor = PrimaryGreen,
+                            title = tr("Back Up Progress & Unlock Noor AI"),
+                            subtitle = tr("Sign in with Google or Email"),
+                            titleColor = PrimaryTextAccent,
+                            iconColor = PrimaryTextAccent,
                             onClick = { navController.navigate("auth") }
                         )
                     } else {
                         Column {
                             SettingsItem(
                                 icon = Icons.AutoMirrored.Outlined.ExitToApp,
-                                title = "Sign Out",
+                                title = tr("Sign Out"),
                                 titleColor = ErrorRed,
                                 iconColor = ErrorRed,
                                 onClick = { viewModel.signOut() }
@@ -640,8 +640,8 @@ fun ProfileScreen(
                             HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                             SettingsItem(
                                 icon = Icons.Outlined.Settings,
-                                title = "Delete Account",
-                                subtitle = "Permanently remove your data",
+                                title = tr("Delete Account"),
+                                subtitle = tr("Permanently remove your data"),
                                 titleColor = ErrorRed,
                                 iconColor = ErrorRed,
                                 onClick = { showDeleteDialog = true }
@@ -674,11 +674,11 @@ fun ProfileScreen(
                 onDismissRequest = {
                     if (!isDeletingAccount) showDeleteDialog = false
                 },
-                title = { Text("Delete Account") },
+                title = { Text(tr("Delete Account")) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            "Are you sure you want to delete your account? This action is permanent. All your recitation logs, reflections, bookmarks, and streaks will be deleted forever."
+                            tr("Are you sure you want to delete your account? This action is permanent. All your recitation logs, reflections, bookmarks, and streaks will be deleted forever.")
                         )
                         if (isDeletingAccount) {
                             Row(
@@ -707,7 +707,7 @@ fun ProfileScreen(
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = ErrorRed)
                     ) {
-                        Text(if (isDeletingAccount) "Deleting..." else "Delete")
+                        Text(tr(if (isDeletingAccount) "Deleting..." else "Delete"))
                     }
                 },
                 dismissButton = {
@@ -715,7 +715,7 @@ fun ProfileScreen(
                         enabled = !isDeletingAccount,
                         onClick = { showDeleteDialog = false }
                     ) {
-                        Text("Cancel")
+                        Text(tr("Cancel"))
                     }
                 }
             )

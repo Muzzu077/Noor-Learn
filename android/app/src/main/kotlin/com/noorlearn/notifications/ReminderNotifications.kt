@@ -55,6 +55,12 @@ enum class ReminderKind(
         targetRoute = "profile",
         notificationId = 4301
     ),
+    ANNOUNCEMENT(
+        id = "announcement",
+        channelId = ReminderNotifications.CHANNEL_ANNOUNCEMENTS,
+        targetRoute = "dashboard",
+        notificationId = 4302
+    ),
     TEST(
         id = "test",
         channelId = ReminderNotifications.CHANNEL_QURAN,
@@ -89,6 +95,7 @@ object ReminderNotifications {
     const val CHANNEL_HEART = "noor_heart_reminders"
     const val CHANNEL_PRAYER = "noor_prayer_reminders"
     const val CHANNEL_UPDATES = "noor_cloud_updates"
+    const val CHANNEL_ANNOUNCEMENTS = "noor_cloud_announcements"
 
     private const val NOOR_EMERALD_INT = 0xFF0F6B5B.toInt()
 
@@ -174,10 +181,19 @@ object ReminderNotifications {
             description = "Online notifications when a new Noor Learn release is available."
         }
 
+        val announcementsChannel = NotificationChannel(
+            CHANNEL_ANNOUNCEMENTS,
+            "Community Announcements",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "Optional cloud broadcasts, Jumu'ah reminders, and seasonal notes."
+        }
+
         nm.createNotificationChannel(quranChannel)
         nm.createNotificationChannel(heartChannel)
         nm.createNotificationChannel(prayerChannel)
         nm.createNotificationChannel(updatesChannel)
+        nm.createNotificationChannel(announcementsChannel)
     }
 
     fun localizedPrayerName(prayerName: String, language: AppLanguage): String {
@@ -278,6 +294,28 @@ object ReminderNotifications {
                 AppLanguage.URDU -> ReminderMessage(
                     title = "نور لرن کی نئی اپڈیٹ دستیاب ہے",
                     body = "نیا ورژن انسٹال کرنے کے لیے پروفائل کھولیں۔"
+                )
+            }
+            ReminderKind.ANNOUNCEMENT -> when (language) {
+                AppLanguage.ENGLISH -> ReminderMessage(
+                    title = "Noor Learn Reminder",
+                    body = "Open Noor Learn for a calm moment of Qur'an and remembrance."
+                )
+                AppLanguage.TELUGU -> ReminderMessage(
+                    title = "నూర్ లెర్న్ రిమైండర్",
+                    body = "ఖురాన్ మరియు జిక్ర్ కోసం నూర్ లెర్న్ తెరవండి."
+                )
+                AppLanguage.HINDI -> ReminderMessage(
+                    title = "नूर लर्न रिमाइंडर",
+                    body = "क़ुरआन और ज़िक्र के शांत पल के लिए नूर लर्न खोलें।"
+                )
+                AppLanguage.TAMIL -> ReminderMessage(
+                    title = "நூர் லேர்ன் நினைவூட்டல்",
+                    body = "குர்ஆன் மற்றும் திக்ருக்காக நூர் லேர்னைத் திறக்கவும்."
+                )
+                AppLanguage.URDU -> ReminderMessage(
+                    title = "نور لرن ریمائنڈر",
+                    body = "قرآن اور ذکر کے پرسکون لمحے کے لیے نور لرن کھولیں۔"
                 )
             }
             ReminderKind.TEST -> when (language) {
@@ -633,6 +671,49 @@ object ReminderNotifications {
             titleOverride = title,
             bodyOverride = base.body
         )
+    }
+
+    fun showAnnouncementNotification(
+        context: Context,
+        title: String,
+        body: String,
+        language: AppLanguage,
+        targetRoute: String = "dashboard",
+        announcementId: String? = null
+    ): Boolean {
+        ensureChannels(context)
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            return false
+        }
+        val safeRoute = targetRoute.ifBlank { "dashboard" }
+        val launchIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_TARGET_ROUTE, safeRoute)
+        }
+        val reqCode = 4302 + ((announcementId?.hashCode() ?: 0).let { kotlin.math.abs(it) % 97 })
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            reqCode,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_ANNOUNCEMENTS)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setColor(NOOR_EMERALD_INT)
+            .setSubText("Noor Learn")
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        loadLogoBitmap(context)?.let { builder.setLargeIcon(it) }
+        return try {
+            NotificationManagerCompat.from(context).notify(reqCode, builder.build())
+            true
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     fun sendTestNotification(context: Context, language: AppLanguage): Boolean =

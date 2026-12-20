@@ -18,10 +18,13 @@ create table if not exists public.user_profiles (
   created_at timestamptz default now()
 );
 
--- Safe idempotent columns for existing deployments (Phase 1 empathy onboarding)
+-- Safe idempotent columns for existing deployments (Phase 1 empathy onboarding & AuthViewModel sync)
 alter table public.user_profiles add column if not exists heart_state text;
 alter table public.user_profiles add column if not exists struggle_tags text;
 alter table public.user_profiles add column if not exists faith_baseline text;
+alter table public.user_profiles add column if not exists streak_days integer default 0;
+alter table public.user_profiles add column if not exists surahs_read integer default 0;
+alter table public.user_profiles add column if not exists study_minutes integer default 0;
 
 -- Enable RLS for user_profiles
 alter table public.user_profiles enable row level security;
@@ -34,7 +37,7 @@ create policy "Users can update own profile" on public.user_profiles for update 
 drop policy if exists "Users can delete own profile" on public.user_profiles;
 create policy "Users can delete own profile" on public.user_profiles for delete using (auth.uid() = id);
 
--- Surahs table
+-- Surahs table (keeps legacy columns + aligns with SurahDto)
 create table if not exists public.surahs (
   id integer primary key,
   name_arabic text not null,
@@ -42,11 +45,16 @@ create table if not exists public.surahs (
   revelation_type text not null,
   number_of_ayahs integer not null
 );
+alter table public.surahs add column if not exists arabic_name text;
+alter table public.surahs add column if not exists name text;
+alter table public.surahs add column if not exists "nameRoman" text;
+alter table public.surahs add column if not exists total_ayah integer;
+alter table public.surahs add column if not exists meaning text;
 alter table public.surahs enable row level security;
 drop policy if exists "Surahs are public" on public.surahs;
 create policy "Surahs are public" on public.surahs for select using (true);
 
--- Ayahs table
+-- Ayahs table (keeps legacy columns + aligns with AyahDto)
 create table if not exists public.ayahs (
   id integer primary key,
   surah_id integer references public.surahs(id) on delete cascade,
@@ -55,6 +63,9 @@ create table if not exists public.ayahs (
   text_translation text not null,
   audio_url text
 );
+alter table public.ayahs add column if not exists arabic_text text;
+alter table public.ayahs add column if not exists translation_en text;
+alter table public.ayahs add column if not exists transliteration text;
 alter table public.ayahs enable row level security;
 drop policy if exists "Ayahs are public" on public.ayahs;
 create policy "Ayahs are public" on public.ayahs for select using (true);
@@ -141,6 +152,38 @@ create policy "Users insert own recitation logs" on public.recitation_logs for i
 drop policy if exists "Users delete own recitation logs" on public.recitation_logs;
 create policy "Users delete own recitation logs" on public.recitation_logs for delete using (auth.uid() = user_id);
 
+-- FCM Device Push Tokens (users manage only their own token rows)
+create table if not exists public.device_tokens (
+  fcm_token text primary key,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  language_code text default 'en',
+  platform text default 'android',
+  updated_at timestamptz default now()
+);
+alter table public.device_tokens enable row level security;
+drop policy if exists "Users view own tokens" on public.device_tokens;
+create policy "Users view own tokens" on public.device_tokens for select using (auth.uid() = user_id);
+drop policy if exists "Users upsert own tokens" on public.device_tokens;
+create policy "Users upsert own tokens" on public.device_tokens for insert with check (auth.uid() = user_id);
+drop policy if exists "Users update own tokens" on public.device_tokens;
+create policy "Users update own tokens" on public.device_tokens for update using (auth.uid() = user_id);
+drop policy if exists "Users delete own tokens" on public.device_tokens;
+create policy "Users delete own tokens" on public.device_tokens for delete using (auth.uid() = user_id);
+
+-- Public Cloud Announcements (read-only for app clients; written only by service_role / Edge Function)
+create table if not exists public.cloud_announcements (
+  id text primary key,
+  title text not null,
+  body text not null,
+  target_route text default 'dashboard',
+  language_code text default 'all',
+  published boolean default true,
+  created_at timestamptz default now()
+);
+alter table public.cloud_announcements enable row level security;
+drop policy if exists "Published announcements are public" on public.cloud_announcements;
+create policy "Published announcements are public" on public.cloud_announcements for select using (published = true);
+
 -- Account Deletion RPC (Google Play Store account-deletion requirement)
 create or replace function public.delete_user_account()
 returns void
@@ -155,6 +198,7 @@ begin
     raise exception 'Not authenticated';
   end if;
 
+  delete from public.device_tokens where user_id = current_uid;
   delete from public.reflections where user_id = current_uid;
   delete from public.recitation_logs where user_id = current_uid;
   delete from public.bookmarks where user_id = current_uid;

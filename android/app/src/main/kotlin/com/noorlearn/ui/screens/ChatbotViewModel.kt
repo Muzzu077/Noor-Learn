@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.BuildConfig
 import com.noorlearn.data.local.OfflineComfortFaq
+import com.noorlearn.data.local.WorshipContentTranslations
 import com.noorlearn.data.local.dao.ChatDao
 import com.noorlearn.data.local.entity.ChatMessageEntity
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
@@ -114,10 +115,12 @@ class ChatbotViewModel @Inject constructor(
         speechRecognizer.reset()
     }
 
-    fun showOfflineFaq(faq: OfflineComfortFaq) {
-        val userMsg = ChatMessage(text = faq.questionEn, isUser = true)
+    fun showOfflineFaq(faq: OfflineComfortFaq, language: AppLanguage = AppLanguage.ENGLISH) {
+        val localizedQuestion = WorshipContentTranslations.faqQuestion(faq, language)
+        val localizedAnswer = WorshipContentTranslations.faqAnswer(faq, language)
+        val userMsg = ChatMessage(text = localizedQuestion, isUser = true)
         val formattedAnswer = buildString {
-            append(faq.answerEn)
+            append(localizedAnswer)
             if (faq.ayahOrDua.isNotBlank()) {
                 append("\n\n")
                 append(faq.ayahOrDua)

@@ -68,15 +68,18 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.data.local.HeartState
+import com.noorlearn.data.local.LongFormTranslations
 import com.noorlearn.data.local.ONBOARDING_BASELINE_OPTIONS
 import com.noorlearn.data.local.ONBOARDING_STRUGGLE_OPTIONS
 import com.noorlearn.data.local.PersonalizedPlanSummary
 import com.noorlearn.data.local.SpiritualRegionalTranslations
+import com.noorlearn.data.local.WorshipContentTranslations
 import com.noorlearn.data.local.buildPersonalizedPlan
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalOnChangeLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.AccentTeal
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.CardWhite
@@ -90,6 +93,7 @@ import com.noorlearn.ui.theme.OrangeLight
 import com.noorlearn.ui.theme.PointedArchShape
 import com.noorlearn.ui.theme.PrimaryGreen
 import com.noorlearn.ui.theme.PrimaryGreenDeep
+import com.noorlearn.ui.theme.PrimaryTextAccent
 import com.noorlearn.ui.theme.gridBackground
 
 private const val TOTAL_ONBOARDING_STEPS = 6
@@ -240,16 +244,16 @@ fun OnboardingScreen(
 
                         1 -> {
                             StepHeader(
-                                eyebrow = "SAFE SPACE • NO JUDGMENT",
+                                eyebrow = tr("SAFE SPACE • NO JUDGMENT"),
                                 title = strings.heartCheckInTitle,
-                                description = "Tell us honestly where you are today. We'll gently shape your journey around your heart — not a rigid exam."
+                                description = tr("Tell us honestly where you are today. We'll gently shape your journey around your heart — not a rigid exam.")
                             )
                             HeartState.entries.forEach { state ->
                                 val localized = SpiritualRegionalTranslations.heartState(state, activeLanguage)
                                 SelectionOptionCard(
                                     leading = state.emoji,
                                     title = localized.title,
-                                    subtitle = state.subtitleEn,
+                                    subtitle = LongFormTranslations.heartSubtitle(state, activeLanguage),
                                     isSelected = selectedHeartState == state,
                                     onClick = { selectedHeartState = state }
                                 )
@@ -258,16 +262,16 @@ fun OnboardingScreen(
 
                         2 -> {
                             StepHeader(
-                                eyebrow = "CHOOSE ONE OR MORE",
-                                title = "What are you hoping to overcome or build?",
-                                description = "Select everything that speaks to you right now."
+                                eyebrow = tr("CHOOSE ONE OR MORE"),
+                                title = tr("What are you hoping to overcome or build?"),
+                                description = tr("Select everything that speaks to you right now.")
                             )
                             ONBOARDING_STRUGGLE_OPTIONS.forEach { option ->
                                 val isChecked = option.id in selectedStruggles
                                 SelectionOptionCard(
                                     leading = option.emoji,
-                                    title = option.labelEn,
-                                    subtitle = option.subtitleEn,
+                                    title = WorshipContentTranslations.struggleTitle(option, activeLanguage),
+                                    subtitle = tr(option.subtitleEn),
                                     isSelected = isChecked,
                                     onClick = {
                                         selectedStruggles = if (isChecked) {
@@ -282,15 +286,15 @@ fun OnboardingScreen(
 
                         3 -> {
                             StepHeader(
-                                eyebrow = "AT YOUR OWN PACE",
-                                title = "Where are you starting from?",
-                                description = "Whether you're exploring Islam for the first time or returning after years away, you belong here."
+                                eyebrow = tr("AT YOUR OWN PACE"),
+                                title = tr("Where are you starting from?"),
+                                description = tr("Whether you're exploring Islam for the first time or returning after years away, you belong here.")
                             )
                             ONBOARDING_BASELINE_OPTIONS.forEach { option ->
                                 SelectionOptionCard(
                                     leading = if (selectedBaselineId == option.id) "✦" else "○",
-                                    title = option.labelEn,
-                                    subtitle = option.subtitleEn,
+                                    title = WorshipContentTranslations.baselineTitle(option, activeLanguage),
+                                    subtitle = tr(option.subtitleEn),
                                     isSelected = selectedBaselineId == option.id,
                                     onClick = { selectedBaselineId = option.id }
                                 )
@@ -299,15 +303,15 @@ fun OnboardingScreen(
 
                         4 -> {
                             StepHeader(
-                                eyebrow = "SMALL & CONSISTENT",
+                                eyebrow = tr("SMALL & CONSISTENT"),
                                 title = strings.onboardingTimeTitle,
-                                description = "The most beloved deeds to Allah are small and steady — never burnout."
+                                description = tr("The most beloved deeds to Allah are small and steady — never burnout.")
                             )
                             commitmentOptions.forEach { (duration, headline, detail) ->
                                 SelectionOptionCard(
                                     leading = "⏱",
-                                    title = "$duration • $headline",
-                                    subtitle = detail,
+                                    title = "${tr(duration)} • ${tr(headline)}",
+                                    subtitle = tr(detail),
                                     isSelected = selectedCommitment == duration,
                                     onClick = { selectedCommitment = duration }
                                 )
@@ -497,7 +501,7 @@ private fun SelectionOptionCard(
                 Text(
                     text = leading,
                     fontSize = 18.sp,
-                    color = if (isSelected) Color.White else PrimaryGreenDeep
+                    color = if (isSelected) Color.White else PrimaryTextAccent
                 )
             }
             Column(modifier = Modifier.weight(1f)) {

@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noorlearn.ui.components.rememberRegionalSpeechController
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.AmberWarm
 import com.noorlearn.ui.theme.ArabicFontFamily
 import com.noorlearn.ui.theme.OrangeLight
@@ -114,7 +115,7 @@ fun UrgentHeartResetSheet(
                 ) {
                     Icon(Icons.Filled.Shield, contentDescription = null, tint = AmberWarm, modifier = Modifier.size(22.dp))
                     Text(
-                        text = "60-Second Heart Reset",
+                        text = tr("60-Second Heart Reset"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = Color.White
@@ -176,7 +177,7 @@ fun UrgentHeartResetSheet(
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = OrangeLight, modifier = Modifier.size(15.dp))
-                        Text("Play Refuge", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Play Refuge"), fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -222,7 +223,7 @@ fun UrgentHeartResetSheet(
                         color = Color.White
                     )
                     Text(
-                        text = if (istighfarCount >= target) "Heart calmer" else "Tap: Astaghfirullah",
+                        text = tr(if (istighfarCount >= target) "Heart calmer" else "Tap: Astaghfirullah"),
                         fontSize = 10.5.sp,
                         color = OrangeLight
                     )
@@ -236,10 +237,10 @@ fun UrgentHeartResetSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Right now, break the loop:", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = OrangeLight)
-                    Text("• Stand up or change rooms immediately", fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f))
-                    Text("• Drink a glass of cool water or wash your face", fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f))
-                    Text("• Remember: feeling tempted is not sinning", fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f))
+                    Text(tr("Right now, break the loop:"), fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = OrangeLight)
+                    Text(tr("• Stand up or change rooms immediately"), fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f))
+                    Text(tr("• Drink a glass of cool water or wash your face"), fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f))
+                    Text(tr("• Remember: feeling tempted is not sinning"), fontSize = 12.sp, color = Color.White.copy(alpha = 0.9f))
                 }
             }
 
@@ -256,7 +257,7 @@ fun UrgentHeartResetSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Tawbah Reset", color = OrangeLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Tawbah Reset"), color = OrangeLight, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = {
@@ -269,7 +270,7 @@ fun UrgentHeartResetSheet(
                 ) {
                     Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Open Sanctuary", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Open Sanctuary"), color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

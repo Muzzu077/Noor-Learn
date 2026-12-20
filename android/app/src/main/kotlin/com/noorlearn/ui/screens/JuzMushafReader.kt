@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,19 +39,22 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.noorlearn.data.local.matchVocabularyWordsInAyah
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.domain.model.Surah
+import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.launch
 
-private val MushafPaper = Color(0xFFFFFDF7)
-private val MushafPaperInnerBorder = Color(0xFFE7DEC8)
-private val MushafHeaderBg = Color(0xFFF3EFE2)
-private val MushafInk = Color(0xFF1A1D1B)
-private val MushafMarkerGold = Color(0xFF9C6F17)
+private val MushafPaper: Color get() = if (NoorThemeState.isDark) Color(0xFF132724) else Color(0xFFFFFDF7)
+private val MushafPaperInnerBorder: Color get() = if (NoorThemeState.isDark) Color(0xFF2B4D46) else Color(0xFFE7DEC8)
+private val MushafHeaderBg: Color get() = if (NoorThemeState.isDark) Color(0xFF1A3430) else Color(0xFFF3EFE2)
+private val MushafInk: Color get() = if (NoorThemeState.isDark) Color(0xFFF2ECE0) else Color(0xFF1A1D1B)
+private val MushafMarkerGold: Color get() = if (NoorThemeState.isDark) Color(0xFFE2C160) else Color(0xFF9C6F17)
 
 private val ARABIC_INDIC_DIGITS = charArrayOf(
     '\u0660', '\u0661', '\u0662', '\u0663', '\u0664',
@@ -159,7 +164,7 @@ internal fun buildJuzSurahJumpTargets(juzPages: List<JuzMushafPage>): List<Pair<
     return seen.entries.map { it.key to it.value }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun JuzMushafView(
     juzNumber: Int,
@@ -169,7 +174,11 @@ fun JuzMushafView(
     fontSizeSp: Float,
     listState: LazyListState,
     regionalTranslations: Map<Int, String> = emptyMap(),
+    vocabLookupIndex: Map<String, VocabularyWord> = emptyMap(),
+    activeAudioKey: String? = null,
     onRequestSurahTranslation: (Int) -> Unit = {},
+    onPlayAyahAudio: (Ayah) -> Unit = {},
+    onSpeakVocabWord: (Ayah, VocabularyWord) -> Unit = { _, _ -> },
     onSpeakTranslation: (Int, String) -> Unit = { _, _ -> },
     onPlaySurahAudio: (Int) -> Unit,
     onToggleBookmark: (Int) -> Unit,
@@ -210,7 +219,7 @@ fun JuzMushafView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White.copy(alpha = 0.92f))
+                    .background(CardWhite.copy(alpha = 0.94f))
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -233,7 +242,7 @@ fun JuzMushafView(
                             text = "$surahId. $label",
                             fontSize = 11.5.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Color.White else PrimaryGreenDeep,
+                            color = if (selected) Color.White else PrimaryTextAccent,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
@@ -329,17 +338,23 @@ fun JuzMushafView(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 360.dp),
+                    modifier = Modifier.heightIn(max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(activePage.ayahs, key = { it.id }) { ayah ->
                         val isSaved = ayah.id in bookmarkedAyahIds
+                        val isPlayingAyah = activeAudioKey == "ayah_qari_${ayah.id}"
+                        val matchedWords = remember(ayah.arabicText, vocabLookupIndex) {
+                            if (vocabLookupIndex.isEmpty()) emptyList()
+                            else matchVocabularyWordsInAyah(ayah.arabicText, vocabLookupIndex)
+                        }
+                        var selectedWord by remember(ayah.id) { mutableStateOf<VocabularyWord?>(null) }
                         val trText = regionalTranslations[ayah.surahId * 1000 + ayah.ayahNumber]
                             ?.takeIf { it.isNotBlank() }
                             ?: ayah.translationEn
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color.White,
+                            color = CardWhite,
                             border = BorderStroke(1.dp, DividerLight)
                         ) {
                             Column(
@@ -362,7 +377,7 @@ fun JuzMushafView(
                                             text = "${ayah.ayahNumber}",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
-                                            color = PrimaryGreen
+                                            color = PrimaryTextAccent
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
@@ -375,14 +390,6 @@ fun JuzMushafView(
                                         textAlign = TextAlign.Right,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    IconButton(onClick = { onSpeakTranslation(ayah.id, trText) }) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = strings.hearMeaning,
-                                            tint = PrimaryGreen,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
                                     IconButton(onClick = { onToggleBookmark(ayah.id) }) {
                                         Icon(
                                             imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
@@ -397,8 +404,100 @@ fun JuzMushafView(
                                         text = trText,
                                         fontSize = 12.5.sp,
                                         lineHeight = 18.sp,
+                                        fontFamily = if (appLanguage == AppLanguage.URDU) UrduFontFamily else MaterialTheme.typography.bodySmall.fontFamily,
                                         color = GrayText
                                     )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FilledTonalButton(
+                                        onClick = { onPlayAyahAudio(ayah) },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = if (isPlayingAyah) TwilightIndigo else TwilightSoft,
+                                            contentColor = if (isPlayingAyah) Color.White else TwilightInk
+                                        ),
+                                        shape = RoundedCornerShape(999.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlayingAyah) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = if (isPlayingAyah) strings.stopAction else strings.listenAction,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    FilledTonalButton(
+                                        onClick = { onSpeakTranslation(ayah.id, trText) },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = LightGreen,
+                                            contentColor = PrimaryTextAccent
+                                        ),
+                                        shape = RoundedCornerShape(999.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(strings.hearMeaning, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                if (matchedWords.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        matchedWords.forEach { word ->
+                                            val active = selectedWord?.id == word.id
+                                            Surface(
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = if (active) OceanCalm else OceanSoft,
+                                                border = BorderStroke(1.dp, OceanCalm.copy(alpha = 0.25f)),
+                                                modifier = Modifier.clickable {
+                                                    selectedWord = if (active) null else word
+                                                    onSpeakVocabWord(ayah, word)
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = "${word.arabic} • ${word.meaningFor(appLanguage)}",
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    fontSize = 11.sp,
+                                                    fontFamily = if (appLanguage == AppLanguage.URDU) UrduFontFamily else MaterialTheme.typography.labelSmall.fontFamily,
+                                                    color = if (active) Color.White else OceanInk,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+                                    }
+                                    selectedWord?.let { w ->
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = AmberSoft,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = "${w.transliteration} • ${w.meaningFor(appLanguage)}  (${tr("Root:")} ${w.rootLetters})",
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                fontSize = 11.5.sp,
+                                                color = AmberInk,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -482,7 +581,7 @@ private fun MushafPageCard(
                                 fontFamily = LibreCaslonTextFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = PrimaryGreenDeep
+                                color = PrimaryTextAccent
                             )
                             if (firstAyahNum > 1) {
                                 Text(
@@ -553,7 +652,7 @@ private fun MushafPageCard(
                         fontSize = (fontSizeSp * 0.92f).sp,
                         lineHeight = (fontSizeSp * 1.6f).sp,
                         fontWeight = FontWeight.Medium,
-                        color = PrimaryGreenDeep,
+                        color = PrimaryTextAccent,
                         textAlign = TextAlign.Center
                     )
                 }

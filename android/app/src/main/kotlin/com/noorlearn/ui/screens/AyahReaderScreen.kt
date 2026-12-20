@@ -38,7 +38,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import com.noorlearn.data.local.buildVocabLookupIndex
+import com.noorlearn.data.local.matchVocabularyWordsInAyah
 import com.noorlearn.domain.model.AppLanguage
+import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.components.LanguageQuickChip
 import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.rememberRegionalSpeechController
@@ -116,8 +119,16 @@ fun AyahReaderScreen(
     val regionalTranslations by viewModel.regionalTranslations.collectAsState()
     val isTranslationLoading by viewModel.isTranslationLoading.collectAsState()
 
+    val context = LocalContext.current
     val appLanguage = LocalAppLanguage.current
     val strings = LocalStrings.current
+    val vocabLookupIndex = remember(context) {
+        val catalog = runCatching {
+            val raw = context.assets.open("arabic_vocabulary.json").bufferedReader().use { it.readText() }
+            parseVocabularyCatalog(raw)
+        }.getOrDefault(emptyList())
+        buildVocabLookupIndex(catalog)
+    }
     val speechController = rememberRegionalSpeechController()
     var showLanguageDialog by remember { mutableStateOf(false) }
 
@@ -141,7 +152,6 @@ fun AyahReaderScreen(
         }
     }
 
-    val context = LocalContext.current
     var permissionTargetAyahId by remember { mutableStateOf<Int?>(null) }
     var showMicRationaleDialog by remember { mutableStateOf(false) }
     var showMicSettingsDialog by remember { mutableStateOf(false) }
@@ -367,7 +377,7 @@ fun AyahReaderScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
+                    containerColor = CardWhite,
                     titleContentColor = PrimaryGreen
                 )
             )
@@ -419,8 +429,26 @@ fun AyahReaderScreen(
                         fontSizeSp = mushafFontSizeSp,
                         listState = listState,
                         regionalTranslations = regionalTranslations,
+                        vocabLookupIndex = vocabLookupIndex,
+                        activeAudioKey = speechController.activeKey,
                         onRequestSurahTranslation = { targetSurah ->
                             viewModel.loadRegionalTranslationsForSurah(targetSurah, appLanguage)
+                        },
+                        onPlayAyahAudio = { ayah ->
+                            speechController.speakArabicWord(
+                                key = "ayah_qari_${ayah.id}",
+                                fullVowelArabic = ayah.arabicText,
+                                qariAudioUrl = ayah.audioUrl,
+                                speed = 0.95f
+                            )
+                        },
+                        onSpeakVocabWord = { ayah, word ->
+                            speechController.speakArabicWord(
+                                key = "juz_word_${ayah.id}_${word.id}",
+                                fullVowelArabic = word.ttsText,
+                                qariAudioUrl = word.audioUrl,
+                                speed = 0.90f
+                            )
                         },
                         onSpeakTranslation = { ayahId, trText ->
                             speechController.speakTranslation("juz_tr_$ayahId", trText, appLanguage)
@@ -489,6 +517,28 @@ fun AyahReaderScreen(
                                     hearMeaningLabel = strings.hearMeaning,
                                     explainLabel = strings.explainAction,
                                     reciteLabel = strings.reciteAction,
+                                    listenLabel = strings.listenAction,
+                                    stopLabel = strings.stopAction,
+                                    matchedWords = remember(ayah.arabicText, vocabLookupIndex) {
+                                        matchVocabularyWordsInAyah(ayah.arabicText, vocabLookupIndex)
+                                    },
+                                    isPlayingAyahAudio = speechController.activeKey == "ayah_qari_${ayah.id}",
+                                    onPlayAyahAudio = {
+                                        speechController.speakArabicWord(
+                                            key = "ayah_qari_${ayah.id}",
+                                            fullVowelArabic = ayah.arabicText,
+                                            qariAudioUrl = ayah.audioUrl,
+                                            speed = 0.95f
+                                        )
+                                    },
+                                    onSpeakVocabWord = { word ->
+                                        speechController.speakArabicWord(
+                                            key = "ayah_word_${ayah.id}_${word.id}",
+                                            fullVowelArabic = word.ttsText,
+                                            qariAudioUrl = word.audioUrl,
+                                            speed = 0.90f
+                                        )
+                                    },
                                     isSpeakingTranslation = speechController.activeKey == "ayah_tr_${ayah.id}",
                                     isSpeakingExplanation = speechController.activeKey == "ayah_exp_${ayah.id}",
                                     onSpeakTranslation = {
@@ -905,7 +955,7 @@ fun SurahAudioPlayer(
                             .padding(vertical = 12.dp)
                             .border(1.dp, DividerLight, RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
                     ) {
                         Column {
                             RECITERS.forEach { reciter ->
@@ -1072,6 +1122,12 @@ fun AyahCard(
     hearMeaningLabel: String = "Hear Meaning",
     explainLabel: String = "Explain",
     reciteLabel: String = "Recite",
+    listenLabel: String = "Listen",
+    stopLabel: String = "Stop",
+    matchedWords: List<VocabularyWord> = emptyList(),
+    isPlayingAyahAudio: Boolean = false,
+    onPlayAyahAudio: () -> Unit = {},
+    onSpeakVocabWord: (VocabularyWord) -> Unit = {},
     isSpeakingTranslation: Boolean = false,
     isSpeakingExplanation: Boolean = false,
     onSpeakTranslation: () -> Unit = {},
@@ -1098,7 +1154,7 @@ fun AyahCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -1178,13 +1234,17 @@ fun AyahCard(
             }
 
             // Translation (selected regional language primary, English subtle reference when regional active)
+            val trFontFamily = if (appLanguage == AppLanguage.URDU) UrduFontFamily else MaterialTheme.typography.bodyMedium.fontFamily
             if (!regionalTranslation.isNullOrBlank() && appLanguage != AppLanguage.ENGLISH) {
                 Text(
                     text = regionalTranslation,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        lineHeight = 24.sp,
+                        fontFamily = trFontFamily,
+                        lineHeight = if (appLanguage == AppLanguage.URDU) 30.sp else 24.sp,
                         fontWeight = FontWeight.Medium
                     ),
+                    textAlign = if (appLanguage == AppLanguage.URDU) TextAlign.Right else TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth(),
                     color = DarkText
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -1199,6 +1259,55 @@ fun AyahCard(
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                     color = GrayText
                 )
+            }
+
+            // Word-to-Verse Known Vocabulary Chips (Kalaam / Quranic bridge)
+            if (matchedWords.isNotEmpty()) {
+                var selectedWord by remember(ayah.id) { mutableStateOf<VocabularyWord?>(null) }
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    matchedWords.take(6).forEach { word ->
+                        val active = selectedWord?.id == word.id
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) OceanCalm else OceanSoft,
+                            border = BorderStroke(1.dp, OceanCalm.copy(alpha = 0.3f)),
+                            modifier = Modifier.clickable {
+                                selectedWord = if (active) null else word
+                                onSpeakVocabWord(word)
+                            }
+                        ) {
+                            Text(
+                                text = "${word.arabic} • ${word.meaningFor(appLanguage)}",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                fontSize = 11.sp,
+                                fontFamily = if (appLanguage == AppLanguage.URDU) UrduFontFamily else MaterialTheme.typography.labelSmall.fontFamily,
+                                color = if (active) Color.White else OceanInk,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+                selectedWord?.let { w ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = AmberSoft,
+                        border = BorderStroke(1.dp, AmberWarm.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${w.arabic} (${w.transliteration}) — ${w.meaningFor(appLanguage)}" +
+                                if (w.rootLetters.isNotBlank()) "  •  Root: ${w.rootLetters}" else "",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            fontSize = 11.5.sp,
+                            color = AmberDeep
+                        )
+                    }
+                }
             }
 
             // Tafsir
@@ -1356,7 +1465,7 @@ fun AyahCard(
                                             textAlign = TextAlign.Right,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(Color.White, RoundedCornerShape(8.dp))
+                                                .background(CardWhite, RoundedCornerShape(8.dp))
                                                 .padding(12.dp)
                                         )
                                     }
@@ -1439,12 +1548,38 @@ fun AyahCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Action row (Hear Meaning + Explain This + Recite Ayah)
+            // Action row (Per-Ayah Qari Play + Hear Meaning + Explain This + Recite Ayah)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onPlayAyahAudio() },
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isPlayingAyahAudio) TwilightIndigo else TwilightSoft
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            if (isPlayingAyahAudio) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                            contentDescription = if (isPlayingAyahAudio) stopLabel else listenLabel,
+                            tint = if (isPlayingAyahAudio) Color.White else TwilightIndigo,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (isPlayingAyahAudio) stopLabel else listenLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (isPlayingAyahAudio) Color.White else TwilightIndigo
+                        )
+                    }
+                }
+
                 Surface(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))

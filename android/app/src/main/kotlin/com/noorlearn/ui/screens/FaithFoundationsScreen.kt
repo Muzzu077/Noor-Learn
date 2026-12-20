@@ -67,6 +67,7 @@ import com.noorlearn.data.local.FoundationTopic
 import com.noorlearn.data.local.HEALING_NAMES_OF_ALLAH
 import com.noorlearn.data.local.HealingNameOfAllah
 import com.noorlearn.data.local.HeartState
+import com.noorlearn.data.local.LongFormTranslations
 import com.noorlearn.data.local.SpiritualRegionalTranslations
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.ui.components.LanguageQuickChip
@@ -74,9 +75,11 @@ import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.ArabicFontFamily
 import com.noorlearn.ui.theme.BeigeBackground
+import com.noorlearn.ui.theme.CardIvory
 import com.noorlearn.ui.theme.CardWhite
 import com.noorlearn.ui.theme.DarkText
 import com.noorlearn.ui.theme.DividerLight
@@ -88,6 +91,7 @@ import com.noorlearn.ui.theme.OrangeLight
 import com.noorlearn.ui.theme.PointedArchShape
 import com.noorlearn.ui.theme.PrimaryGreen
 import com.noorlearn.ui.theme.PrimaryGreenDeep
+import com.noorlearn.ui.theme.PrimaryTextAccent
 import com.noorlearn.ui.theme.UrduFontFamily
 import com.noorlearn.ui.theme.gridBackground
 
@@ -274,7 +278,7 @@ fun FaithFoundationsScreen(
                                 modifier = Modifier.clickable { selectedNameFilter = key }
                             ) {
                                 Text(
-                                    text = label,
+                                    text = tr(label),
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -379,7 +383,7 @@ private fun FoundationTopicCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 lineHeight = 25.sp,
-                color = PrimaryGreenDeep
+                color = PrimaryTextAccent
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -411,7 +415,7 @@ private fun FoundationTopicCard(
                                 fontFamily = ArabicFontFamily,
                                 fontSize = 23.sp,
                                 lineHeight = 38.sp,
-                                color = PrimaryGreenDeep,
+                                color = PrimaryTextAccent,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -426,8 +430,8 @@ private fun FoundationTopicCard(
                                 FilledTonalButton(
                                     onClick = onSpeakAyah,
                                     colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = Color.White,
-                                        contentColor = PrimaryGreen
+                                        containerColor = CardWhite,
+                                        contentColor = PrimaryTextAccent
                                     ),
                                     shape = RoundedCornerShape(10.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -449,16 +453,17 @@ private fun FoundationTopicCard(
                         }
                     }
 
-                    topic.cards.forEach { card ->
+                    val cardLang = LocalAppLanguage.current
+                    topic.cards.forEachIndexed { idx, card ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = card.headingEn,
+                                text = LongFormTranslations.foundationCardHeading(topic.id, idx, card.headingEn, cardLang),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = DarkText
                             )
                             Text(
-                                text = card.bodyEn,
+                                text = LongFormTranslations.foundationCardBody(topic.id, idx, card.bodyEn, cardLang),
                                 fontSize = 13.sp,
                                 lineHeight = 20.sp,
                                 color = GrayText
@@ -473,7 +478,7 @@ private fun FoundationTopicCard(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "TODAY'S TINY TAKEAWAY",
+                                text = tr("TODAY'S TINY TAKEAWAY"),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = GoldAccent,
@@ -485,7 +490,7 @@ private fun FoundationTopicCard(
                                 fontSize = 13.sp,
                                 fontFamily = translationFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                color = PrimaryGreenDeep,
+                                color = PrimaryTextAccent,
                                 lineHeight = 19.sp
                             )
                         }
@@ -525,7 +530,7 @@ private fun HealingNameCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+        colors = CardDefaults.cardColors(containerColor = CardIvory),
         border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f))
     ) {
         Row(
@@ -546,7 +551,7 @@ private fun HealingNameCard(
                     fontFamily = ArabicFontFamily,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
-                    color = PrimaryGreenDeep,
+                    color = PrimaryTextAccent,
                     textAlign = TextAlign.Center
                 )
             }

@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.data.local.HeartState
+import com.noorlearn.data.local.LongFormTranslations
 import com.noorlearn.data.local.SpiritualRegionalTranslations
 import com.noorlearn.data.local.safetySupportMessage
 import com.noorlearn.ui.components.LanguageQuickChip
@@ -86,6 +87,7 @@ import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.AccentTeal
 import com.noorlearn.ui.theme.AmberDeep
@@ -93,6 +95,7 @@ import com.noorlearn.ui.theme.AmberSoft
 import com.noorlearn.ui.theme.AmberWarm
 import com.noorlearn.ui.theme.ArabicFontFamily
 import com.noorlearn.ui.theme.BeigeBackground
+import com.noorlearn.ui.theme.CardIvory
 import com.noorlearn.ui.theme.CardWhite
 import com.noorlearn.ui.theme.DarkText
 import com.noorlearn.ui.theme.DividerLight
@@ -106,6 +109,7 @@ import com.noorlearn.ui.theme.OceanSoft
 import com.noorlearn.ui.theme.OrangeLight
 import com.noorlearn.ui.theme.PrimaryGreen
 import com.noorlearn.ui.theme.PrimaryGreenDeep
+import com.noorlearn.ui.theme.PrimaryTextAccent
 import com.noorlearn.ui.theme.RoyalPlum
 import com.noorlearn.ui.theme.RoyalPlumDeep
 import com.noorlearn.ui.theme.RoyalPlumSoft
@@ -278,7 +282,7 @@ fun HeartSanctuaryScreen(
                         )
                     ) {
                         Text(
-                            text = label,
+                            text = tr(label),
                             modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -408,7 +412,7 @@ fun HeartSanctuaryScreen(
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.4f))
                     ) {
-                        Text("Back", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                        Text(tr("Back"), color = PrimaryGreen, fontWeight = FontWeight.Bold)
                     }
                 }
                 Button(
@@ -427,11 +431,13 @@ fun HeartSanctuaryScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                 ) {
                     Text(
-                        text = when (activeStep) {
-                            0 -> "Read Healing Verse"
-                            1 -> "Open Dua & Next Step"
-                            else -> "Return Home Calmly"
-                        },
+                        text = tr(
+                            when (activeStep) {
+                                0 -> "Read Healing Verse"
+                                1 -> "Open Dua & Next Step"
+                                else -> "Return Home Calmly"
+                            }
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -559,7 +565,7 @@ private fun BreathingDhikrStep(
                 color = Color.White
             )
             Text(
-                text = if (phase == 0) "Inhale" else if (phase == 1) "Hold" else "Exhale",
+                text = tr(if (phase == 0) "Inhale" else if (phase == 1) "Hold" else "Exhale"),
                 fontSize = 11.5.sp,
                 color = OrangeLight,
                 fontWeight = FontWeight.SemiBold
@@ -568,7 +574,7 @@ private fun BreathingDhikrStep(
     }
 
     Text(
-        text = phaseLabel,
+        text = tr(phaseLabel),
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.titleSmall.copy(
@@ -604,11 +610,13 @@ private fun BreathingDhikrStep(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = when {
-                    remainingSeconds == 0 -> "Restart 60s"
-                    isRunning -> "Pause"
-                    else -> "Resume"
-                },
+                text = tr(
+                    when {
+                        remainingSeconds == 0 -> "Restart 60s"
+                        isRunning -> "Pause"
+                        else -> "Resume"
+                    }
+                ),
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -618,7 +626,7 @@ private fun BreathingDhikrStep(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+        colors = CardDefaults.cardColors(containerColor = CardIvory),
         border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f))
     ) {
         Column(
@@ -628,7 +636,7 @@ private fun BreathingDhikrStep(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "WHISPER WITH EACH EXHALE",
+                text = tr("WHISPER WITH EACH EXHALE"),
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = GoldAccent,
                     fontWeight = FontWeight.Bold,
@@ -641,7 +649,7 @@ private fun BreathingDhikrStep(
                 fontFamily = ArabicFontFamily,
                 fontSize = 26.sp,
                 lineHeight = 42.sp,
-                color = PrimaryGreenDeep,
+                color = PrimaryTextAccent,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -654,7 +662,7 @@ private fun BreathingDhikrStep(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = state.breathingDhikrMeaningEn,
+                text = LongFormTranslations.heartDhikrMeaning(state, LocalAppLanguage.current),
                 fontSize = 12.5.sp,
                 color = GrayText,
                 textAlign = TextAlign.Center
@@ -671,7 +679,7 @@ private fun BreathingDhikrStep(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Listen Slow Arabic", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Listen Slow Arabic"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -705,7 +713,7 @@ private fun HealingVerseStep(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "ALLAH'S MESSAGE FOR YOUR HEART",
+                text = tr("ALLAH'S MESSAGE FOR YOUR HEART"),
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = OrangeLight,
                     fontWeight = FontWeight.Bold,
@@ -777,14 +785,14 @@ private fun HealingVerseStep(
     ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Why this matters for your heart",
+                text = tr("Why this matters for your heart"),
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = PrimaryGreen
                 )
             )
             Text(
-                text = state.ayahHeartNoteEn,
+                text = LongFormTranslations.heartAyahNote(state, LocalAppLanguage.current),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = DarkText,
                     lineHeight = 22.sp
@@ -823,7 +831,7 @@ private fun DuaAndMicroStep(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+        colors = CardDefaults.cardColors(containerColor = CardIvory),
         border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f))
     ) {
         Column(
@@ -845,7 +853,7 @@ private fun DuaAndMicroStep(
                 fontFamily = ArabicFontFamily,
                 fontSize = 23.sp,
                 lineHeight = 38.sp,
-                color = PrimaryGreenDeep,
+                color = PrimaryTextAccent,
                 textAlign = TextAlign.Right,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -910,8 +918,8 @@ private fun DuaAndMicroStep(
                 Icon(Icons.Default.SelfImprovement, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("ONE SMALL 2-MIN STEP", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
-                Text(state.microStepTitleEn, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = DarkText)
+                Text(tr("ONE SMALL 2-MIN STEP"), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                Text(LongFormTranslations.heartMicroTitle(state, LocalAppLanguage.current), fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = DarkText)
                 Text(state.microStepDescEn, fontSize = 12.sp, color = GrayText)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = PrimaryGreen)
@@ -927,13 +935,13 @@ private fun DuaAndMicroStep(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Release one thought to Allah",
+                text = tr("Release one thought to Allah"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = PrimaryGreen
             )
             Text(
-                text = state.reflectionPromptEn,
+                text = LongFormTranslations.heartReflectionPrompt(state, LocalAppLanguage.current),
                 fontSize = 12.5.sp,
                 color = GrayText
             )
@@ -950,7 +958,7 @@ private fun DuaAndMicroStep(
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Saved privately to your Reflection Journal.",
+                            text = tr("Saved privately to your Reflection Journal."),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PrimaryGreenDeep
@@ -964,7 +972,7 @@ private fun DuaAndMicroStep(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(84.dp),
-                    placeholder = { Text("Write a single honest sentence...", fontSize = 13.sp, color = GrayText) },
+                    placeholder = { Text(tr("Write a single honest sentence..."), fontSize = 13.sp, color = GrayText) },
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = BeigeBackground,
@@ -983,7 +991,7 @@ private fun DuaAndMicroStep(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Save to Journal", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("Save to Journal"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }

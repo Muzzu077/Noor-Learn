@@ -1,5 +1,10 @@
 package com.noorlearn.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.core.content.ContextCompat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -53,6 +59,7 @@ import com.noorlearn.ui.components.tourTarget
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.localization.LocalizedStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.delay
@@ -94,10 +101,27 @@ fun DashboardScreen(
     val savedLocation by viewModel.savedLocation.collectAsState()
     val prayerMethod by viewModel.prayerMethod.collectAsState()
     val prayerAsrHanafi by viewModel.prayerAsrHanafi.collectAsState()
+    val prayerOffsetsRaw by viewModel.prayerOffsetsRaw.collectAsState()
+    val prayerOverridesRaw by viewModel.prayerOverridesRaw.collectAsState()
+    val prayerReminderLeadMinutes by viewModel.prayerReminderLeadMinutes.collectAsState()
     val heartStateId by viewModel.heartStateId.collectAsState()
     val dailyPrayersCompleted by viewModel.dailyPrayersCompleted.collectAsState()
     val gentlePauseEnabled by viewModel.gentlePauseEnabled.collectAsState()
     val hasCompletedAppTour by viewModel.hasCompletedAppTour.collectAsState()
+    val notificationPromptShown by viewModel.notificationPromptShown.collectAsState()
+    val context = LocalContext.current
+    var hasNotifPermission by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotifPermission = granted
+        if (granted) viewModel.enableRemindersFromPrompt() else viewModel.markNotificationPromptShown()
+    }
 
     val nextStep = remember(
         primaryGoal,
@@ -249,7 +273,7 @@ fun DashboardScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Assalamu Alaikum",
+                            text = tr("Assalamu Alaikum"),
                             style = MaterialTheme.typography.labelLarge.copy(
                                 color = OrangeLight.copy(alpha = 0.9f),
                                 fontWeight = FontWeight.Medium
@@ -258,7 +282,7 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isSignedIn) userName.ifBlank { "Learner" } else "Learner",
+                            text = if (isSignedIn) userName.ifBlank { tr("Learner") } else tr("Learner"),
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -335,7 +359,7 @@ fun DashboardScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = if (streakCount == 1) "1 Day" else "$streakCount Days",
+                                    text = tr(if (streakCount == 1) "1 Day" else "$streakCount Days"),
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold
                                     )
@@ -360,6 +384,59 @@ fun DashboardScreen(
                     .padding(bottom = 36.dp)
             ) {
                 Spacer(modifier = Modifier.height(18.dp))
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission && !notificationPromptShown) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = AmberSoft),
+                        border = BorderStroke(1.dp, AmberWarm.copy(alpha = 0.4f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.NotificationsActive,
+                                contentDescription = null,
+                                tint = AmberInk,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = tr("Gentle Daily Reminders"),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = AmberInk
+                                )
+                                Text(
+                                    text = tr("Offline Qur'an, heart & prayer alerts — even with no internet."),
+                                    fontSize = 11.5.sp,
+                                    color = GrayText,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                            TextButton(onClick = { viewModel.markNotificationPromptShown() }) {
+                                Text(tr("Later"), fontSize = 11.5.sp, color = GrayText)
+                            }
+                            Button(
+                                onClick = { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Text(tr("Allow"), fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
 
                 // ─── 0. LIVE HEART CHECK-IN BAR (Empathy-First Sanctuary Entry) ─────────
                 HeartCheckInStrip(
@@ -477,12 +554,15 @@ fun DashboardScreen(
                     savedLocation = savedLocation,
                     methodId = prayerMethod,
                     isHanafiAsr = prayerAsrHanafi,
+                    offsetsRaw = prayerOffsetsRaw,
+                    overridesRaw = prayerOverridesRaw,
+                    leadMinutes = prayerReminderLeadMinutes,
                     completedPrayers = dailyPrayersCompleted,
                     gentlePauseEnabled = gentlePauseEnabled,
                     onTogglePrayer = { prayerName -> viewModel.toggleDailyPrayer(prayerName) },
                     onToggleGentlePause = { enabled -> viewModel.setGentlePause(enabled) },
-                    onUpdateSettings = { method, hanafi ->
-                        viewModel.updatePrayerSettings(method, hanafi)
+                    onUpdateCustomization = { method, hanafi, offsets, overrides, lead ->
+                        viewModel.updatePrayerCustomization(method, hanafi, offsets, overrides, lead)
                     },
                     onOpenQibla = { navController.navigateToBottomTab("tools?tab=2") }
                 )
@@ -540,7 +620,7 @@ private fun HeartCheckInStrip(
             text = title,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.Bold,
-                color = PrimaryGreenDeep
+                color = PrimaryTextAccent
             ),
             modifier = Modifier.padding(horizontal = 24.dp)
         )
@@ -632,7 +712,7 @@ private fun FoundationsAndSalahRow(
                     Icon(
                         imageVector = Icons.Filled.Favorite,
                         contentDescription = null,
-                        tint = AmberDeep,
+                        tint = AmberInk,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -644,7 +724,7 @@ private fun FoundationsAndSalahRow(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         lineHeight = 18.sp,
-                        color = AmberDeep,
+                        color = AmberInk,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -686,7 +766,7 @@ private fun FoundationsAndSalahRow(
                     Icon(
                         imageVector = Icons.Filled.SelfImprovement,
                         contentDescription = null,
-                        tint = TwilightDeep,
+                        tint = TwilightInk,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -698,13 +778,13 @@ private fun FoundationsAndSalahRow(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         lineHeight = 18.sp,
-                        color = TwilightDeep,
+                        color = TwilightInk,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Wudu & 2-Rakah guide",
+                        text = tr("Wudu & 2-Rakah guide"),
                         fontSize = 11.sp,
                         color = GrayText,
                         maxLines = 2,
@@ -783,7 +863,7 @@ private fun EditorialNextStepHeroCard(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = nextStep.badge,
+                            text = tr(nextStep.badge),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = OrangeLight,
@@ -794,7 +874,7 @@ private fun EditorialNextStepHeroCard(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = nextStep.title,
+                            text = tr(nextStep.title),
                             fontFamily = LibreCaslonTextFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp,
@@ -805,7 +885,7 @@ private fun EditorialNextStepHeroCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = nextStep.subtitle,
+                    text = tr(nextStep.subtitle),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = Color.White.copy(alpha = 0.86f)
                     ),
@@ -821,7 +901,7 @@ private fun EditorialNextStepHeroCard(
                         color = Color.White.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = "Qaida $completedQaidaCount / 17",
+                            text = tr("Qaida $completedQaidaCount / 17"),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -833,7 +913,7 @@ private fun EditorialNextStepHeroCard(
                         color = Color.White.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = "Vocab $masteredVocabCount / $totalVocabCount",
+                            text = tr("Vocab $masteredVocabCount / $totalVocabCount"),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -851,7 +931,7 @@ private fun EditorialNextStepHeroCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = nextStep.ctaLabel,
+                        text = tr(nextStep.ctaLabel),
                         color = PrimaryGreenDeep,
                         fontWeight = FontWeight.Bold
                     )
@@ -902,14 +982,14 @@ private fun GuestBackupBannerCard(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Back Up Your Progress",
+                    text = tr("Back Up Your Progress"),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryGreenDeep
+                        color = PrimaryTextAccent
                     )
                 )
                 Text(
-                    text = "Sign in with Google to sync devices & unlock Noor AI",
+                    text = tr("Sign in with Google to sync devices & unlock Noor AI"),
                     style = MaterialTheme.typography.bodySmall.copy(color = DarkText)
                 )
             }
@@ -983,7 +1063,7 @@ private fun TodayJourneyCard(
                             color = Color.White.copy(alpha = 0.2f)
                         ) {
                             Text(
-                                text = "TODAY'S JOURNEY",
+                                text = tr("TODAY'S JOURNEY"),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = Color.White,
@@ -994,7 +1074,7 @@ private fun TodayJourneyCard(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = if (journeyComplete) "All Done! 🎉" else currentTask,
+                            text = if (journeyComplete) tr("All Done! 🎉") else tr(currentTask),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -1002,7 +1082,7 @@ private fun TodayJourneyCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "$completedCount / ${DailyJourneyViewModel.TOTAL_DAILY_TASKS} tasks completed",
+                            text = tr("$completedCount / ${DailyJourneyViewModel.TOTAL_DAILY_TASKS} tasks completed"),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = Color.White.copy(alpha = 0.8f)
                             )
@@ -1054,11 +1134,13 @@ private fun TodayJourneyCard(
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
                 ) {
                     Text(
-                        text = when {
-                            journeyComplete -> "View Journey"
-                            completedCount == 0 -> "Begin Today"
-                            else -> "Continue →"
-                        },
+                        text = tr(
+                            when {
+                                journeyComplete -> "View Journey"
+                                completedCount == 0 -> "Begin Today"
+                                else -> "Continue →"
+                            }
+                        ),
                         style = MaterialTheme.typography.labelLarge.copy(
                             color = PrimaryGreen,
                             fontWeight = FontWeight.Bold
@@ -1115,7 +1197,7 @@ private fun ArabicStudioBento(
                 .tourTarget(TourTargetId.QAIDA_CARD)
                 .clickable { onOpenQaida() },
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+            colors = CardDefaults.cardColors(containerColor = CardIvory),
             border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.55f)),
             elevation = CardDefaults.cardElevation(1.dp)
         ) {
@@ -1142,7 +1224,7 @@ private fun ArabicStudioBento(
                             fontFamily = ArabicFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = PrimaryGreenDeep
+                            color = PrimaryTextAccent
                         )
                     }
                     Surface(
@@ -1150,7 +1232,7 @@ private fun ArabicStudioBento(
                         color = LightGreen
                     ) {
                         Text(
-                            text = "Ch. $lastQaidaChapter/17",
+                            text = tr("Ch. $lastQaidaChapter/17"),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -1209,13 +1291,13 @@ private fun ArabicStudioBento(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .background(Color.White, RoundedCornerShape(10.dp)),
+                            .background(CardWhite, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Translate,
                             contentDescription = "Word Builder",
-                            tint = OceanDeep,
+                            tint = OceanInk,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -1224,7 +1306,7 @@ private fun ArabicStudioBento(
                             text = strings.wordBuilderTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = OceanDeep
+                                color = OceanInk
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1285,7 +1367,7 @@ private fun ArabicStudioBento(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isSignedIn) strings.aiSubtitle else "Offline FAQ & live AI",
+                            text = tr(if (isSignedIn) strings.aiSubtitle else "Offline FAQ & live AI"),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = OrangeLight.copy(alpha = 0.85f),
                                 fontSize = 10.5.sp,
@@ -1322,7 +1404,7 @@ private fun DailyArabicRootSpotlightCard(
             .padding(horizontal = 20.dp)
             .clickable { onOpenWordBuilder() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+        colors = CardDefaults.cardColors(containerColor = CardIvory),
         border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
@@ -1373,7 +1455,7 @@ private fun DailyArabicRootSpotlightCard(
                                     fontFamily = ArabicFontFamily,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = PrimaryGreenDeep,
+                                    color = PrimaryTextAccent,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                             }
@@ -1510,7 +1592,7 @@ private fun KnowledgeShelfBento(
                     Icon(
                         imageVector = Icons.Filled.AutoStories,
                         contentDescription = "Prophet Stories",
-                        tint = AmberDeep,
+                        tint = AmberInk,
                         modifier = Modifier.size(22.dp)
                     )
                     Column {
@@ -1518,7 +1600,7 @@ private fun KnowledgeShelfBento(
                             text = strings.storiesTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = AmberDeep
+                                color = AmberInk
                             )
                         )
                         Text(
@@ -1555,7 +1637,7 @@ private fun KnowledgeShelfBento(
                         Icon(
                             imageVector = Icons.Filled.EditNote,
                             contentDescription = "Reflection Journal",
-                            tint = RoyalPlumDeep,
+                            tint = RoyalPlumInk,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1564,11 +1646,11 @@ private fun KnowledgeShelfBento(
                             text = strings.journalTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = RoyalPlumDeep
+                                color = RoyalPlumInk
                             )
                         )
                         Text(
-                            text = "Save personal study notes",
+                            text = tr("Save personal study notes"),
                             style = MaterialTheme.typography.bodySmall.copy(color = GrayText, fontSize = 11.sp),
                             maxLines = 2
                         )
@@ -1617,7 +1699,7 @@ private fun DailyHadithCard(
                         Text("☀", fontSize = 16.sp)
                     }
                     Text(
-                        text = "HADITH OF THE DAY",
+                        text = tr("HADITH OF THE DAY"),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = GoldAccent,
@@ -1634,8 +1716,8 @@ private fun DailyHadithCard(
                     FilledTonalButton(
                         onClick = { onSpeakMeaning(localizedBody) },
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = Color.White,
-                            contentColor = PrimaryGreen
+                            containerColor = CardWhite,
+                            contentColor = PrimaryTextAccent
                         ),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -1694,11 +1776,14 @@ private fun PrayerTimesCard(
     savedLocation: Triple<Double, Double, String>? = null,
     methodId: String = "MWL",
     isHanafiAsr: Boolean = false,
+    offsetsRaw: String = "",
+    overridesRaw: String = "",
+    leadMinutes: Int = 0,
     completedPrayers: Set<String> = emptySet(),
     gentlePauseEnabled: Boolean = false,
     onTogglePrayer: (String) -> Unit = {},
     onToggleGentlePause: (Boolean) -> Unit = {},
-    onUpdateSettings: (String, Boolean) -> Unit = { _, _ -> },
+    onUpdateCustomization: (String, Boolean, String, String, Int) -> Unit = { _, _, _, _, _ -> },
     onOpenQibla: () -> Unit = {}
 ) {
     val calendar = remember(savedLocation) {
@@ -1709,14 +1794,23 @@ private fun PrayerTimesCard(
     val lat = savedLocation?.first ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LATITUDE
     val lon = savedLocation?.second ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LONGITUDE
     val locationName = savedLocation?.third ?: com.noorlearn.data.local.PrayerTimesHelper.DEFAULT_LOCATION_LABEL
+    val customizations = remember(offsetsRaw, overridesRaw, leadMinutes) {
+        com.noorlearn.data.local.PrayerCustomizations(
+            offsetsMinutes = com.noorlearn.data.local.PrayerCustomizations.parseOffsets(offsetsRaw),
+            overridesHHMM = com.noorlearn.data.local.PrayerCustomizations.parseOverrides(overridesRaw),
+            reminderLeadMinutes = leadMinutes
+        )
+    }
+    val hasCustomTimings = customizations.offsetsMinutes.isNotEmpty() || customizations.overridesHHMM.isNotEmpty()
 
-    val prayerTimes = remember(calendar, lat, lon, method, isHanafiAsr) {
+    val prayerTimes = remember(calendar, lat, lon, method, isHanafiAsr, customizations) {
         com.noorlearn.data.local.PrayerTimesHelper.getPrayerTimes(
             calendar = calendar,
             latitude = lat,
             longitude = lon,
             method = method,
-            isHanafiAsr = isHanafiAsr
+            isHanafiAsr = isHanafiAsr,
+            customizations = customizations
         )
     }
     val (nextPrayer, countdown) = remember(calendar, prayerTimes) {
@@ -1751,7 +1845,7 @@ private fun PrayerTimesCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "PRAYER TIMES",
+                            text = tr("PRAYER TIMES"),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = DarkText,
@@ -1760,7 +1854,12 @@ private fun PrayerTimesCard(
                         )
                     }
                     Text(
-                        text = "$locationName • ${method.id}",
+                        text = buildString {
+                            append("$locationName • ${method.id}")
+                            if (hasCustomTimings) append(" • Masjid")
+                            if (leadMinutes > 0) append(" • -${leadMinutes}m")
+                            append(" ⚙")
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = GrayText,
                         modifier = Modifier
@@ -1777,7 +1876,7 @@ private fun PrayerTimesCard(
                     modifier = Modifier.clickable { showSettingsDialog = true }
                 ) {
                     Text(
-                        text = "Next: ${nextPrayer.name} in $countdown",
+                        text = tr("Next: ${nextPrayer.name} in $countdown"),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
@@ -1837,12 +1936,12 @@ private fun PrayerTimesCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = prayer.name,
+                            text = tr(prayer.name),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (isNext || isDone) FontWeight.Bold else FontWeight.Medium,
                                 color = when {
                                     isDone -> SuccessGreen
-                                    isNext -> TwilightDeep
+                                    isNext -> TwilightInk
                                     else -> GrayText
                                 }
                             )
@@ -1851,14 +1950,14 @@ private fun PrayerTimesCard(
                             text = prayer.time.substringBefore(" "),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isNext) TwilightDeep else DarkText
+                                color = if (isNext) TwilightInk else DarkText
                             )
                         )
                         Text(
                             text = prayer.time.substringAfter(" "),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 8.sp,
-                                color = if (isNext) TwilightIndigo.copy(alpha = 0.75f) else LightGrayText
+                                color = if (isNext) TwilightInk.copy(alpha = 0.78f) else LightGrayText
                             )
                         )
                     }
@@ -1871,13 +1970,15 @@ private fun PrayerTimesCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (gentlePauseEnabled) "Gentle Pause active • rest without guilt"
-                    else "Tap a prayer to check in (${completedPrayers.size}/5 today)",
+                    text = tr(
+                        if (gentlePauseEnabled) "Gentle Pause active • rest without guilt"
+                        else "Tap a prayer to check in (${completedPrayers.size}/5 today)"
+                    ),
                     fontSize = 11.sp,
                     color = if (gentlePauseEnabled) RoyalPlum else GrayText
                 )
                 Text(
-                    text = if (gentlePauseEnabled) "Resume" else "Pause Day",
+                    text = tr(if (gentlePauseEnabled) "Resume" else "Pause Day"),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = RoyalPlum,
@@ -1888,68 +1989,17 @@ private fun PrayerTimesCard(
     }
 
     if (showSettingsDialog) {
-        var selectedMethodId by remember(methodId) { mutableStateOf(methodId) }
-        var hanafiState by remember(isHanafiAsr) { mutableStateOf(isHanafiAsr) }
-        AlertDialog(
-            onDismissRequest = { showSettingsDialog = false },
-            title = { Text("Prayer Time Settings") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (savedLocation == null) {
-                        TextButton(
-                            onClick = {
-                                showSettingsDialog = false
-                                onOpenQibla()
-                            },
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text("Enable Live GPS via Qibla Tool ->", color = PrimaryGreen)
-                        }
-                    }
-                    Text("Calculation Method", style = MaterialTheme.typography.labelLarge, color = DarkText)
-                    com.noorlearn.data.local.PrayerCalculationMethod.entries.forEach { entry ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { selectedMethodId = entry.id }
-                                .padding(vertical = 2.dp)
-                        ) {
-                            RadioButton(
-                                selected = selectedMethodId == entry.id,
-                                onClick = { selectedMethodId = entry.id },
-                                colors = RadioButtonDefaults.colors(selectedColor = PrimaryGreen)
-                            )
-                            Text(entry.displayName, style = MaterialTheme.typography.bodySmall, color = DarkText)
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { hanafiState = !hanafiState },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Hanafi Asr Shadow", style = MaterialTheme.typography.bodyMedium, color = DarkText)
-                        Switch(checked = hanafiState, onCheckedChange = { hanafiState = it })
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onUpdateSettings(selectedMethodId, hanafiState)
-                        showSettingsDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                ) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSettingsDialog = false }) {
-                    Text("Cancel")
-                }
+        com.noorlearn.ui.components.PrayerTimingCustomizationDialog(
+            savedLocation = savedLocation,
+            methodId = methodId,
+            isHanafiAsr = isHanafiAsr,
+            offsetsRaw = offsetsRaw,
+            overridesRaw = overridesRaw,
+            leadMinutes = leadMinutes,
+            onDismiss = { showSettingsDialog = false },
+            onOpenQibla = onOpenQibla,
+            onSave = { selectedMethod, hanafi, nextOffsets, nextOverrides, nextLead ->
+                onUpdateCustomization(selectedMethod, hanafi, nextOffsets, nextOverrides, nextLead)
             }
         )
     }

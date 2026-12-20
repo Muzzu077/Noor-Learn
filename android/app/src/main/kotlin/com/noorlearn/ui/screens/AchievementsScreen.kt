@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.CardWhite
 import com.noorlearn.ui.theme.DarkText
@@ -96,7 +97,7 @@ fun AchievementsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Achievements", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Text(tr("Achievements"), fontWeight = FontWeight.Bold, color = PrimaryGreen)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
@@ -132,7 +133,7 @@ fun AchievementsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "$unlockedCount of ${badges.size} Unlocked",
+                                text = tr("$unlockedCount of ${badges.size} Unlocked"),
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -140,7 +141,7 @@ fun AchievementsScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Keep building daily Qur'an, Hadith, and Arabic habits.",
+                                text = tr("Keep building daily Qur'an, Hadith, and Arabic habits."),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     color = Color.White.copy(alpha = 0.85f)
                                 )
@@ -200,7 +201,7 @@ fun AchievementsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = badge.title,
+                                    text = tr(badge.title),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = DarkText
                                 )
@@ -212,7 +213,7 @@ fun AchievementsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Icon(Icons.Filled.CheckCircle, null, tint = SuccessGreen, modifier = Modifier.size(12.dp))
-                                            Text("Unlocked", style = MaterialTheme.typography.labelSmall, color = PrimaryGreen)
+                                            Text(tr("Unlocked"), style = MaterialTheme.typography.labelSmall, color = PrimaryGreen)
                                         }
                                     }
                                 } else {
@@ -225,7 +226,7 @@ fun AchievementsScreen(
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = badge.description,
+                                text = tr(badge.description),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = GrayText
                             )

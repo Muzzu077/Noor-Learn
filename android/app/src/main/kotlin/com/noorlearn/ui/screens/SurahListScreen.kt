@@ -35,6 +35,7 @@ import com.noorlearn.domain.model.Surah
 import com.noorlearn.ui.components.LanguageQuickChip
 import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,8 +127,10 @@ fun SurahListScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            if (selectedTabIndex == 0) "Search surah by name or number..."
-                            else "Search Juz / Para (e.g. 30, Amma, Yasin)...",
+                            text = tr(
+                                if (selectedTabIndex == 0) "Search surah by name or number..."
+                                else "Search Juz / Para (e.g. 30, Amma, Yasin)..."
+                            ),
                             color = Color.White.copy(alpha = 0.55f)
                         )
                     },
@@ -287,7 +290,7 @@ fun JuzCard(juz: QuranJuz, onClick: () -> Unit) {
                             color = LightGreen
                         ) {
                             Text(
-                                text = if (juz.surahCount == 1) "1 Surah" else "${juz.surahCount} Surahs",
+                                text = tr(if (juz.surahCount == 1) "1 Surah" else "${juz.surahCount} Surahs"),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, fontSize = 10.sp),
                                 color = PrimaryGreen,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -299,7 +302,7 @@ fun JuzCard(juz: QuranJuz, onClick: () -> Unit) {
                                 color = OrangeLight
                             ) {
                                 Text(
-                                    text = "${juz.totalAyahs} verses",
+                                    text = tr("${juz.totalAyahs} verses"),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, fontSize = 10.sp),
                                     color = OrangeAccent,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

@@ -398,17 +398,15 @@ class AyahReaderViewModel @Inject constructor(
                 userPreferences.addStudyMinutes(1)
                 userPreferences.updateStreak()
             }
-            val userId = currentUserId
-            if (userId != null) {
-                submitRecitationUseCase(
-                    userId = userId,
-                    surahId = surahId,
-                    ayahId = ayah.id,
-                    transcribedText = transcribedText,
-                    accuracyScore = score,
-                    tipAi = feedback
-                )
-            }
+            val userId = currentUserId ?: "guest"
+            submitRecitationUseCase(
+                userId = userId,
+                surahId = surahId,
+                ayahId = ayah.id,
+                transcribedText = transcribedText,
+                accuracyScore = score,
+                tipAi = feedback
+            )
         }
     }
 

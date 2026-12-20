@@ -91,7 +91,9 @@ internal fun NavController.navigateToBottomTab(route: String) {
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController(),
-    authViewModel: AuthViewModel = hiltViewModel()
+    authViewModel: AuthViewModel = hiltViewModel(),
+    pendingNotificationRoute: String? = null,
+    onNotificationRouteConsumed: () -> Unit = {}
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -101,6 +103,20 @@ fun AppNavigation(
     val appLanguage by authViewModel.appLanguage.collectAsState()
     val strings = remember(appLanguage) { stringsFor(appLanguage) }
     val appTourController = remember { AppTourController() }
+
+    LaunchedEffect(pendingNotificationRoute, hasCompletedOnboarding, authLoading) {
+        val route = pendingNotificationRoute ?: return@LaunchedEffect
+        if (hasCompletedOnboarding == null || (user == null && authLoading)) return@LaunchedEffect
+        val isBottomTab = bottomBarRoutes.contains(route.substringBefore("?"))
+        if (isBottomTab) {
+            navController.navigateToBottomTab(route)
+        } else {
+            navController.navigate(route) {
+                launchSingleTop = true
+            }
+        }
+        onNotificationRouteConsumed()
+    }
 
     LaunchedEffect(currentRoute) {
         if (currentRoute != Screen.Home.route && appTourController.isTourVisible) {

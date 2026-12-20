@@ -53,8 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.noorlearn.data.local.LongFormTranslations
 import com.noorlearn.data.local.SALAH_TWO_RAKAH_STEPS
 import com.noorlearn.data.local.WUDU_STEPS
+import com.noorlearn.data.local.WorshipContentTranslations
 import com.noorlearn.data.local.WorshipStep
 import com.noorlearn.data.local.salahEncouragementFor
 import com.noorlearn.ui.components.LanguageQuickChip
@@ -62,6 +64,7 @@ import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.ArabicFontFamily
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.CardWhite
@@ -72,6 +75,7 @@ import com.noorlearn.ui.theme.LibreCaslonTextFontFamily
 import com.noorlearn.ui.theme.OrangeLight
 import com.noorlearn.ui.theme.TwilightBright
 import com.noorlearn.ui.theme.TwilightDeep
+import com.noorlearn.ui.theme.TwilightInk
 import com.noorlearn.ui.theme.TwilightIndigo
 import com.noorlearn.ui.theme.TwilightSoft
 import com.noorlearn.ui.theme.gridBackground
@@ -135,7 +139,7 @@ fun SalahCoachScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Gentle, zero-shame step-by-step guide",
+                        text = tr("Gentle, zero-shame step-by-step guide"),
                         fontSize = 12.sp,
                         color = OrangeLight.copy(alpha = 0.9f)
                     )
@@ -186,7 +190,7 @@ fun SalahCoachScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = label,
+                                text = tr(label),
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (active) TwilightDeep else Color.White,
@@ -217,7 +221,7 @@ fun SalahCoachScreen(
                         text = salahEncouragementFor(appLanguage),
                         modifier = Modifier.padding(14.dp),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = TwilightDeep,
+                            color = TwilightInk,
                             fontWeight = FontWeight.Medium,
                             lineHeight = 19.sp
                         ),
@@ -227,8 +231,26 @@ fun SalahCoachScreen(
             }
 
             items(steps, key = { "${selectedTab}_${it.stepNumber}" }) { step ->
+                val localizedTitle = if (selectedTab == 0) {
+                    WorshipContentTranslations.wuduTitle(step.stepNumber, step.titleEn, appLanguage)
+                } else {
+                    WorshipContentTranslations.salahTitle(step.stepNumber, step.titleEn, appLanguage)
+                }
+                val localizedInstruction = if (selectedTab == 0) {
+                    LongFormTranslations.wuduInstruction(step.stepNumber, step.instructionEn, appLanguage)
+                } else {
+                    LongFormTranslations.salahInstruction(step.stepNumber, step.instructionEn, appLanguage)
+                }
+                val localizedMeaning = if (selectedTab == 0) {
+                    LongFormTranslations.wuduMeaning(step.stepNumber, step.meaningEn, appLanguage)
+                } else {
+                    LongFormTranslations.salahMeaning(step.stepNumber, step.meaningEn, appLanguage)
+                }
                 WorshipStepCard(
                     step = step,
+                    displayTitle = localizedTitle,
+                    displayInstruction = localizedInstruction,
+                    displayMeaning = localizedMeaning,
                     pronounceLabel = strings.pronounceArabic,
                     hearMeaningLabel = strings.hearMeaning,
                     onSpeakArabic = {
@@ -241,7 +263,7 @@ fun SalahCoachScreen(
                     onSpeakMeaning = {
                         speechController.speakTranslation(
                             key = "salah_tr_${selectedTab}_${step.stepNumber}",
-                            text = "${step.titleEn}. ${step.meaningEn.ifBlank { step.instructionEn }}",
+                            text = "$localizedTitle. ${localizedMeaning.ifBlank { localizedInstruction }}",
                             language = appLanguage
                         )
                     }
@@ -254,6 +276,9 @@ fun SalahCoachScreen(
 @Composable
 private fun WorshipStepCard(
     step: WorshipStep,
+    displayTitle: String,
+    displayInstruction: String,
+    displayMeaning: String,
     pronounceLabel: String,
     hearMeaningLabel: String,
     onSpeakArabic: () -> Unit,
@@ -288,17 +313,17 @@ private fun WorshipStepCard(
                     )
                 }
                 Text(
-                    text = step.titleEn,
+                    text = displayTitle,
                     fontFamily = LibreCaslonTextFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
-                    color = TwilightDeep,
+                    color = TwilightInk,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             Text(
-                text = step.instructionEn,
+                text = displayInstruction,
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = DarkText,
                     lineHeight = 19.sp
@@ -320,7 +345,7 @@ private fun WorshipStepCard(
                             fontFamily = ArabicFontFamily,
                             fontSize = 22.sp,
                             lineHeight = 36.sp,
-                            color = TwilightDeep,
+                            color = TwilightInk,
                             textAlign = TextAlign.Right,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -332,9 +357,9 @@ private fun WorshipStepCard(
                                 color = TwilightIndigo
                             )
                         }
-                        if (step.meaningEn.isNotBlank()) {
+                        if (displayMeaning.isNotBlank()) {
                             Text(
-                                text = step.meaningEn,
+                                text = displayMeaning,
                                 fontSize = 12.sp,
                                 color = GrayText
                             )
@@ -344,8 +369,8 @@ private fun WorshipStepCard(
                             FilledTonalButton(
                                 onClick = onSpeakArabic,
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = Color.White,
-                                    contentColor = TwilightIndigo
+                                    containerColor = CardWhite,
+                                    contentColor = TwilightInk
                                 ),
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),

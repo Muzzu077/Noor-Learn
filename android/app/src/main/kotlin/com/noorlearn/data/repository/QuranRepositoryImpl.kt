@@ -13,9 +13,11 @@ import com.noorlearn.domain.repository.QuranRepository
 import com.noorlearn.data.local.dao.SurahDao
 import com.noorlearn.data.local.dao.AyahDao
 import com.noorlearn.data.local.dao.AyahTranslationDao
+import com.noorlearn.data.local.dao.RecitationLogDao
 import com.noorlearn.data.local.entity.SurahEntity
 import com.noorlearn.data.local.entity.AyahEntity
 import com.noorlearn.data.local.entity.AyahTranslationEntity
+import com.noorlearn.data.local.entity.RecitationLogEntity
 import com.noorlearn.data.remote.dto.AyahDto
 import com.noorlearn.data.remote.dto.BookmarkDto
 import com.noorlearn.data.remote.dto.SurahDto
@@ -48,6 +50,7 @@ class QuranRepositoryImpl @Inject constructor(
     private val ayahDao: AyahDao,
     private val ayahTranslationDao: AyahTranslationDao,
     private val reflectionDao: ReflectionDao,
+    private val recitationLogDao: RecitationLogDao,
     private val supabaseClient: SupabaseClient,
     private val quranDataIngestor: QuranDataIngestor
 ) : QuranRepository {
@@ -341,30 +344,38 @@ class QuranRepositoryImpl @Inject constructor(
         try {
             val logId = java.util.UUID.randomUUID().toString()
             val timestamp = System.currentTimeMillis()
-            
-            if (!userId.startsWith("demo") && userId.isNotBlank()) {
-                val dto = com.noorlearn.data.remote.dto.RecitationLogDto(
-                    id = logId,
-                    userId = userId,
-                    surahId = surahId,
-                    ayahId = ayahId,
-                    transcribedText = transcribedText,
-                    accuracyScore = accuracyScore,
-                    tipAi = tipAi,
-                    timestamp = timestamp
-                )
-                supabaseClient.postgrest["recitation_logs"].insert(dto)
-            }
+            val localUserId = userId.ifBlank { "guest" }
 
-            Result.success(RecitationLog(
+            // Always persist offline-first so guests and offline learners retain recitation history
+            val entity = RecitationLogEntity(
                 id = logId,
-                userId = userId,
+                userId = localUserId,
+                surahId = surahId,
                 ayahId = ayahId,
                 transcribedText = transcribedText,
                 accuracyScore = accuracyScore,
                 feedbackText = tipAi,
-                createdAt = timestamp.toString()
-            ))
+                timestamp = timestamp
+            )
+            recitationLogDao.upsertLog(entity)
+
+            if (!localUserId.startsWith("demo") && localUserId != "guest") {
+                runCatching {
+                    val dto = com.noorlearn.data.remote.dto.RecitationLogDto(
+                        id = logId,
+                        userId = localUserId,
+                        surahId = surahId,
+                        ayahId = ayahId,
+                        transcribedText = transcribedText,
+                        accuracyScore = accuracyScore,
+                        tipAi = tipAi,
+                        timestamp = timestamp
+                    )
+                    supabaseClient.postgrest["recitation_logs"].insert(dto)
+                }
+            }
+
+            Result.success(entity.toDomain())
         } catch (e: Exception) {
             android.util.Log.e("QuranRepo", "Error submitting recitation log", e)
             Result.failure(e)
@@ -373,16 +384,37 @@ class QuranRepositoryImpl @Inject constructor(
 
     override suspend fun getRecitationLogs(userId: String): Result<List<RecitationLog>> =
         withContext(Dispatchers.IO) {
-            try {
-                if (userId.startsWith("demo") || userId.isBlank()) {
-                    return@withContext Result.success(emptyList())
-                }
+            val effectiveUserId = userId.ifBlank { "guest" }
+            val localLogs = runCatching {
+                if (effectiveUserId == "guest") recitationLogDao.getAllLogs()
+                else recitationLogDao.getLogsForUser(effectiveUserId)
+            }.getOrDefault(emptyList()).map { it.toDomain() }
 
+            if (effectiveUserId.startsWith("demo") || effectiveUserId == "guest") {
+                return@withContext Result.success(localLogs)
+            }
+
+            return@withContext try {
                 val remoteLogs = supabaseClient.postgrest["recitation_logs"]
-                    .select { filter { eq("user_id", userId) } }
+                    .select { filter { eq("user_id", effectiveUserId) } }
                     .decodeList<com.noorlearn.data.remote.dto.RecitationLogDto>()
 
-                val domainLogs = remoteLogs.map { dto ->
+                if (remoteLogs.isNotEmpty()) {
+                    recitationLogDao.upsertLogs(remoteLogs.map { dto ->
+                        RecitationLogEntity(
+                            id = dto.id,
+                            userId = dto.userId,
+                            surahId = dto.surahId,
+                            ayahId = dto.ayahId,
+                            transcribedText = dto.transcribedText,
+                            accuracyScore = dto.accuracyScore,
+                            feedbackText = dto.tipAi,
+                            timestamp = dto.timestamp
+                        )
+                    })
+                }
+
+                val merged = (localLogs + remoteLogs.map { dto ->
                     RecitationLog(
                         id = dto.id,
                         userId = dto.userId,
@@ -392,12 +424,12 @@ class QuranRepositoryImpl @Inject constructor(
                         feedbackText = dto.tipAi,
                         createdAt = dto.timestamp.toString()
                     )
-                }.sortedByDescending { it.createdAt }
+                }).associateBy { it.id }.values.sortedByDescending { it.createdAt.toLongOrNull() ?: 0L }
 
-                Result.success(domainLogs)
+                Result.success(merged)
             } catch (e: Exception) {
-                android.util.Log.e("QuranRepo", "Error fetching recitation logs", e)
-                Result.failure(e)
+                android.util.Log.e("QuranRepo", "Offline fallback for recitation logs", e)
+                if (localLogs.isNotEmpty()) Result.success(localLogs) else Result.failure(e)
             }
         }
 

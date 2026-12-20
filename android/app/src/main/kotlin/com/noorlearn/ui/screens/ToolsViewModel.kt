@@ -1,9 +1,12 @@
 package com.noorlearn.ui.screens
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.notifications.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -12,6 +15,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ToolsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val userPreferences: UserPreferencesDataStore
 ) : ViewModel() {
 
@@ -48,6 +52,7 @@ class ToolsViewModel @Inject constructor(
     fun updateLocation(latitude: Double, longitude: Double, cityLabel: String) {
         viewModelScope.launch {
             userPreferences.saveLocation(latitude, longitude, cityLabel)
+            runCatching { ReminderScheduler.rescheduleFromPreferences(context, userPreferences) }
         }
     }
 }

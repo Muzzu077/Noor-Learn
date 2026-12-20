@@ -23,6 +23,64 @@ data class PrayerTime(
     val minute: Int
 )
 
+/**
+ * Per-prayer local Masjid customization:
+ * - [offsetsMinutes]: relative +/- minute adjustment (e.g. +5, +10, -5)
+ * - [overridesHHMM]: exact user-entered Masjid time (24h `hour to minute`), takes precedence over offset
+ * - [reminderLeadMinutes]: how many minutes before prayer time the alert should ring (0, 5, 10, 15)
+ */
+data class PrayerCustomizations(
+    val offsetsMinutes: Map<String, Int> = emptyMap(),
+    val overridesHHMM: Map<String, Pair<Int, Int>> = emptyMap(),
+    val reminderLeadMinutes: Int = 0
+) {
+    fun badgeLabelFor(prayerName: String): String? {
+        overridesHHMM[prayerName]?.let { return "Custom" }
+        val offset = offsetsMinutes[prayerName] ?: 0
+        if (offset == 0) return null
+        return if (offset > 0) "+${offset}m" else "${offset}m"
+    }
+
+    companion object {
+        fun parseOffsets(raw: String?): Map<String, Int> {
+            if (raw.isNullOrBlank()) return emptyMap()
+            return raw.split(",").mapNotNull { token ->
+                val parts = token.split(":")
+                if (parts.size != 2) return@mapNotNull null
+                val name = parts[0].trim()
+                val offset = parts[1].trim().toIntOrNull() ?: return@mapNotNull null
+                if (name.isBlank() || offset == 0) null else name to offset.coerceIn(-60, 60)
+            }.toMap()
+        }
+
+        fun formatOffsets(offsets: Map<String, Int>): String =
+            offsets.entries
+                .filter { it.value != 0 }
+                .sortedBy { it.key }
+                .joinToString(",") { "${it.key}:${it.value.coerceIn(-60, 60)}" }
+
+        fun parseOverrides(raw: String?): Map<String, Pair<Int, Int>> {
+            if (raw.isNullOrBlank()) return emptyMap()
+            return raw.split(",").mapNotNull { token ->
+                val parts = token.split(":")
+                if (parts.size != 3) return@mapNotNull null
+                val name = parts[0].trim()
+                val hour = parts[1].trim().toIntOrNull() ?: return@mapNotNull null
+                val minute = parts[2].trim().toIntOrNull() ?: return@mapNotNull null
+                if (name.isBlank() || hour !in 0..23 || minute !in 0..59) null
+                else name to (hour to minute)
+            }.toMap()
+        }
+
+        fun formatOverrides(overrides: Map<String, Pair<Int, Int>>): String =
+            overrides.entries
+                .sortedBy { it.key }
+                .joinToString(",") { (name, hm) ->
+                    String.format(Locale.US, "%s:%02d:%02d", name, hm.first.coerceIn(0, 23), hm.second.coerceIn(0, 59))
+                }
+    }
+}
+
 enum class PrayerCalculationMethod(
     val id: String,
     val displayName: String,
@@ -53,13 +111,52 @@ object PrayerTimesHelper {
     fun defaultCalendar(): Calendar =
         Calendar.getInstance(TimeZone.getTimeZone(DEFAULT_TIMEZONE_ID))
 
+    fun formatTime12Hour(hour: Int, minute: Int): String {
+        val safeH = ((hour % 24) + 24) % 24
+        val safeM = ((minute % 60) + 60) % 60
+        val amPm = if (safeH >= 12) "PM" else "AM"
+        val displayHour = when {
+            safeH == 0 -> 12
+            safeH > 12 -> safeH - 12
+            else -> safeH
+        }
+        return String.format(Locale.US, "%02d:%02d %s", displayHour, safeM, amPm)
+    }
+
+    /**
+     * Applies local Masjid overrides and minute offsets on top of astronomically calculated times.
+     * Overrides take precedence over offsets so users can match their exact neighborhood Masjid clock.
+     */
+    fun applyCustomizations(
+        baseTimes: List<PrayerTime>,
+        customizations: PrayerCustomizations
+    ): List<PrayerTime> = baseTimes.map { base ->
+        val override = customizations.overridesHHMM[base.name]
+        if (override != null) {
+            val h = override.first.coerceIn(0, 23)
+            val m = override.second.coerceIn(0, 59)
+            base.copy(hour = h, minute = m, time = formatTime12Hour(h, m))
+        } else {
+            val offset = (customizations.offsetsMinutes[base.name] ?: 0).coerceIn(-60, 60)
+            if (offset == 0) {
+                base
+            } else {
+                val totalMin = (((base.hour * 60 + base.minute + offset) % 1440) + 1440) % 1440
+                val h = totalMin / 60
+                val m = totalMin % 60
+                base.copy(hour = h, minute = m, time = formatTime12Hour(h, m))
+            }
+        }
+    }
+
     fun getPrayerTimes(
         calendar: Calendar = defaultCalendar(),
         latitude: Double = DEFAULT_LATITUDE,
         longitude: Double = DEFAULT_LONGITUDE,
         timeZoneOffsetHours: Double = calendar.timeZone.getOffset(calendar.timeInMillis) / 3_600_000.0,
         method: PrayerCalculationMethod = PrayerCalculationMethod.MWL,
-        isHanafiAsr: Boolean = false
+        isHanafiAsr: Boolean = false,
+        customizations: PrayerCustomizations = PrayerCustomizations()
     ): List<PrayerTime> {
         val year = calendar.get(Calendar.YEAR)
         val month = calendar.get(Calendar.MONTH) + 1
@@ -86,13 +183,14 @@ object PrayerTimesHelper {
             )
         }
 
-        return listOf(
+        val baseTimes = listOf(
             createPrayerTime("Fajr", fajrHours, "Fajr"),
             createPrayerTime("Dhuhr", dhuhrHours, "Dhuhr"),
             createPrayerTime("Asr", asrHours, "Asr"),
             createPrayerTime("Maghrib", maghribHours, "Maghrib"),
             createPrayerTime("Isha", ishaHours, "Isha")
         )
+        return applyCustomizations(baseTimes, customizations)
     }
 
     private fun julianDate(year: Int, month: Int, day: Int): Double {

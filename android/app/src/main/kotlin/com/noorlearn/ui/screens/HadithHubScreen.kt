@@ -36,6 +36,7 @@ import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,10 +88,10 @@ fun HadithHubScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = CardWhite, titleContentColor = PrimaryTextAccent)
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -100,7 +101,7 @@ fun HadithHubScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.White).gridBackground()
+                    .background(BeigeBackground).gridBackground()
                     .padding(padding)
             ) {
                 // Search Bar
@@ -110,7 +111,7 @@ fun HadithHubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = { Text("Search Hadiths...", color = GrayText) },
+                    placeholder = { Text(tr("Search Hadiths..."), color = GrayText) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = PrimaryGreen) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {

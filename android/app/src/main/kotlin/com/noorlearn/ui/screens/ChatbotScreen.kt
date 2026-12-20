@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.data.local.OFFLINE_HEART_FAQS
+import com.noorlearn.data.local.WorshipContentTranslations
 import com.noorlearn.data.speech.SpeechState
 import com.noorlearn.ui.components.LanguageQuickChip
 import com.noorlearn.ui.components.LanguageSelectionDialog
@@ -61,6 +62,7 @@ import com.noorlearn.ui.components.openAppSettings
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -330,7 +332,7 @@ fun ChatbotScreen(
                         if (!isSignedIn) {
                             Spacer(modifier = Modifier.height(22.dp))
                             Text(
-                                text = "Instant Offline Heart & Faith Answers",
+                                text = tr("Instant Offline Heart & Faith Answers"),
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     color = TwilightDeep,
                                     fontWeight = FontWeight.Bold
@@ -342,7 +344,7 @@ fun ChatbotScreen(
                                     Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable { viewModel.showOfflineFaq(faq) },
+                                            .clickable { viewModel.showOfflineFaq(faq, appLanguage) },
                                         shape = RoundedCornerShape(16.dp),
                                         color = TwilightSoft,
                                         border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.2f))
@@ -357,7 +359,7 @@ fun ChatbotScreen(
                                             )
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
-                                                text = faq.questionEn,
+                                                text = WorshipContentTranslations.faqQuestion(faq, appLanguage),
                                                 fontSize = 13.5.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = DarkText
@@ -486,7 +488,7 @@ fun ChatbotScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     color = TwilightSoft,
                                     border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.25f)),
-                                    modifier = Modifier.clickable { viewModel.showOfflineFaq(faq) }
+                                    modifier = Modifier.clickable { viewModel.showOfflineFaq(faq, appLanguage) }
                                 ) {
                                     Text(
                                         text = faq.categoryEn.lowercase().replaceFirstChar { it.uppercase() },
@@ -513,12 +515,12 @@ fun ChatbotScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Offline answers work instantly",
+                                        text = tr("Offline answers work instantly"),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                         color = TwilightDeep
                                     )
                                     Text(
-                                        text = "Sign in to ask open-ended live questions.",
+                                        text = tr("Sign in to ask open-ended live questions."),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = GrayText
                                     )

@@ -248,7 +248,7 @@ fun QaidaTracingSheet(
                     .fillMaxWidth()
                     .height(232.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0xFFFFFDF7))
+                    .background(CardIvory)
                     .border(1.5.dp, PrimaryGreen.copy(alpha = 0.25f), RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center
             ) {
@@ -525,7 +525,7 @@ fun ArabicLetterJoinSheet(
                             text = "${selectedLetter.name} (${selectedLetter.letter})",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = PrimaryGreenDeep
+                            color = PrimaryTextAccent
                         )
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -617,7 +617,7 @@ fun ArabicLetterJoinSheet(
                                 text = sample.joinedWord,
                                 fontFamily = ArabicFontFamily,
                                 fontSize = 22.sp,
-                                color = PrimaryGreenDeep
+                                color = PrimaryTextAccent
                             )
                             Text(
                                 text = "${sample.transliteration} \u2022 ${sample.meaning}",
@@ -632,7 +632,7 @@ fun ArabicLetterJoinSheet(
             // Custom 3-letter builder preview with direct tap-slot assignment + live positional forms
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFFFFFDF7),
+                color = CardIvory,
                 border = BorderStroke(1.2.dp, GoldAccent.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -704,7 +704,7 @@ fun ArabicLetterJoinSheet(
                                             text = shaped,
                                             fontFamily = ArabicFontFamily,
                                             fontSize = 24.sp,
-                                            color = PrimaryGreenDeep
+                                            color = PrimaryTextAccent
                                         )
                                         Text(
                                             text = "Slot ${idx + 1}: ${letter.name}",

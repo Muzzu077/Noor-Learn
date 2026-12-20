@@ -69,11 +69,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.ui.text.font.FontStyle
+import com.noorlearn.data.local.DuaEmotionCategory
+import com.noorlearn.data.local.DuasRegionalTranslations
 import com.noorlearn.ui.components.LanguageQuickChip
 import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 import kotlin.math.PI
 import kotlin.math.abs
@@ -236,9 +239,9 @@ fun TasbeehContent(
     }
 
     val phases = listOf(
-        Triple("SubhanAllah", "سُبْحَانَ اللَّهِ", "Glory be to Allah"),
-        Triple("Alhamdulillah", "ٱلْحَمْدُ لِلَّٰهِ", "All praise is for Allah"),
-        Triple("Allahu Akbar", "اللَّهُ أَكْبَرُ", "Allah is the Greatest")
+        Triple(tr("SubhanAllah"), "سُبْحَانَ اللَّهِ", "Glory be to Allah"),
+        Triple(tr("Alhamdulillah"), "ٱلْحَمْدُ لِلَّٰهِ", "All praise is for Allah"),
+        Triple(tr("Allahu Akbar"), "اللَّهُ أَكْبَرُ", "Allah is the Greatest")
     )
     val (phaseTitle, phaseArabic, phaseMeaning) = phases[phaseIndex]
 
@@ -268,7 +271,7 @@ fun TasbeehContent(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
                         fontSize = 11.sp,
                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isActive) PrimaryGreenDeep else GrayText,
+                        color = if (isActive) PrimaryTextAccent else GrayText,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -286,7 +289,7 @@ fun TasbeehContent(
                     fontSize = 34.sp,
                     lineHeight = 52.sp
                 ),
-                color = PrimaryGreenDeep,
+                color = PrimaryTextAccent,
                 textAlign = TextAlign.Center
             )
             Text(
@@ -354,7 +357,7 @@ fun TasbeehContent(
                         color = Color.White
                     )
                     Text(
-                        text = "of $target  •  Tap to count",
+                        text = tr("of $target  •  Tap to count"),
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = OrangeLight,
                             fontWeight = FontWeight.SemiBold
@@ -372,10 +375,10 @@ fun TasbeehContent(
             border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f))
         ) {
             Text(
-                text = "Total: $totalCounter  •  Cycle $displayCycle",
+                text = tr("Total: $totalCounter  •  Cycle $displayCycle"),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
                 style = MaterialTheme.typography.labelMedium.copy(
-                    color = PrimaryGreenDeep,
+                    color = PrimaryTextAccent,
                     fontWeight = FontWeight.Bold
                 )
             )
@@ -397,7 +400,7 @@ fun TasbeehContent(
             ) {
                 LabeledControlButton(
                     icon = Icons.Filled.Remove,
-                    label = "Undo",
+                    label = tr("Undo"),
                     enabled = totalCounter > 0
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -405,7 +408,7 @@ fun TasbeehContent(
                 }
                 LabeledControlButton(
                     icon = Icons.Filled.Refresh,
-                    label = "Reset",
+                    label = tr("Reset"),
                     tint = GoldAccent
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -413,7 +416,7 @@ fun TasbeehContent(
                 }
                 LabeledControlButton(
                     icon = Icons.Filled.Add,
-                    label = "Count",
+                    label = tr("Count"),
                     tint = PrimaryGreen
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -508,18 +511,22 @@ fun DuasContent() {
     )
 
     val duas = KAGGLE_DUAS
-
-
+    val appLanguage = LocalAppLanguage.current
     var searchQuery by remember { mutableStateOf("") }
-    
-    val filteredDuas = if (searchQuery.isBlank()) {
-        duas
-    } else {
-        val lowerCaseQuery = searchQuery.lowercase()
-        duas.filter {
-            it.title.lowercase().contains(lowerCaseQuery) ||
-            it.arabic.contains(searchQuery) ||
-            it.translation.lowercase().contains(lowerCaseQuery)
+    var selectedCategory by remember { mutableStateOf(DuaEmotionCategory.ALL) }
+
+    val filteredDuas = remember(duas, searchQuery, selectedCategory, appLanguage) {
+        duas.filter { item ->
+            val loc = DuasRegionalTranslations.localize(item.title, item.translation, appLanguage)
+            val matchesCat = selectedCategory == DuaEmotionCategory.ALL || loc.category == selectedCategory
+            if (!matchesCat) return@filter false
+            if (searchQuery.isBlank()) return@filter true
+            val q = searchQuery.lowercase()
+            item.title.lowercase().contains(q) ||
+                loc.title.lowercase().contains(q) ||
+                item.arabic.contains(searchQuery) ||
+                item.translation.lowercase().contains(q) ||
+                loc.meaning.lowercase().contains(q)
         }
     }
 
@@ -531,7 +538,7 @@ fun DuasContent() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            placeholder = { Text("Search Duas...", color = GrayText) },
+            placeholder = { Text(tr("Search Duas..."), color = GrayText) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = PrimaryGreen) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
@@ -551,9 +558,36 @@ fun DuasContent() {
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
         )
 
+        // Emotion & Daily Need Filter Strip
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(DuaEmotionCategory.entries.size) { i ->
+                val cat = DuaEmotionCategory.entries[i]
+                val active = cat == selectedCategory
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (active) PrimaryGreen else CardWhite,
+                    border = BorderStroke(1.dp, if (active) PrimaryGreen else DividerLight),
+                    modifier = Modifier.clickable { selectedCategory = cat }
+                ) {
+                    Text(
+                        text = cat.labelFor(appLanguage),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        fontSize = 11.5.sp,
+                        fontFamily = if (appLanguage.code == "ur") UrduFontFamily else MaterialTheme.typography.labelSmall.fontFamily,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) Color.White else DarkText
+                    )
+                }
+            }
+        }
+
         if (filteredDuas.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No Duas found for '$searchQuery'", color = GrayText)
+                Text(tr("No Duas found"), color = GrayText)
             }
         } else {
             LazyColumnScope(filteredDuas)
@@ -575,6 +609,8 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
     ) {
         items(duas.size) { index ->
             val item = duas[index]
+            val localizedDua = DuasRegionalTranslations.localize(item.title, item.translation, appLanguage)
+            val trFontFamily = if (appLanguage.code == "ur") UrduFontFamily else MaterialTheme.typography.bodyMedium.fontFamily
             var isExpanded by remember { mutableStateOf(false) }
 
             Card(
@@ -591,12 +627,22 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PrimaryGreen,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = localizedDua.title,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = trFontFamily
+                                ),
+                                color = PrimaryGreen
+                            )
+                            Text(
+                                text = localizedDua.category.labelFor(appLanguage),
+                                fontSize = 10.5.sp,
+                                color = GoldAccent,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                         Icon(
                             imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                             contentDescription = "Expand",
@@ -640,13 +686,25 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
-                            // English Translation
-                            if (item.translation.isNotEmpty()) {
+                            // Localized Meaning (with English secondary reference when regional active)
+                            if (localizedDua.meaning.isNotEmpty()) {
                                 Text(
-                                    text = item.translation,
-                                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                                    color = GrayText
+                                    text = localizedDua.meaning,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = trFontFamily,
+                                        lineHeight = if (appLanguage.code == "ur") 28.sp else 22.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = DarkText
                                 )
+                                if (appLanguage.code != "en" && localizedDua.meaning != item.translation) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = item.translation,
+                                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                        color = GrayText.copy(alpha = 0.78f)
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -676,12 +734,12 @@ private fun LazyColumnScope(duas: List<DuaItem>) {
                                         Text(strings.pronounceArabic, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
-                                if (item.translation.isNotEmpty()) {
+                                if (localizedDua.meaning.isNotEmpty()) {
                                     OutlinedButton(
                                         onClick = {
                                             speechController.speakTranslation(
                                                 key = "dua_tr_$index",
-                                                text = item.translation,
+                                                text = localizedDua.meaning,
                                                 language = appLanguage
                                             )
                                         },
@@ -903,10 +961,10 @@ fun QiblaContent(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "Qibla Direction",
+                text = tr("Qibla Direction"),
                 fontFamily = LibreCaslonTextFontFamily,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = PrimaryGreenDeep
+                color = PrimaryTextAccent
             )
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
@@ -929,7 +987,7 @@ fun QiblaContent(
                     Text(
                         text = if (locationFetched) locationLabel else "$locationLabel • Tap for GPS",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = PrimaryGreenDeep,
+                            color = PrimaryTextAccent,
                             fontWeight = FontWeight.SemiBold
                         ),
                         maxLines = 1,
@@ -1060,7 +1118,7 @@ fun QiblaContent(
             color = if (isFacingQibla) SuccessGreen.copy(alpha = 0.14f) else OrangeLight
         ) {
             Text(
-                text = if (isFacingQibla) "✓ Aligned with Qibla — Makkah" else "Turn phone slowly until arrow points up",
+                text = tr(if (isFacingQibla) "✓ Aligned with Qibla — Makkah" else "Turn phone slowly until arrow points up"),
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
@@ -1088,14 +1146,14 @@ fun QiblaContent(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Qibla Bearing", style = MaterialTheme.typography.labelSmall, color = GrayText)
+                    Text(tr("Qibla Bearing"), style = MaterialTheme.typography.labelSmall, color = GrayText)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "${qiblaBearing.toInt()}°",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = PrimaryGreen
                     )
-                    Text("Makkah", style = MaterialTheme.typography.labelSmall, color = GoldAccent)
+                    Text(tr("Makkah"), style = MaterialTheme.typography.labelSmall, color = GoldAccent)
                 }
                 Box(
                     modifier = Modifier
@@ -1107,14 +1165,14 @@ fun QiblaContent(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Device Heading", style = MaterialTheme.typography.labelSmall, color = GrayText)
+                    Text(tr("Device Heading"), style = MaterialTheme.typography.labelSmall, color = GrayText)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "${azimuth.toInt()}°",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = DarkText
                     )
-                    Text("Keep phone flat", style = MaterialTheme.typography.labelSmall, color = GrayText)
+                    Text(tr("Keep phone flat"), style = MaterialTheme.typography.labelSmall, color = GrayText)
                 }
             }
         }

@@ -1,8 +1,15 @@
 package com.noorlearn.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,9 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -36,16 +45,20 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.ui.components.LanguageSelectionDialog
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
@@ -72,6 +85,50 @@ fun ProfileScreen(
 
     val appLanguage = LocalAppLanguage.current
     val strings = LocalStrings.current
+    val darkThemeEnabled by viewModel.darkThemeEnabled.collectAsState()
+    val remindersEnabled by viewModel.remindersEnabled.collectAsState()
+    val quranReminderEnabled by viewModel.quranReminderEnabled.collectAsState()
+    val heartCheckinEnabled by viewModel.heartCheckinReminderEnabled.collectAsState()
+    val eveningReflectionEnabled by viewModel.eveningReflectionReminderEnabled.collectAsState()
+    val prayerRemindersEnabled by viewModel.prayerRemindersEnabled.collectAsState()
+    val quranReminderHour by viewModel.quranReminderHour.collectAsState()
+    val quranReminderMinute by viewModel.quranReminderMinute.collectAsState()
+    val savedLocation by viewModel.savedLocation.collectAsState()
+    val prayerMethod by viewModel.prayerMethod.collectAsState()
+    val prayerAsrHanafi by viewModel.prayerAsrHanafi.collectAsState()
+    val prayerOffsetsRaw by viewModel.prayerOffsetsRaw.collectAsState()
+    val prayerOverridesRaw by viewModel.prayerOverridesRaw.collectAsState()
+    val prayerReminderLeadMinutes by viewModel.prayerReminderLeadMinutes.collectAsState()
+    val reminderStatusMessage by viewModel.reminderStatusMessage.collectAsState()
+    var showPrayerCustomizeDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    var hasNotificationPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            } else {
+                NotificationManagerCompat.from(context).areNotificationsEnabled()
+            }
+        )
+    }
+    var pendingTestAfterGrant by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = granted
+        if (granted) {
+            viewModel.setRemindersEnabled(true)
+            if (pendingTestAfterGrant) {
+                pendingTestAfterGrant = false
+                viewModel.sendTestNotification()
+            }
+        } else {
+            pendingTestAfterGrant = false
+        }
+    }
+
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -133,7 +190,7 @@ fun ProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    if (!isSignedIn) "Guest Learner" else userName,
+                    if (!isSignedIn) tr("Guest Learner") else userName,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -142,7 +199,7 @@ fun ProfileScreen(
                 if (!isSignedIn) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "Saved locally on this device",
+                        tr("Saved locally on this device"),
                         style = MaterialTheme.typography.labelMedium.copy(color = OrangeLight)
                     )
                 }
@@ -184,21 +241,21 @@ fun ProfileScreen(
             ) {
                 StatCard(
                     value = surahsRead.toString(),
-                    label = "Surahs Read",
+                    label = tr("Surahs Read"),
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     accentColor = PrimaryGreen,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
                     value = bookmarksCount.toString(),
-                    label = "Bookmarks",
+                    label = tr("Bookmarks"),
                     icon = Icons.Filled.BookmarkBorder,
                     accentColor = OrangeAccent,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
                     value = if (studyMinutes >= 60) "${studyMinutes / 60}h" else "${studyMinutes}m",
-                    label = "Study Time",
+                    label = tr("Study Time"),
                     icon = Icons.Filled.AccessTime,
                     accentColor = InfoBlue,
                     modifier = Modifier.weight(1f)
@@ -220,6 +277,29 @@ fun ProfileScreen(
                             subtitle = "${appLanguage.nativeName} (${appLanguage.englishName}) — Tap to switch",
                             onClick = { showLanguageDialog = true }
                         )
+                        HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setDarkTheme(!darkThemeEnabled) }
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(TwilightSoft, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Filled.DarkMode, contentDescription = null, tint = TwilightInk, modifier = Modifier.size(20.dp))
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(tr("Midnight Sanctuary Mode"), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = DarkText)
+                                Text(tr("Calm dark theme for late-night & Tahajjud reading"), style = MaterialTheme.typography.bodySmall, color = GrayText)
+                            }
+                            Switch(checked = darkThemeEnabled, onCheckedChange = { viewModel.setDarkTheme(it) })
+                        }
                         if (appLanguage != AppLanguage.ENGLISH) {
                             HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                             SettingsItem(
@@ -239,42 +319,247 @@ fun ProfileScreen(
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Outlined.Settings,
-                            title = "Preferences",
+                            title = tr("Preferences"),
                             subtitle = learningGoalSummary,
                             onClick = { navController.navigate("onboarding") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Filled.BookmarkBorder,
-                            title = "My Bookmarks",
-                            subtitle = "$bookmarksCount saved ayahs",
+                            title = tr("My Bookmarks"),
+                            subtitle = tr("$bookmarksCount saved ayahs"),
                             onClick = { navController.navigate("bookmarks") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Filled.EmojiEvents,
-                            title = "Achievements",
-                            subtitle = "Track your milestones",
+                            title = tr("Achievements"),
+                            subtitle = tr("Track your milestones"),
                             onClick = { navController.navigate("achievements") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Filled.Mic,
-                            title = "Recitation History",
-                            subtitle = "Review past recitation sessions",
+                            title = tr("Recitation History"),
+                            subtitle = tr("Review past recitation sessions"),
                             onClick = { navController.navigate("recitation_history") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.AutoMirrored.Filled.HelpOutline,
-                            title = "App Walkthrough & Guide",
-                            subtitle = "Replay interactive tour of all features",
+                            title = tr("App Walkthrough & Guide"),
+                            subtitle = tr("Replay interactive tour of all features"),
                             onClick = {
                                 viewModel.requestAppTourReplay {
                                     navController.navigateToBottomTab("dashboard")
                                 }
                             }
                         )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Offline Reminders & Notifications (AlarmManager — works on GitHub APKs without Firebase)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardWhite),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (!remindersEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.setRemindersEnabled(!remindersEnabled)
+                                    }
+                                }
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(AmberSoft, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Filled.NotificationsActive,
+                                    contentDescription = null,
+                                    tint = AmberInk,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    tr("Reminders & Notifications"),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = DarkText
+                                )
+                                Text(
+                                    tr("100% offline alerts for Qur'an, heart & prayers"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = GrayText
+                                )
+                            }
+                            Switch(
+                                checked = remindersEnabled && (hasNotificationPermission || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU),
+                                onCheckedChange = { enabled ->
+                                    if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.setRemindersEnabled(enabled)
+                                    }
+                                }
+                            )
+                        }
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = SunsetSoft,
+                                border = BorderStroke(1.dp, SunsetCoral.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        tr("Allow notifications so reminders can appear"),
+                                        fontSize = 11.5.sp,
+                                        color = SunsetInk,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                    ) {
+                                        Text(tr("Allow"), fontWeight = FontWeight.Bold, color = SunsetCoral)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (remindersEnabled) {
+                            HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
+                            ReminderToggleRow(
+                                title = tr("Daily Qur'an Reminder"),
+                                subtitle = tr("Gentle nudge to read or listen to a few verses"),
+                                checked = quranReminderEnabled,
+                                onCheckedChange = { viewModel.setQuranReminderEnabled(it) }
+                            )
+                            if (quranReminderEnabled) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(6 to 0, 8 to 0, 18 to 0, 21 to 0).forEach { (h, m) ->
+                                        val selected = quranReminderHour == h && quranReminderMinute == m
+                                        val label = when (h) {
+                                            6 -> "6:00 AM"
+                                            8 -> "8:00 AM"
+                                            18 -> "6:00 PM"
+                                            else -> "9:00 PM"
+                                        }
+                                        FilterChip(
+                                            selected = selected,
+                                            onClick = { viewModel.setQuranReminderTime(h, m) },
+                                            label = { Text(label, fontSize = 11.5.sp) },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = LightGreen,
+                                                selectedLabelColor = PrimaryTextAccent
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                            ReminderToggleRow(
+                                title = tr("Midday Heart Check-In"),
+                                subtitle = tr("2:00 PM • Calm pause & dhikr"),
+                                checked = heartCheckinEnabled,
+                                onCheckedChange = { viewModel.setHeartCheckinReminderEnabled(it) }
+                            )
+                            ReminderToggleRow(
+                                title = tr("Evening Reflection"),
+                                subtitle = tr("8:30 PM • Gratitude & gentle release"),
+                                checked = eveningReflectionEnabled,
+                                onCheckedChange = { viewModel.setEveningReflectionReminderEnabled(it) }
+                            )
+                            ReminderToggleRow(
+                                title = tr("5 Prayer Time Alerts"),
+                                subtitle = tr("Fajr, Dhuhr, Asr, Maghrib & Isha (offline)"),
+                                checked = prayerRemindersEnabled,
+                                onCheckedChange = { viewModel.setPrayerRemindersEnabled(it) }
+                            )
+                            if (prayerRemindersEnabled) {
+                                TextButton(
+                                    onClick = { showPrayerCustomizeDialog = true },
+                                    modifier = Modifier.padding(horizontal = 12.dp)
+                                ) {
+                                    Text(
+                                        text = tr(
+                                            if (prayerReminderLeadMinutes > 0)
+                                                "Customize Masjid timings (lead: ${prayerReminderLeadMinutes}m before)"
+                                            else "Customize Masjid timings (± min or exact time)"
+                                        ),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = PrimaryTextAccent
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                                        pendingTestAfterGrant = true
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.sendTestNotification()
+                                    }
+                                },
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = LightGreen,
+                                    contentColor = PrimaryTextAccent
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(tr("Send Test Notification"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                        }
+                        reminderStatusMessage?.let { msg ->
+                            Text(
+                                text = tr(msg),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PrimaryTextAccent,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
 
@@ -290,21 +575,21 @@ fun ProfileScreen(
                     Column {
                         SettingsItem(
                             icon = Icons.Outlined.PrivacyTip,
-                            title = "Privacy Policy",
+                            title = tr("Privacy Policy"),
                             subtitle = "Data handling & permissions",
                             onClick = { navController.navigate("legal/privacy") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Outlined.Description,
-                            title = "Terms & AI Disclaimer",
+                            title = tr("Terms & AI Disclaimer"),
                             subtitle = "Usage terms & scholarly note",
                             onClick = { navController.navigate("legal/terms") }
                         )
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Outlined.SystemUpdate,
-                            title = "Check for Updates",
+                            title = tr("Check for Updates"),
                             subtitle = when (updateState) {
                                 is com.noorlearn.data.update.AppUpdateUiState.Checking -> "Checking GitHub Releases..."
                                 is com.noorlearn.data.update.AppUpdateUiState.UpToDate ->
@@ -318,7 +603,7 @@ fun ProfileScreen(
                         HorizontalDivider(color = DividerLight, modifier = Modifier.padding(horizontal = 20.dp))
                         SettingsItem(
                             icon = Icons.Outlined.Info,
-                            title = "App Version",
+                            title = tr("App Version"),
                             subtitle = "v${com.noorlearn.BuildConfig.VERSION_NAME} (${com.noorlearn.BuildConfig.VERSION_CODE})",
                             onClick = { navController.navigate("legal/privacy") }
                         )
@@ -368,6 +653,22 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(32.dp))
             }
         
+        if (showPrayerCustomizeDialog) {
+            com.noorlearn.ui.components.PrayerTimingCustomizationDialog(
+                savedLocation = savedLocation,
+                methodId = prayerMethod,
+                isHanafiAsr = prayerAsrHanafi,
+                offsetsRaw = prayerOffsetsRaw,
+                overridesRaw = prayerOverridesRaw,
+                leadMinutes = prayerReminderLeadMinutes,
+                onDismiss = { showPrayerCustomizeDialog = false },
+                onOpenQibla = { navController.navigateToBottomTab("tools?tab=2") },
+                onSave = { method, hanafi, offsets, overrides, lead ->
+                    viewModel.savePrayerCustomization(method, hanafi, offsets, overrides, lead)
+                }
+            )
+        }
+
         if (showDeleteDialog) {
             AlertDialog(
                 onDismissRequest = {
@@ -482,6 +783,37 @@ fun StatCard(
                 maxLines = 1
             )
         }
+    }
+}
+
+@Composable
+private fun ReminderToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = DarkText
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = GrayText
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

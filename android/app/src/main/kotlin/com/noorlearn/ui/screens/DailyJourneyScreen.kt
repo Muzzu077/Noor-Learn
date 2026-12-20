@@ -34,7 +34,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.navigation.NavController
 import com.noorlearn.data.local.HABIT_SHIELD_OPTIONS
+import com.noorlearn.data.local.WorshipContentTranslations
+import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
@@ -50,6 +53,7 @@ fun DailyJourneyScreen(
     val gentlePauseEnabled by viewModel.gentlePauseEnabled.collectAsState()
     val activeHabitIds by viewModel.activeHabitIds.collectAsState()
     val habitCleanDays by viewModel.habitCleanDays.collectAsState()
+    val appLanguage = LocalAppLanguage.current
     val strings = LocalStrings.current
     var showSosSheet by remember { mutableStateOf(false) }
 
@@ -135,10 +139,12 @@ fun DailyJourneyScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Sanctuary & Rhythm", style = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                            Text(tr("Sanctuary & Rhythm"), style = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
                             Text(
-                                if (gentlePauseEnabled) "Gentle Pause active • zero streak pressure"
-                                else "$progressPercent% completed today",
+                                tr(
+                                    if (gentlePauseEnabled) "Gentle Pause active • zero streak pressure"
+                                    else "$progressPercent% completed today"
+                                ),
                                 style = MaterialTheme.typography.bodyMedium.copy(color = OrangeLight.copy(alpha = 0.9f))
                             )
                         }
@@ -152,7 +158,7 @@ fun DailyJourneyScreen(
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text("🔥", fontSize = 16.sp)
-                            Text("$streakCount Days", style = MaterialTheme.typography.titleSmall.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                            Text(tr("$streakCount Days"), style = MaterialTheme.typography.titleSmall.copy(color = Color.White, fontWeight = FontWeight.Bold))
                         }
                     }
                 }
@@ -179,7 +185,7 @@ fun DailyJourneyScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("$noorPoints", style = MaterialTheme.typography.titleLarge.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
-                            Text("NOOR XP", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                            Text(tr("NOOR XP"), style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
                         }
                         Box(modifier = Modifier.height(30.dp).width(1.dp).background(DividerLight))
                         Column(
@@ -187,7 +193,7 @@ fun DailyJourneyScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("$habitCleanDays", style = MaterialTheme.typography.titleLarge.copy(color = TwilightIndigo, fontWeight = FontWeight.Bold))
-                            Text("CLEAN DAYS", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                            Text(tr("CLEAN DAYS"), style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
                         }
                         Box(modifier = Modifier.height(30.dp).width(1.dp).background(DividerLight))
                         Column(
@@ -195,7 +201,7 @@ fun DailyJourneyScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("$completedCount/${viewModel.tasks.size}", style = MaterialTheme.typography.titleLarge.copy(color = AmberWarm, fontWeight = FontWeight.Bold))
-                            Text("TODAY", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                            Text(tr("TODAY"), style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
                         }
                     }
                 }
@@ -231,7 +237,7 @@ fun DailyJourneyScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(strings.sosResetTitle, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.5.sp)
                             Text(
-                                "Craving, bad thoughts or anger? Pause for 10 calm Istighfar.",
+                                tr("Craving, bad thoughts or anger? Pause for 10 calm Istighfar."),
                                 color = Color.White.copy(alpha = 0.82f),
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
@@ -258,8 +264,8 @@ fun DailyJourneyScreen(
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Default.SelfImprovement, contentDescription = null, tint = TwilightIndigo, modifier = Modifier.size(22.dp))
-                            Text(strings.salahCoachTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TwilightDeep)
-                            Text("Wudu & 2-Rakah guide", fontSize = 11.sp, color = GrayText)
+                            Text(strings.salahCoachTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TwilightInk)
+                            Text(tr("Wudu & 2-Rakah guide"), fontSize = 11.sp, color = GrayText)
                         }
                     }
                     Surface(
@@ -272,8 +278,8 @@ fun DailyJourneyScreen(
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Default.Favorite, contentDescription = null, tint = AmberWarm, modifier = Modifier.size(22.dp))
-                            Text(strings.foundationsTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = AmberDeep)
-                            Text("Purpose & 12 Names", fontSize = 11.sp, color = GrayText)
+                            Text(strings.foundationsTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = AmberInk)
+                            Text(tr("Purpose & 12 Names"), fontSize = 11.sp, color = GrayText)
                         }
                     }
                 }
@@ -294,11 +300,11 @@ fun DailyJourneyScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(strings.habitShieldTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = SunsetDeep)
-                                Text("Tap up to 3 gentle focus areas", fontSize = 11.5.sp, color = GrayText)
+                                Text(strings.habitShieldTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = SunsetInk)
+                                Text(tr("Tap up to 3 gentle focus areas"), fontSize = 11.5.sp, color = GrayText)
                             }
                             TextButton(onClick = { viewModel.tawbahFreshStart() }) {
-                                Text("Tawbah Reset", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SunsetCoral)
+                                Text(tr("Tawbah Reset"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SunsetCoral)
                             }
                         }
                         HABIT_SHIELD_OPTIONS.forEach { habit ->
@@ -308,7 +314,7 @@ fun DailyJourneyScreen(
                                     .fillMaxWidth()
                                     .clickable { viewModel.toggleActiveHabit(habit.id) },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (active) Color.White else SunsetSoft.copy(alpha = 0.6f),
+                                color = if (active) CardWhite else SunsetSoft.copy(alpha = 0.6f),
                                 border = BorderStroke(1.dp, if (active) SunsetCoral.copy(alpha = 0.55f) else DividerLight)
                             ) {
                                 Row(
@@ -318,8 +324,8 @@ fun DailyJourneyScreen(
                                 ) {
                                     Text(habit.emoji, fontSize = 16.sp)
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(habit.titleEn, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                                        Text(habit.replacementEn, fontSize = 11.sp, color = GrayText)
+                                        Text(WorshipContentTranslations.habitTitle(habit, appLanguage), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = DarkText)
+                                        Text(WorshipContentTranslations.habitReplacement(habit, appLanguage), fontSize = 11.sp, color = GrayText)
                                     }
                                     if (active) {
                                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SunsetCoral, modifier = Modifier.size(18.dp))
@@ -347,8 +353,8 @@ fun DailyJourneyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Gentle Pause (Excused Day)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = RoyalPlumDeep)
-                            Text("Rest guilt-free during illness, travel or cycles.", fontSize = 11.sp, color = GrayText)
+                            Text(tr("Gentle Pause (Excused Day)"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = RoyalPlumInk)
+                            Text(tr("Rest guilt-free during illness, travel or cycles."), fontSize = 11.sp, color = GrayText)
                         }
                         Switch(
                             checked = gentlePauseEnabled,
@@ -360,7 +366,7 @@ fun DailyJourneyScreen(
                 Spacer(modifier = Modifier.height(22.dp))
 
                 Text(
-                    text = "TODAY'S PATH OF LIGHT",
+                    text = tr("TODAY'S PATH OF LIGHT"),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = GrayText,
@@ -517,7 +523,7 @@ fun DailyJourneyScreen(
                                         .fillMaxWidth(0.9f)
                                         .height(48.dp)
                                 ) {
-                                    Text("Start Goal (+10 Noor)", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(tr("Start Goal (+10 Noor)"), color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 TextButton(
@@ -526,7 +532,7 @@ fun DailyJourneyScreen(
                                         selectedTask = null
                                     }
                                 ) {
-                                    Text("Mark Completed", color = PrimaryGreen, style = MaterialTheme.typography.labelMedium)
+                                    Text(tr("Mark Completed"), color = PrimaryGreen, style = MaterialTheme.typography.labelMedium)
                                 }
                             } else if (isCompleted) {
                                 Row(
@@ -539,7 +545,7 @@ fun DailyJourneyScreen(
                                 ) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SuccessGreen)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Goal Completed (+10 Noor)", color = SuccessGreen, fontWeight = FontWeight.Bold)
+                                    Text(tr("Goal Completed (+10 Noor)"), color = SuccessGreen, fontWeight = FontWeight.Bold)
                                 }
                             } else {
                                 Row(
@@ -548,11 +554,11 @@ fun DailyJourneyScreen(
                                     modifier = Modifier
                                         .fillMaxWidth(0.9f)
                                         .height(48.dp)
-                                        .background(Color(0xFFF2F0EA), RoundedCornerShape(24.dp))
+                                        .background(SurfaceElevated, RoundedCornerShape(24.dp))
                                 ) {
                                     Icon(Icons.Default.Lock, contentDescription = null, tint = GrayText)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Goal Locked", color = GrayText, fontWeight = FontWeight.Bold)
+                                    Text(tr("Goal Locked"), color = GrayText, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -732,7 +738,7 @@ fun PathTrophyNode(isCompleted: Boolean) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Complete all tasks to achieve your\nDaily Focus goal.",
+            text = tr("Complete all tasks to achieve your\nDaily Focus goal."),
             fontSize = 14.sp,
             color = GrayText,
             textAlign = TextAlign.Center,

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,13 +37,13 @@ fun BookmarksScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Bookmarks", fontWeight = FontWeight.Bold, color = PrimaryGreen) },
+                title = { Text(tr("My Bookmarks"), fontWeight = FontWeight.Bold, color = PrimaryGreen) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = CardWhite, titleContentColor = PrimaryTextAccent)
             )
         },
         containerColor = BeigeBackground
@@ -64,13 +65,13 @@ fun BookmarksScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            "No bookmarks yet",
+                            tr("No bookmarks yet"),
                             style = MaterialTheme.typography.titleMedium,
                             color = GrayText
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "Tap the heart icon on any ayah\nto save it here",
+                            tr("Tap the heart icon on any ayah\nto save it here"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = GrayText.copy(alpha = 0.7f),
                             textAlign = TextAlign.Center

@@ -9,6 +9,7 @@ import com.noorlearn.domain.model.RecitationLog
 import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.domain.repository.HadithRepository
 import com.noorlearn.domain.usecase.GetRecitationLogsUseCase
+import com.noorlearn.notifications.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -137,7 +138,8 @@ class DashboardViewModel internal constructor(
     private val hadithRepository: HadithRepository,
     private val userPreferences: UserPreferencesDataStore,
     private val getRecitationLogsUseCase: GetRecitationLogsUseCase,
-    vocabProvider: () -> List<VocabularyWord>
+    vocabProvider: () -> List<VocabularyWord>,
+    private val rescheduleRemindersCallback: suspend () -> Unit = {}
 ) : ViewModel() {
 
     @Inject
@@ -150,7 +152,13 @@ class DashboardViewModel internal constructor(
         hadithRepository = hadithRepository,
         userPreferences = userPreferences,
         getRecitationLogsUseCase = getRecitationLogsUseCase,
-        vocabProvider = { loadDashboardVocabCatalog(context) }
+        vocabProvider = { loadDashboardVocabCatalog(context) },
+        rescheduleRemindersCallback = {
+            try {
+                ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+            } catch (_: Throwable) {
+            }
+        }
     )
 
     val streakCount: StateFlow<Int> = userPreferences.streakCount
@@ -211,6 +219,15 @@ class DashboardViewModel internal constructor(
     val prayerAsrHanafi: StateFlow<Boolean> = userPreferences.prayerAsrHanafi
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val prayerOffsetsRaw: StateFlow<String> = userPreferences.prayerOffsetsRaw
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    val prayerOverridesRaw: StateFlow<String> = userPreferences.prayerOverridesRaw
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    val prayerReminderLeadMinutes: StateFlow<Int> = userPreferences.prayerReminderLeadMinutes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
     val heartStateId: StateFlow<String?> = userPreferences.userHeartState
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -246,9 +263,41 @@ class DashboardViewModel internal constructor(
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    val notificationPromptShown: StateFlow<Boolean> = userPreferences.notificationPromptShown
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    fun markNotificationPromptShown() {
+        viewModelScope.launch {
+            userPreferences.setNotificationPromptShown(true)
+        }
+    }
+
+    fun enableRemindersFromPrompt() {
+        viewModelScope.launch {
+            userPreferences.setNotificationPromptShown(true)
+            userPreferences.setRemindersEnabled(true)
+            rescheduleRemindersCallback()
+        }
+    }
+
     fun updatePrayerSettings(method: String, isHanafiAsr: Boolean) {
         viewModelScope.launch {
             userPreferences.savePrayerSettings(method, isHanafiAsr)
+            rescheduleRemindersCallback()
+        }
+    }
+
+    fun updatePrayerCustomization(
+        method: String,
+        isHanafiAsr: Boolean,
+        offsetsRaw: String,
+        overridesRaw: String,
+        leadMinutes: Int
+    ) {
+        viewModelScope.launch {
+            userPreferences.savePrayerSettings(method, isHanafiAsr)
+            userPreferences.savePrayerCustomizations(offsetsRaw, overridesRaw, leadMinutes)
+            rescheduleRemindersCallback()
         }
     }
 

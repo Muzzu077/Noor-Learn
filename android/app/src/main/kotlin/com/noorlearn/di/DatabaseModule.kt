@@ -8,6 +8,7 @@ import com.noorlearn.data.local.NoorLearnDatabase
 import com.noorlearn.data.local.dao.AyahDao
 import com.noorlearn.data.local.dao.AyahTranslationDao
 import com.noorlearn.data.local.dao.ChatDao
+import com.noorlearn.data.local.dao.RecitationLogDao
 import com.noorlearn.data.local.dao.SurahDao
 import com.noorlearn.data.local.dao.ReflectionDao
 import dagger.Module
@@ -70,6 +71,26 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `recitation_logs` (
+                    `id` TEXT NOT NULL,
+                    `userId` TEXT NOT NULL,
+                    `surahId` INTEGER NOT NULL,
+                    `ayahId` INTEGER NOT NULL,
+                    `transcribedText` TEXT NOT NULL,
+                    `accuracyScore` REAL NOT NULL,
+                    `feedbackText` TEXT,
+                    `timestamp` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`)
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideRoomDatabase(
@@ -80,7 +101,7 @@ object DatabaseModule {
             NoorLearnDatabase::class.java,
             "noorlearn_db"
         )
-        .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
         .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5)
         .build()
     }
@@ -99,4 +120,7 @@ object DatabaseModule {
 
     @Provides
     fun provideChatDao(db: NoorLearnDatabase): ChatDao = db.chatDao
+
+    @Provides
+    fun provideRecitationLogDao(db: NoorLearnDatabase): RecitationLogDao = db.recitationLogDao
 }

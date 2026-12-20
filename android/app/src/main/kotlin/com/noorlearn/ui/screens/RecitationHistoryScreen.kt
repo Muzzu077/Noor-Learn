@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.RecitationLog
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
@@ -35,6 +36,7 @@ fun RecitationHistoryScreen(
     viewModel: RecitationHistoryViewModel = hiltViewModel()
 ) {
     val recitationLogs by viewModel.recitationLogs.collectAsState()
+    val ayahLabels by viewModel.ayahLabels.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
@@ -45,7 +47,7 @@ fun RecitationHistoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Recitation History",
+                        text = tr("Recitation History"),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = PrimaryGreen
                     )
@@ -60,17 +62,17 @@ fun RecitationHistoryScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = PrimaryGreen
+                    containerColor = CardWhite,
+                    titleContentColor = PrimaryTextAccent
                 )
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White)
+                .background(BeigeBackground)
                 .gridBackground()
                 .padding(padding)
         ) {
@@ -130,7 +132,7 @@ fun RecitationHistoryScreen(
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
-                        text = "No Recitations Recorded",
+                        text = tr("No Recitations Recorded"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = DarkText
                     )
@@ -236,7 +238,7 @@ fun RecitationHistoryScreen(
 
                     item {
                         Text(
-                            text = "All Recitation Attempts",
+                            text = tr("All Recitation Attempts"),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = DarkText,
                             modifier = Modifier.padding(top = 12.dp)
@@ -273,8 +275,9 @@ fun RecitationHistoryScreen(
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
+                                    val resolvedLabel = ayahLabels[log.ayahId] ?: tr("Ayah ${log.ayahId}")
                                     Text(
-                                        text = "Ayah ID: ${log.ayahId}",
+                                        text = resolvedLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             color = DarkText
@@ -393,7 +396,7 @@ fun RecitationHistoryScreen(
                     }
                 }
             },
-            containerColor = Color.White,
+            containerColor = CardWhite,
             shape = RoundedCornerShape(24.dp)
         )
     }

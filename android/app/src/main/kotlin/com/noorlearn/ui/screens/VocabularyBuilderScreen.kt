@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.buildVocabLookupIndex
+import com.noorlearn.data.local.computeVerseWordCoveragePercent
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.components.LanguageQuickChip
@@ -43,6 +45,7 @@ import com.noorlearn.ui.components.RegionalSpeechController
 import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +68,23 @@ fun VocabularyBuilderScreen(
 
     var currentIndex by remember(selectedFilter) { mutableIntStateOf(0) }
     var isFlipped by remember { mutableStateOf(false) }
+    var isListeningQuizMode by remember { mutableStateOf(false) }
+
+    val fatihahSample = remember {
+        listOf(
+            "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+            "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+            "الرَّحْمَٰنِ الرَّحِيمِ",
+            "مَالِكِ يَوْمِ الدِّينِ",
+            "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+            "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+            "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ"
+        )
+    }
+    val fatihahCoverage = remember(words) {
+        if (words.isEmpty()) 0
+        else computeVerseWordCoveragePercent(fatihahSample, buildVocabLookupIndex(words))
+    }
 
     val safeIndex = if (filteredWords.isEmpty()) 0 else currentIndex.coerceIn(0, filteredWords.lastIndex)
     val activeWord = filteredWords.getOrNull(safeIndex)
@@ -134,8 +154,24 @@ fun VocabularyBuilderScreen(
                         modifier = Modifier.padding(end = 6.dp)
                     )
                     if (words.size >= 4) {
+                        FilledTonalIconButton(
+                            onClick = {
+                                isListeningQuizMode = true
+                                viewModel.startQuiz(filteredWords, activeLanguage)
+                            },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = OceanSoft,
+                                contentColor = OceanDeep
+                            ),
+                            modifier = Modifier.size(34.dp).padding(end = 2.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Listening Quiz", modifier = Modifier.size(16.dp))
+                        }
                         FilledTonalButton(
-                            onClick = { viewModel.startQuiz(filteredWords, activeLanguage) },
+                            onClick = {
+                                isListeningQuizMode = false
+                                viewModel.startQuiz(filteredWords, activeLanguage)
+                            },
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = LightGreen,
                                 contentColor = PrimaryGreen
@@ -150,7 +186,7 @@ fun VocabularyBuilderScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = CardWhite, titleContentColor = PrimaryTextAccent)
             )
         },
         containerColor = BeigeBackground
@@ -247,7 +283,7 @@ fun VocabularyBuilderScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    "Mastery Progress",
+                                    tr("Mastery Progress"),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = PrimaryGreen
                                 )
@@ -267,6 +303,15 @@ fun VocabularyBuilderScreen(
                                 color = SuccessGreen,
                                 trackColor = BeigeBackground
                             )
+                            if (fatihahCoverage > 0) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = tr("✨ This deck covers $fatihahCoverage% of Surah Al-Fatihah words"),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = OceanDeep
+                                )
+                            }
                         }
                     }
                 }
@@ -448,12 +493,16 @@ fun VocabularyBuilderScreen(
     if (quizQuestions.isNotEmpty()) {
         VocabQuizDialog(
             questions = quizQuestions,
+            isListeningMode = isListeningQuizMode,
             onSpeakArabic = { word -> speakArabicWord(word) },
             onAnswer = { wordId, isCorrect ->
                 viewModel.recordStudyOutcome(wordId, remembered = isCorrect)
             },
             onRetry = { viewModel.startQuiz(filteredWords, activeLanguage) },
-            onDismiss = { viewModel.dismissQuiz() }
+            onDismiss = {
+                isListeningQuizMode = false
+                viewModel.dismissQuiz()
+            }
         )
     }
 }
@@ -526,7 +575,7 @@ private fun VocabCardFront(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Root:",
+                        text = tr("Root:"),
                         style = MaterialTheme.typography.labelSmall,
                         color = GrayText
                     )
@@ -544,7 +593,7 @@ private fun VocabCardFront(
                                 fontFamily = ArabicFontFamily,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isRootPlaying) Color.White else PrimaryGreenDeep,
+                                color = if (isRootPlaying) Color.White else PrimaryTextAccent,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -622,7 +671,7 @@ private fun VocabCardFront(
                 }
             } else {
                 Text(
-                    text = "Tap card to see meaning & hear translation",
+                    text = tr("Tap card to see meaning & hear translation"),
                     style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
                     color = GrayText
                 )
@@ -658,6 +707,7 @@ private fun VocabCardBack(
         Text(
             text = word.meaningFor(activeLanguage),
             fontSize = 22.sp,
+            fontFamily = if (activeLanguage == AppLanguage.URDU) UrduFontFamily else MaterialTheme.typography.titleLarge.fontFamily,
             fontWeight = FontWeight.Bold,
             color = DarkText,
             textAlign = TextAlign.Center,
@@ -692,7 +742,7 @@ private fun VocabCardBack(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Example in Context:",
+                text = tr("Example in Context:"),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = GrayText
             )
@@ -746,6 +796,7 @@ private fun VocabCardBack(
 @Composable
 private fun VocabQuizDialog(
     questions: List<VocabQuizQuestion>,
+    isListeningMode: Boolean = false,
     onSpeakArabic: (VocabularyWord) -> Unit,
     onAnswer: (Int, Boolean) -> Unit,
     onRetry: () -> Unit,
@@ -758,6 +809,12 @@ private fun VocabQuizDialog(
 
     val active = questions.getOrNull(index)
 
+    LaunchedEffect(index, isListeningMode, active?.word?.id) {
+        if (isListeningMode && active != null && !isCompleted) {
+            onSpeakArabic(active.word)
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CardWhite,
@@ -768,7 +825,11 @@ private fun VocabQuizDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isCompleted) "Quiz Complete" else "Word Quiz (${index + 1}/${questions.size})",
+                    text = when {
+                        isCompleted -> "Quiz Complete"
+                        isListeningMode -> "Listen Quiz (${index + 1}/${questions.size})"
+                        else -> "Word Quiz (${index + 1}/${questions.size})"
+                    },
                     fontWeight = FontWeight.Bold,
                     color = PrimaryGreen
                 )
@@ -812,20 +873,30 @@ private fun VocabQuizDialog(
                             modifier = Modifier.padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                text = active.word.arabic,
-                                fontFamily = ArabicFontFamily,
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryGreen,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = active.word.transliteration,
-                                fontSize = 13.sp,
-                                color = OrangeAccent,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            if (!isListeningMode || selectedOption != null) {
+                                Text(
+                                    text = active.word.arabic,
+                                    fontFamily = ArabicFontFamily,
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryGreen,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = active.word.transliteration,
+                                    fontSize = 13.sp,
+                                    color = OrangeAccent,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            } else {
+                                Text(
+                                    text = tr("🎧 Tap Listen & pick the meaning"),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = OceanDeep,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                             TextButton(onClick = { onSpeakArabic(active.word) }) {
                                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -838,10 +909,10 @@ private fun VocabQuizDialog(
                         val isChosen = selectedOption == option
                         val isRight = option == active.correctOption
                         val bgColor = when {
-                            selectedOption == null -> Color.White
+                            selectedOption == null -> CardWhite
                             isRight -> LightGreen
                             isChosen -> ErrorRed.copy(alpha = 0.14f)
-                            else -> Color.White
+                            else -> CardWhite
                         }
                         val borderColor = when {
                             selectedOption == null -> DividerLight
@@ -881,7 +952,7 @@ private fun VocabQuizDialog(
                     onClick = onRetry,
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                 ) {
-                    Text("New Quiz", color = Color.White)
+                    Text(tr("New Quiz"), color = Color.White)
                 }
             } else if (selectedOption != null) {
                 Button(
@@ -895,13 +966,13 @@ private fun VocabQuizDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
                 ) {
-                    Text(if (index < questions.lastIndex) "Next Question" else "See Results", color = Color.White)
+                    Text(tr(if (index < questions.lastIndex) "Next Question" else "See Results"), color = Color.White)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = GrayText)
+                Text(tr("Close"), color = GrayText)
             }
         }
     )

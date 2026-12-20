@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 import java.security.MessageDigest
 
@@ -132,7 +133,7 @@ fun AuthScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "Your personal path to Islamic wisdom",
+                            tr("Your personal path to Islamic wisdom"),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = GrayText,
                                 textAlign = TextAlign.Center
@@ -175,7 +176,7 @@ fun AuthScreen(
                             OutlinedTextField(
                                 value = name,
                                 onValueChange = { name = it },
-                                label = { Text("Full Name") },
+                                label = { Text(tr("Full Name")) },
                                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryGreen) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
@@ -194,7 +195,7 @@ fun AuthScreen(
                         OutlinedTextField(
                             value = email,
                             onValueChange = { email = it },
-                            label = { Text("Email Address") },
+                            label = { Text(tr("Email Address")) },
                             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = PrimaryGreen) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
@@ -213,7 +214,7 @@ fun AuthScreen(
                         OutlinedTextField(
                             value = password,
                             onValueChange = { password = it },
-                            label = { Text("Password") },
+                            label = { Text(tr("Password")) },
                             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = PrimaryGreen) },
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth(),
@@ -231,7 +232,7 @@ fun AuthScreen(
                         if (isLogin) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Forgot Password?",
+                                text = tr("Forgot Password?"),
                                 color = PrimaryGreen,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier
@@ -277,7 +278,7 @@ fun AuthScreen(
                                 )
                             } else {
                                 Text(
-                                    text = if (isLogin) "Sign In" else "Create Account",
+                                    text = tr(if (isLogin) "Sign In" else "Create Account"),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
@@ -311,7 +312,7 @@ fun AuthScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Sign in with Google",
+                                    text = tr("Sign in with Google"),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium, color = DarkText)
                                 )
                             }
@@ -334,7 +335,7 @@ fun AuthScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Continue as Guest (No Sign-In Needed)",
+                                text = tr("Continue as Guest (No Sign-In Needed)"),
                                 color = GrayText,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                             )

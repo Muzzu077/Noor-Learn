@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.LongFormTranslations
 import com.noorlearn.data.local.RegionalContentTranslations
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.Prophet
@@ -89,15 +90,15 @@ fun ProphetStoriesScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = CardWhite, titleContentColor = PrimaryTextAccent)
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White)
+                .background(BeigeBackground)
                 .gridBackground()
                 .padding(padding)
         ) {
@@ -438,7 +439,7 @@ fun ParaStoryCard(story: ParaStory) {
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderLight),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = CardWhite)
     ) {
         Column(
             modifier = Modifier
@@ -480,7 +481,7 @@ fun ParaStoryCard(story: ParaStory) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = story.story,
+                text = LongFormTranslations.juzSummary(story.juzNumber, story.story, LocalAppLanguage.current),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
                 color = DarkText
             )

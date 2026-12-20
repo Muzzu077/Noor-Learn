@@ -1,5 +1,6 @@
 package com.noorlearn.ui.screens
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.data.local.dao.ReflectionDao
@@ -9,7 +10,10 @@ import com.noorlearn.data.update.AppUpdateUiState
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.repository.AuthRepository
 import com.noorlearn.domain.repository.QuranRepository
+import com.noorlearn.notifications.ReminderNotifications
+import com.noorlearn.notifications.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -27,6 +31,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val userPreferences: UserPreferencesDataStore,
     private val authRepository: AuthRepository,
     private val quranRepository: QuranRepository,
@@ -37,6 +42,143 @@ class ProfileViewModel @Inject constructor(
 
     val appLanguage: StateFlow<AppLanguage> = userPreferences.appLanguage
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppLanguage.ENGLISH)
+
+    val darkThemeEnabled: StateFlow<Boolean> = userPreferences.darkThemeEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val remindersEnabled: StateFlow<Boolean> = userPreferences.remindersEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val quranReminderEnabled: StateFlow<Boolean> = userPreferences.quranReminderEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val heartCheckinReminderEnabled: StateFlow<Boolean> = userPreferences.heartCheckinReminderEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val eveningReflectionReminderEnabled: StateFlow<Boolean> = userPreferences.eveningReflectionReminderEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val prayerRemindersEnabled: StateFlow<Boolean> = userPreferences.prayerRemindersEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val quranReminderHour: StateFlow<Int> = userPreferences.quranReminderHour
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 8)
+
+    val quranReminderMinute: StateFlow<Int> = userPreferences.quranReminderMinute
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val savedLocation: StateFlow<Triple<Double, Double, String>?> = userPreferences.savedLocation
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val prayerMethod: StateFlow<String> = userPreferences.prayerMethod
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "MWL")
+
+    val prayerAsrHanafi: StateFlow<Boolean> = userPreferences.prayerAsrHanafi
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val prayerOffsetsRaw: StateFlow<String> = userPreferences.prayerOffsetsRaw
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    val prayerOverridesRaw: StateFlow<String> = userPreferences.prayerOverridesRaw
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    val prayerReminderLeadMinutes: StateFlow<Int> = userPreferences.prayerReminderLeadMinutes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun savePrayerCustomization(
+        method: String,
+        isHanafiAsr: Boolean,
+        offsetsRaw: String,
+        overridesRaw: String,
+        leadMinutes: Int
+    ) {
+        viewModelScope.launch {
+            userPreferences.savePrayerSettings(method, isHanafiAsr)
+            userPreferences.savePrayerCustomizations(offsetsRaw, overridesRaw, leadMinutes)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+            _reminderStatusMessage.value = "Masjid timings saved & prayer alarms updated."
+        }
+    }
+
+    private val _reminderStatusMessage = MutableStateFlow<String?>(null)
+    val reminderStatusMessage: StateFlow<String?> = _reminderStatusMessage.asStateFlow()
+
+    fun setDarkTheme(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setDarkThemeEnabled(enabled)
+        }
+    }
+
+    private fun rescheduleReminders() {
+        viewModelScope.launch {
+            runCatching {
+                ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+            }
+        }
+    }
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setRemindersEnabled(enabled)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+            _reminderStatusMessage.value = if (enabled) {
+                "Offline reminders active on this device."
+            } else {
+                "All reminders paused."
+            }
+        }
+    }
+
+    fun setQuranReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setQuranReminderEnabled(enabled)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+        }
+    }
+
+    fun setHeartCheckinReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setHeartCheckinReminderEnabled(enabled)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+        }
+    }
+
+    fun setEveningReflectionReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setEveningReflectionReminderEnabled(enabled)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+        }
+    }
+
+    fun setPrayerRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setPrayerRemindersEnabled(enabled)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+        }
+    }
+
+    fun setQuranReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            userPreferences.setQuranReminderTime(hour, minute)
+            ReminderScheduler.rescheduleFromPreferences(context, userPreferences)
+            val label = String.format(java.util.Locale.US, "%02d:%02d", hour, minute)
+            _reminderStatusMessage.value = "Daily Qur'an reminder set for $label."
+        }
+    }
+
+    fun sendTestNotification() {
+        val sent = ReminderNotifications.sendTestNotification(context, appLanguage.value)
+        if (sent) {
+            rescheduleReminders()
+            _reminderStatusMessage.value = "Test notification sent! Check your notification shade."
+        } else {
+            _reminderStatusMessage.value = "Notifications are blocked in Android Settings. Please allow them."
+        }
+    }
+
+    fun clearReminderStatus() {
+        _reminderStatusMessage.value = null
+    }
 
     private val _isDownloadingPack = MutableStateFlow(false)
     val isDownloadingPack: StateFlow<Boolean> = _isDownloadingPack.asStateFlow()
@@ -135,7 +277,8 @@ class ProfileViewModel @Inject constructor(
     fun signOut() {
         viewModelScope.launch {
             runCatching { authRepository.signOut() }
-            userPreferences.clearAll()
+            // Preserve offline learning progress, language, theme & habit goals on sign-out!
+            userPreferences.clearSessionOnly()
             _isSignedOut.value = true
         }
     }

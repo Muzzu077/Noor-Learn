@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.Reflection
+import com.noorlearn.ui.localization.tr
 import com.noorlearn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,22 +37,22 @@ fun ReflectionJournalScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Reflection Journal", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                    Text(tr("Reflection Journal"), fontWeight = FontWeight.Bold, color = PrimaryGreen)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White, titleContentColor = PrimaryGreen)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = CardWhite, titleContentColor = PrimaryTextAccent)
             )
         },
-        containerColor = Color.White
+        containerColor = BeigeBackground
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.White).gridBackground()
+                .background(BeigeBackground).gridBackground()
                 .padding(padding)
                 .padding(16.dp)
         ) {
@@ -66,13 +67,13 @@ fun ReflectionJournalScreen(
                     modifier = Modifier.padding(20.dp)
                 ) {
                     Text(
-                        text = "What did you learn today?",
+                        text = tr("What did you learn today?"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = PrimaryGreen
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Write your thoughts, lessons, and reminders.",
+                        text = tr("Write your thoughts, lessons, and reminders."),
                         style = MaterialTheme.typography.bodySmall,
                         color = GrayText
                     )
@@ -84,7 +85,7 @@ fun ReflectionJournalScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(100.dp),
-                        placeholder = { Text("Write your reflection...", color = GrayText) },
+                        placeholder = { Text(tr("Write your reflection..."), color = GrayText) },
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = BeigeBackground,
@@ -111,7 +112,7 @@ fun ReflectionJournalScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Create, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Save Reflection", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("Save Reflection"), color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -120,7 +121,7 @@ fun ReflectionJournalScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Past Reflections",
+                text = tr("Past Reflections"),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = DarkText
             )
@@ -132,7 +133,7 @@ fun ReflectionJournalScreen(
                 }
             } else if (reflections.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text("Your journal is empty. Write your first reflection!", color = GrayText)
+                    Text(tr("Your journal is empty. Write your first reflection!"), color = GrayText)
                 }
             } else {
                 LazyColumn(

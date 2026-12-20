@@ -304,7 +304,7 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
-    private fun fetchLatestReleaseMetadata(): Result<AppUpdateMetadata?> {
+    internal fun fetchLatestReleaseMetadata(): Result<AppUpdateMetadata?> {
         val repo = BuildConfig.GITHUB_REPO.ifBlank { "Muzzu077/Noor-Learn" }
         val manifestUrl = "https://github.com/$repo/releases/latest/download/version.json"
         val apiUrl = "https://api.github.com/repos/$repo/releases/latest"

@@ -53,6 +53,17 @@ class UserPreferencesDataStore @Inject constructor(
         val ACTIVE_HABIT_IDS = stringPreferencesKey("active_habit_ids")
         val HABIT_CLEAN_START_MS = longPreferencesKey("habit_clean_start_ms")
         val TOTAL_NOOR_XP = intPreferencesKey("total_noor_xp")
+        val DARK_THEME_ENABLED = booleanPreferencesKey("dark_theme_enabled")
+
+        // Offline Local Reminders & Notifications (works without Firebase / Play Services)
+        val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+        val QURAN_REMINDER_ENABLED = booleanPreferencesKey("quran_reminder_enabled")
+        val HEART_CHECKIN_REMINDER_ENABLED = booleanPreferencesKey("heart_checkin_reminder_enabled")
+        val EVENING_REFLECTION_REMINDER_ENABLED = booleanPreferencesKey("evening_reflection_reminder_enabled")
+        val PRAYER_REMINDERS_ENABLED = booleanPreferencesKey("prayer_reminders_enabled")
+        val QURAN_REMINDER_HOUR = intPreferencesKey("quran_reminder_hour")
+        val QURAN_REMINDER_MINUTE = intPreferencesKey("quran_reminder_minute")
+        val NOTIFICATION_PROMPT_SHOWN = booleanPreferencesKey("notification_prompt_shown")
 
         // Streak Tracking
         val LONGEST_STREAK = intPreferencesKey("longest_streak")
@@ -119,6 +130,11 @@ class UserPreferencesDataStore @Inject constructor(
         val USER_CITY = stringPreferencesKey("user_city")
         val PRAYER_METHOD = stringPreferencesKey("prayer_method")
         val PRAYER_ASR_HANAFI = booleanPreferencesKey("prayer_asr_hanafi")
+        val PRAYER_OFFSETS = stringPreferencesKey("prayer_offsets")
+        val PRAYER_OVERRIDES = stringPreferencesKey("prayer_overrides")
+        val PRAYER_REMINDER_LEAD_MINUTES = intPreferencesKey("prayer_reminder_lead_minutes")
+        val LAST_CLOUD_NOTIFY_CHECK_MS = longPreferencesKey("last_cloud_notify_check_ms")
+        val LAST_NOTIFIED_UPDATE_VERSION = intPreferencesKey("last_notified_update_version")
 
         // Calendar-day streak & unique visited Surahs tracking
         val LAST_ACTIVE_DAY = stringPreferencesKey("last_active_day")
@@ -197,6 +213,16 @@ class UserPreferencesDataStore @Inject constructor(
     }
     val habitCleanStartMs: Flow<Long> = context.dataStore.data.map { it[HABIT_CLEAN_START_MS] ?: 0L }
     val totalNoorXp: Flow<Int> = context.dataStore.data.map { it[TOTAL_NOOR_XP] ?: 200 }
+    val darkThemeEnabled: Flow<Boolean> = context.dataStore.data.map { it[DARK_THEME_ENABLED] ?: false }
+
+    val remindersEnabled: Flow<Boolean> = context.dataStore.data.map { it[REMINDERS_ENABLED] ?: true }
+    val quranReminderEnabled: Flow<Boolean> = context.dataStore.data.map { it[QURAN_REMINDER_ENABLED] ?: true }
+    val heartCheckinReminderEnabled: Flow<Boolean> = context.dataStore.data.map { it[HEART_CHECKIN_REMINDER_ENABLED] ?: true }
+    val eveningReflectionReminderEnabled: Flow<Boolean> = context.dataStore.data.map { it[EVENING_REFLECTION_REMINDER_ENABLED] ?: true }
+    val prayerRemindersEnabled: Flow<Boolean> = context.dataStore.data.map { it[PRAYER_REMINDERS_ENABLED] ?: true }
+    val quranReminderHour: Flow<Int> = context.dataStore.data.map { (it[QURAN_REMINDER_HOUR] ?: 8).coerceIn(0, 23) }
+    val quranReminderMinute: Flow<Int> = context.dataStore.data.map { (it[QURAN_REMINDER_MINUTE] ?: 0).coerceIn(0, 59) }
+    val notificationPromptShown: Flow<Boolean> = context.dataStore.data.map { it[NOTIFICATION_PROMPT_SHOWN] ?: false }
 
     val dailyJourneyDay: Flow<Int> = context.dataStore.data.map { it[DAILY_JOURNEY_DAY] ?: 1 }
     val dailyJourneyTasksCompleted: Flow<Set<String>> = context.dataStore.data.map { prefs ->
@@ -254,6 +280,11 @@ class UserPreferencesDataStore @Inject constructor(
     }
     val prayerMethod: Flow<String> = context.dataStore.data.map { it[PRAYER_METHOD] ?: "MWL" }
     val prayerAsrHanafi: Flow<Boolean> = context.dataStore.data.map { it[PRAYER_ASR_HANAFI] ?: false }
+    val prayerOffsetsRaw: Flow<String> = context.dataStore.data.map { it[PRAYER_OFFSETS] ?: "" }
+    val prayerOverridesRaw: Flow<String> = context.dataStore.data.map { it[PRAYER_OVERRIDES] ?: "" }
+    val prayerReminderLeadMinutes: Flow<Int> = context.dataStore.data.map { (it[PRAYER_REMINDER_LEAD_MINUTES] ?: 0).coerceIn(0, 30) }
+    val lastCloudNotifyCheckMs: Flow<Long> = context.dataStore.data.map { it[LAST_CLOUD_NOTIFY_CHECK_MS] ?: 0L }
+    val lastNotifiedUpdateVersion: Flow<Int> = context.dataStore.data.map { it[LAST_NOTIFIED_UPDATE_VERSION] ?: 0 }
 
     suspend fun saveTasbeehCount(count: Int) {
         context.dataStore.edit { it[TASBEEH_COUNT] = count.coerceAtLeast(0) }
@@ -272,6 +303,26 @@ class UserPreferencesDataStore @Inject constructor(
             it[PRAYER_METHOD] = method
             it[PRAYER_ASR_HANAFI] = isHanafiAsr
         }
+    }
+
+    suspend fun savePrayerCustomizations(
+        offsetsRaw: String,
+        overridesRaw: String,
+        leadMinutes: Int
+    ) {
+        context.dataStore.edit {
+            it[PRAYER_OFFSETS] = offsetsRaw
+            it[PRAYER_OVERRIDES] = overridesRaw
+            it[PRAYER_REMINDER_LEAD_MINUTES] = leadMinutes.coerceIn(0, 30)
+        }
+    }
+
+    suspend fun recordCloudNotifyCheck(timestampMs: Long) {
+        context.dataStore.edit { it[LAST_CLOUD_NOTIFY_CHECK_MS] = timestampMs }
+    }
+
+    suspend fun recordNotifiedUpdateVersion(versionCode: Int) {
+        context.dataStore.edit { it[LAST_NOTIFIED_UPDATE_VERSION] = versionCode }
     }
 
     suspend fun recordSurahVisited(surahId: Int) {
@@ -473,6 +524,49 @@ class UserPreferencesDataStore @Inject constructor(
         if (points <= 0) return
         context.dataStore.edit { prefs ->
             prefs[TOTAL_NOOR_XP] = (prefs[TOTAL_NOOR_XP] ?: 200) + points
+        }
+    }
+
+    suspend fun setDarkThemeEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[DARK_THEME_ENABLED] = enabled }
+    }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun setQuranReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[QURAN_REMINDER_ENABLED] = enabled }
+    }
+
+    suspend fun setHeartCheckinReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[HEART_CHECKIN_REMINDER_ENABLED] = enabled }
+    }
+
+    suspend fun setEveningReflectionReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[EVENING_REFLECTION_REMINDER_ENABLED] = enabled }
+    }
+
+    suspend fun setPrayerRemindersEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[PRAYER_REMINDERS_ENABLED] = enabled }
+    }
+
+    suspend fun setQuranReminderTime(hour: Int, minute: Int) {
+        context.dataStore.edit {
+            it[QURAN_REMINDER_HOUR] = hour.coerceIn(0, 23)
+            it[QURAN_REMINDER_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setNotificationPromptShown(shown: Boolean) {
+        context.dataStore.edit { it[NOTIFICATION_PROMPT_SHOWN] = shown }
+    }
+
+    /** Clears only active account session identifiers on sign-out while preserving offline study data & language. */
+    suspend fun clearSessionOnly() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(USER_ID)
+            prefs.remove(USER_NAME)
         }
     }
 

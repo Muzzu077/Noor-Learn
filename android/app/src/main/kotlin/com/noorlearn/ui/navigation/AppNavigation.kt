@@ -293,6 +293,30 @@ fun AppNavigation(
                         AchievementsScreen(navController = navController)
                     }
                     composable(
+                        route = "heart_sanctuary/{stateId}",
+                        arguments = listOf(
+                            navArgument("stateId") {
+                                type = NavType.StringType
+                                defaultValue = "STRESSED"
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val stateId = backStackEntry.arguments?.getString("stateId") ?: "STRESSED"
+                        HeartSanctuaryScreen(navController = navController, initialStateId = stateId)
+                    }
+                    composable(
+                        route = "faith_foundations?tab={tab}",
+                        arguments = listOf(
+                            navArgument("tab") {
+                                type = NavType.IntType
+                                defaultValue = 0
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val tab = backStackEntry.arguments?.getInt("tab") ?: 0
+                        FaithFoundationsScreen(navController = navController, initialTab = tab)
+                    }
+                    composable(
                         route = "legal/{type}",
                         arguments = listOf(navArgument("type") { type = NavType.StringType })
                     ) { backStackEntry ->

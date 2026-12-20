@@ -9,11 +9,19 @@ create table if not exists public.user_profiles (
   learning_level text,
   primary_goal text,
   daily_commitment text,
+  heart_state text,
+  struggle_tags text,
+  faith_baseline text,
   current_streak integer default 0,
   longest_streak integer default 0,
   last_activity_date text,
   created_at timestamptz default now()
 );
+
+-- Safe idempotent columns for existing deployments (Phase 1 empathy onboarding)
+alter table public.user_profiles add column if not exists heart_state text;
+alter table public.user_profiles add column if not exists struggle_tags text;
+alter table public.user_profiles add column if not exists faith_baseline text;
 
 -- Enable RLS for user_profiles
 alter table public.user_profiles enable row level security;

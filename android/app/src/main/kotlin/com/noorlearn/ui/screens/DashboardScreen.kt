@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -37,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.HeartState
 import com.noorlearn.data.local.RegionalContentTranslations
+import com.noorlearn.data.local.SpiritualRegionalTranslations
 import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.VocabularyWord
 import com.noorlearn.ui.components.DEFAULT_APP_TOUR_STEPS
@@ -91,6 +94,7 @@ fun DashboardScreen(
     val savedLocation by viewModel.savedLocation.collectAsState()
     val prayerMethod by viewModel.prayerMethod.collectAsState()
     val prayerAsrHanafi by viewModel.prayerAsrHanafi.collectAsState()
+    val heartStateId by viewModel.heartStateId.collectAsState()
     val hasCompletedAppTour by viewModel.hasCompletedAppTour.collectAsState()
 
     val nextStep = remember(
@@ -353,7 +357,20 @@ fun DashboardScreen(
                     .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
                     .padding(bottom = 36.dp)
             ) {
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // ─── 0. LIVE HEART CHECK-IN BAR (Empathy-First Sanctuary Entry) ─────────
+                HeartCheckInStrip(
+                    title = strings.heartCheckInTitle,
+                    selectedStateId = heartStateId,
+                    appLanguage = appLanguage,
+                    onSelectState = { state ->
+                        viewModel.selectHeartState(state.id)
+                        navController.navigate("heart_sanctuary/${state.id}")
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // ─── 1. EDITORIAL NEXT STEP HERO (Driven by Onboarding goal & progress) ─
                 EditorialNextStepHeroCard(
@@ -372,6 +389,15 @@ fun DashboardScreen(
                             navController.navigate(nextStep.route)
                         }
                     }
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // ─── 1B. FOUNDATIONS: WHY ISLAM, WHY QUR'AN & HEALING NAMES ─────────────
+                FoundationsQuickCard(
+                    title = strings.foundationsTitle,
+                    subtitle = strings.foundationsSubtitle,
+                    onOpenFoundations = { navController.navigate("faith_foundations") }
                 )
 
                 Spacer(modifier = Modifier.height(22.dp))
@@ -487,6 +513,132 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// HEART CHECK-IN STRIP & FOUNDATIONS QUICK CARD (Phase 1)
+// ══════════════════════════════════════════════════════════════════
+@Composable
+private fun HeartCheckInStrip(
+    title: String,
+    selectedStateId: String?,
+    appLanguage: AppLanguage,
+    onSelectState: (HeartState) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.Bold,
+                color = PrimaryGreenDeep
+            ),
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            HeartState.entries.forEach { state ->
+                val isSelected = state.id.equals(selectedStateId, ignoreCase = true)
+                val localized = SpiritualRegionalTranslations.heartState(state, appLanguage)
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isSelected) PrimaryGreen else CardWhite,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSelected) GoldAccent.copy(alpha = 0.7f) else DividerLight
+                    ),
+                    modifier = Modifier.clickable { onSelectState(state) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(state.emoji, fontSize = 14.sp)
+                        Text(
+                            text = localized.shortLabel,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isSelected) Color.White else DarkText,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FoundationsQuickCard(
+    title: String,
+    subtitle: String,
+    onOpenFoundations: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .clickable(onClick = onOpenFoundations),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(OrangeLight, PointedArchShape)
+                    .border(1.dp, GoldAccent.copy(alpha = 0.5f), PointedArchShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = null,
+                    tint = GoldAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = LibreCaslonTextFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.5.sp,
+                    color = PrimaryGreenDeep,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = GrayText,
+                        fontSize = 11.5.sp
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = PrimaryGreen
+            )
         }
     }
 }

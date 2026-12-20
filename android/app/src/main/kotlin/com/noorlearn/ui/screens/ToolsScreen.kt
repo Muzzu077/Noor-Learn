@@ -18,7 +18,10 @@ import com.noorlearn.ui.components.findActivity
 import com.noorlearn.ui.components.openAppSettings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,10 +32,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,8 +43,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.ui.graphics.Brush
@@ -66,6 +75,8 @@ import com.noorlearn.ui.components.rememberRegionalSpeechController
 import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.theme.*
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -99,60 +110,86 @@ fun ToolsScreen(
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BeigeBackground).gridBackground()
+            .background(BeigeBackground)
+            .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
     ) {
-        // Header
-        Box(
+        // Clean naturally sized header + equal-width tab dock (no fixed overlap!)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
                 .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PrimaryGreen, PrimaryGreenDark)
-                    )
+                    brush = Brush.verticalGradient(
+                        colors = listOf(PrimaryGreenDeep, PrimaryGreen)
+                    ),
+                    shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                 )
+                .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = strings.essentialsTitle,
+                    fontFamily = LibreCaslonTextFontFamily,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
-                    )
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 LanguageQuickChip(onClick = { showLanguageDialog = true })
             }
 
-            // Tab Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(CardWhite, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Equal-width centered segmented pill tab bar
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = CardWhite,
+                border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.3f))
             ) {
-                ToolTabItem(title = strings.tasbeehTab, icon = Icons.Filled.Handyman, isActive = selectedTab == 0) { selectedTab = 0 }
-                ToolTabItem(title = strings.duasTab, icon = Icons.AutoMirrored.Filled.MenuBook, isActive = selectedTab == 1) { selectedTab = 1 }
-                ToolTabItem(title = strings.qiblaTab, icon = Icons.Filled.Explore, isActive = selectedTab == 2) { selectedTab = 2 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ToolTabItem(
+                        title = strings.tasbeehTab,
+                        icon = Icons.Filled.TouchApp,
+                        isActive = selectedTab == 0,
+                        modifier = Modifier.weight(1f)
+                    ) { selectedTab = 0 }
+                    ToolTabItem(
+                        title = strings.duasTab,
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        isActive = selectedTab == 1,
+                        modifier = Modifier.weight(1f)
+                    ) { selectedTab = 1 }
+                    ToolTabItem(
+                        title = strings.qiblaTab,
+                        icon = Icons.Filled.Explore,
+                        isActive = selectedTab == 2,
+                        modifier = Modifier.weight(1f)
+                    ) { selectedTab = 2 }
+                }
             }
         }
 
         val tasbeehCount by viewModel.tasbeehCount.collectAsState()
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 220.dp)
+                .fillMaxWidth()
+                .weight(1f)
         ) {
             when (selectedTab) {
                 0 -> TasbeehContent(
@@ -183,130 +220,205 @@ fun TasbeehContent(
 
     val target = 33
     val cycleCount = totalCounter % (target * 3)
-    val displayCounter = totalCounter % target
+    val displayCounter = if (totalCounter > 0 && totalCounter % target == 0) target else totalCounter % target
+    val sweepFraction by animateFloatAsState(
+        targetValue = (displayCounter.toFloat() / target.toFloat()).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 220),
+        label = "tasbeeh_arc"
+    )
 
-    val phaseTitle = when {
-        cycleCount < target -> "SubhanAllah"
-        cycleCount < target * 2 -> "Alhamdulillah"
-        else -> "Allahu Akbar"
+    val phaseIndex = when {
+        totalCounter > 0 && totalCounter % (target * 3) == 0 -> 2
+        cycleCount == 0 -> 0
+        cycleCount <= target -> 0
+        cycleCount <= target * 2 -> 1
+        else -> 2
     }
 
-    val phaseArabic = when {
-        cycleCount < target -> "سُبْحَانَ اللَّهِ"
-        cycleCount < target * 2 -> "ٱلْحَمْدُ لِلَّٰهِ"
-        else -> "اللَّهُ أَكْبَرُ"
-    }
-
-    val phaseNumber = when {
-        cycleCount < target -> 1
-        cycleCount < target * 2 -> 2
-        else -> 3
-    }
+    val phases = listOf(
+        Triple("SubhanAllah", "سُبْحَانَ اللَّهِ", "Glory be to Allah"),
+        Triple("Alhamdulillah", "ٱلْحَمْدُ لِلَّٰهِ", "All praise is for Allah"),
+        Triple("Allahu Akbar", "اللَّهُ أَكْبَرُ", "Allah is the Greatest")
+    )
+    val (phaseTitle, phaseArabic, phaseMeaning) = phases[phaseIndex]
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Phase indicator
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(3) { index ->
-                Box(
-                    modifier = Modifier
-                        .width(if (index + 1 == phaseNumber) 32.dp else 12.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (index + 1 == phaseNumber) PrimaryGreen else DividerLight)
-                )
+        // Balanced 3-phase progress pills
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            phases.forEachIndexed { idx, (label, _, _) ->
+                val isActive = idx == phaseIndex
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isActive) LightGreen else CardWhite,
+                    border = BorderStroke(1.dp, if (isActive) PrimaryGreen else DividerLight)
+                ) {
+                    Text(
+                        text = label,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+                        fontSize = 11.sp,
+                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isActive) PrimaryGreenDeep else GrayText,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        // Phrase card
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = phaseArabic,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = ArabicFontFamily,
+                    fontSize = 34.sp,
+                    lineHeight = 52.sp
+                ),
+                color = PrimaryGreenDeep,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "$phaseTitle • $phaseMeaning",
+                style = MaterialTheme.typography.bodySmall.copy(color = GrayText),
+                textAlign = TextAlign.Center
+            )
+        }
 
-        Text(
-            text = phaseTitle,
-            style = MaterialTheme.typography.titleMedium,
-            color = GrayText
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = phaseArabic,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontFamily = ArabicFontFamily,
-                fontSize = 32.sp
-            ),
-            color = PrimaryGreen
-        )
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Counter Circle
+        // Symmetrical circular progress ring + tap circle (no overlapping badge!)
         Box(
             modifier = Modifier
-                .size(240.dp)
-                .background(PrimaryGreen, shape = CircleShape)
+                .size(236.dp)
+                .clip(CircleShape)
                 .clickable {
                     val nextCount = totalCounter + 1
-                    val type = if (nextCount % 33 == 0) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+                    val type = if (nextCount % target == 0) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
                     haptic.performHapticFeedback(type)
                     onIncrement()
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = displayCounter.toString(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 80.sp
-                ),
-                color = Color.White
-            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val ringStroke = 10.dp.toPx()
+                val inset = ringStroke / 2f + 2.dp.toPx()
+                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                val arcTopLeft = Offset(inset, inset)
 
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = 12.dp),
-                shape = RoundedCornerShape(16.dp),
-                color = CardWhite,
-                border = androidx.compose.foundation.BorderStroke(1.dp, DividerLight)
-            ) {
-                Text(
-                    text = "/ $target",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelMedium.copy(color = GrayText)
+                drawArc(
+                    color = DividerLight,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = ringStroke, cap = StrokeCap.Round)
                 )
+                drawArc(
+                    color = GoldAccent,
+                    startAngle = -90f,
+                    sweepAngle = 360f * sweepFraction,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = ringStroke, cap = StrokeCap.Round)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(196.dp)
+                    .background(
+                        Brush.verticalGradient(listOf(PrimaryGreen, PrimaryGreenDeep)),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = displayCounter.toString(),
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 68.sp
+                        ),
+                        color = Color.White
+                    )
+                    Text(
+                        text = "of $target  •  Tap to count",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = OrangeLight,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "Total: $totalCounter",
-            style = MaterialTheme.typography.bodySmall.copy(color = GrayText)
-        )
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Controls
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+        // Clearly spaced Total & Cycle Pill
+        val displayCycle = if (totalCounter == 0) 1 else ((totalCounter - 1) / (target * 3)) + 1
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = OrangeLight,
+            border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f))
         ) {
-            ControlCircleButton(icon = Icons.Filled.Remove) {
-                if (totalCounter > 0) {
+            Text(
+                text = "Total: $totalCounter  •  Cycle $displayCycle",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = PrimaryGreenDeep,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+
+        // Balanced aligned controls bar
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = CardWhite,
+            border = BorderStroke(1.dp, DividerLight)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LabeledControlButton(
+                    icon = Icons.Filled.Remove,
+                    label = "Undo",
+                    enabled = totalCounter > 0
+                ) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onDecrement()
                 }
-            }
-            Spacer(modifier = Modifier.width(32.dp))
-            ControlCircleButton(icon = Icons.Filled.Refresh) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onReset()
-            }
-            Spacer(modifier = Modifier.width(32.dp))
-            ControlCircleButton(icon = Icons.Filled.Add) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onIncrement()
+                LabeledControlButton(
+                    icon = Icons.Filled.Refresh,
+                    label = "Reset",
+                    tint = GoldAccent
+                ) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onReset()
+                }
+                LabeledControlButton(
+                    icon = Icons.Filled.Add,
+                    label = "Count",
+                    tint = PrimaryGreen
+                ) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onIncrement()
+                }
             }
         }
     }
@@ -766,168 +878,265 @@ fun QiblaContent(
     }
 
     val needleRotation = qiblaBearing - azimuth
+    val shortestDelta = ((needleRotation % 360f) + 540f) % 360f - 180f
+    val isFacingQibla = abs(shortestDelta) <= 10f
+
+    var continuousRotation by remember { mutableFloatStateOf(needleRotation) }
+    LaunchedEffect(needleRotation) {
+        val diff = ((needleRotation - continuousRotation) % 360f + 540f) % 360f - 180f
+        continuousRotation += diff
+    }
+
     val animatedRotation by animateFloatAsState(
-        targetValue = needleRotation,
-        animationSpec = tween(durationMillis = 300),
+        targetValue = continuousRotation,
+        animationSpec = tween(durationMillis = 250),
         label = "compass_rotation"
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "Qibla Direction",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = DarkText
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = if (locationFetched) "Using Live $locationLabel" else "Using $locationLabel — tap below for live GPS",
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (locationFetched) PrimaryGreen else GrayText,
-            textAlign = TextAlign.Center
-        )
-        if (!locationFetched) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "Qibla Direction",
+                fontFamily = LibreCaslonTextFontFamily,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = PrimaryGreenDeep
+            )
             Spacer(modifier = Modifier.height(6.dp))
-            TextButton(onClick = { showLocationRationaleDialog = true }) {
-                Text(
-                    text = "Enable Live GPS",
-                    color = PrimaryGreen,
-                    fontWeight = FontWeight.SemiBold
-                )
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = if (locationFetched) LightGreen else CardWhite,
+                border = BorderStroke(1.dp, if (locationFetched) PrimaryGreen.copy(alpha = 0.4f) else DividerLight),
+                modifier = Modifier.clickable { showLocationRationaleDialog = true }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MyLocation,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = if (locationFetched) locationLabel else "$locationLabel • Tap for GPS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = PrimaryGreenDeep,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Compass circle - Premium styling
+        // Precision centered compass dial
         Box(
             modifier = Modifier
-                .size(280.dp)
+                .size(268.dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(LightGreen, CardWhite),
-                        radius = 400f
-                    ), 
+                        colors = listOf(
+                            if (isFacingQibla) LightGreen else CardWhite,
+                            BeigeBackground
+                        )
+                    ),
+                    shape = CircleShape
+                )
+                .border(
+                    width = if (isFacingQibla) 3.dp else 1.5.dp,
+                    color = if (isFacingQibla) SuccessGreen else GoldAccent.copy(alpha = 0.45f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            // Inner decorative ring
-            Box(
-                modifier = Modifier
-                    .size(260.dp)
-                    .clip(CircleShape)
-                    .background(Color.Transparent)
-            ) {
-                androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        color = PrimaryGreen.copy(alpha = 0.2f),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+            // Fixed degree tick ring & cardinal ticks
+            Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+                val radius = size.minDimension / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
+
+                drawCircle(
+                    color = PrimaryGreen.copy(alpha = 0.14f),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+
+                for (deg in 0 until 360 step 15) {
+                    val isCardinal = deg % 90 == 0
+                    val isMajor = deg % 45 == 0
+                    val rad = (deg - 90) * PI / 180.0
+                    val outer = radius
+                    val inner = radius - when {
+                        isCardinal -> 14.dp.toPx()
+                        isMajor -> 10.dp.toPx()
+                        else -> 6.dp.toPx()
+                    }
+                    drawLine(
+                        color = if (isCardinal) PrimaryGreen else PrimaryGreen.copy(alpha = 0.25f),
+                        start = Offset(center.x + (outer * cos(rad)).toFloat(), center.y + (outer * sin(rad)).toFloat()),
+                        end = Offset(center.x + (inner * cos(rad)).toFloat(), center.y + (inner * sin(rad)).toFloat()),
+                        strokeWidth = if (isCardinal) 2.5.dp.toPx() else 1.2.dp.toPx(),
+                        cap = StrokeCap.Round
                     )
                 }
-            }
-            // Outer ring markers
-            Box(
-                modifier = Modifier
-                    .size(240.dp)
-                    .background(Color.Transparent)
-            ) {
-                // N marker - North indicator style
-                Text("N", modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = PrimaryGreen)
-                // S marker
-                Text("S", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = GrayText)
-                // E marker
-                Text("E", modifier = Modifier.align(Alignment.CenterEnd).padding(end = 10.dp),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = GrayText)
-                // W marker
-                Text("W", modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = GrayText)
             }
 
-            // Rotating compass rose and needle to point to Qibla
-            Box(
+            // Cardinal letters placed symmetrically inside dial
+            Box(modifier = Modifier.size(214.dp)) {
+                Text("N", modifier = Modifier.align(Alignment.TopCenter), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = PrimaryGreen)
+                Text("S", modifier = Modifier.align(Alignment.BottomCenter), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = GrayText)
+                Text("E", modifier = Modifier.align(Alignment.CenterEnd), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = GrayText)
+                Text("W", modifier = Modifier.align(Alignment.CenterStart), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = GrayText)
+            }
+
+            // Mathematically centered rotating Qibla pointer needle (points straight up at 0°)
+            Canvas(
                 modifier = Modifier
-                    .size(140.dp)
+                    .size(164.dp)
                     .rotate(animatedRotation)
-                    .align(Alignment.Center)
             ) {
-                // Outer circle of the pointer
-                androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        color = PrimaryGreen,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx())
-                    )
-                    drawCircle(
-                        color = PrimaryGreen.copy(alpha = 0.1f)
-                    )
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val topTip = Offset(cx, 6.dp.toPx())
+                val tailTip = Offset(cx, size.height - 18.dp.toPx())
+                val halfWidth = 11.dp.toPx()
+
+                // North/Qibla emerald tip pointing dead-up
+                val northNeedle = Path().apply {
+                    moveTo(topTip.x, topTip.y)
+                    lineTo(cx + halfWidth, cy)
+                    lineTo(cx - halfWidth, cy)
+                    close()
                 }
-                
-                // Kaaba Icon pointer
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
-                ) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Icon(
-                        Icons.Filled.Navigation,
-                        contentDescription = "Qibla Direction",
-                        tint = PrimaryGreen,
-                        modifier = Modifier.size(60.dp)
-                    )
+                drawPath(
+                    path = northNeedle,
+                    color = if (isFacingQibla) SuccessGreen else PrimaryGreen
+                )
+
+                // Gold tail counterweight
+                val tailNeedle = Path().apply {
+                    moveTo(tailTip.x, tailTip.y)
+                    lineTo(cx + halfWidth * 0.7f, cy)
+                    lineTo(cx - halfWidth * 0.7f, cy)
+                    close()
                 }
+                drawPath(
+                    path = tailNeedle,
+                    color = GoldAccent.copy(alpha = 0.55f)
+                )
+
+                // Kaaba marker ring at needle tip
+                drawCircle(
+                    color = GoldAccent,
+                    radius = 7.dp.toPx(),
+                    center = Offset(cx, 16.dp.toPx())
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = 10.dp.toPx(),
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    color = PrimaryGreenDeep,
+                    radius = 6.dp.toPx(),
+                    center = Offset(cx, cy)
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Bearing info card
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        // Alignment feedback chip
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = if (isFacingQibla) SuccessGreen.copy(alpha = 0.14f) else OrangeLight
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Text(
+                text = if (isFacingQibla) "✓ Aligned with Qibla — Makkah" else "Turn phone slowly until arrow points up",
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = if (isFacingQibla) SuccessGreen else GoldAccent
+                ),
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Symmetrical 2-column bearing readout card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight),
+            elevation = CardDefaults.cardElevation(0.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp, horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Qibla Bearing",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = GrayText
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Qibla Bearing", style = MaterialTheme.typography.labelSmall, color = GrayText)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${qiblaBearing.toInt()}°",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = PrimaryGreen
+                    )
+                    Text("Makkah", style = MaterialTheme.typography.labelSmall, color = GoldAccent)
+                }
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(44.dp)
+                        .background(DividerLight)
                 )
-                Text(
-                    text = "${qiblaBearing.toInt()}°",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PrimaryGreen
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "🕋 Makkah Al-Mukarramah",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GrayText
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Device Heading", style = MaterialTheme.typography.labelSmall, color = GrayText)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${azimuth.toInt()}°",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = DarkText
+                    )
+                    Text("Keep phone flat", style = MaterialTheme.typography.labelSmall, color = GrayText)
+                }
             }
         }
     }
 }
 
 @Composable
-fun ToolTabItem(title: String, icon: ImageVector, isActive: Boolean, onClick: () -> Unit = {}) {
+fun ToolTabItem(
+    title: String,
+    icon: ImageVector,
+    isActive: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (isActive) PrimaryGreen else Color.Transparent)
             .clickable { onClick() }
-            .padding(horizontal = 24.dp, vertical = 12.dp)
+            .padding(horizontal = 8.dp, vertical = 11.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -935,27 +1144,56 @@ fun ToolTabItem(title: String, icon: ImageVector, isActive: Boolean, onClick: ()
             tint = if (isActive) Color.White else GrayText,
             modifier = Modifier.size(16.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = title,
             color = if (isActive) Color.White else GrayText,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
-fun ControlCircleButton(icon: ImageVector, onClick: () -> Unit) {
-    Surface(
+private fun LabeledControlButton(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean = true,
+    tint: Color = GrayText,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .size(56.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        color = CardWhite,
-        border = androidx.compose.foundation.BorderStroke(1.dp, DividerLight)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(imageVector = icon, contentDescription = null, tint = GrayText)
+        Surface(
+            modifier = Modifier.size(48.dp),
+            shape = CircleShape,
+            color = if (enabled) BeigeBackground else DividerLight.copy(alpha = 0.4f),
+            border = BorderStroke(1.dp, if (enabled) tint.copy(alpha = 0.35f) else DividerLight)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (enabled) tint else LightGrayText,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) DarkText else LightGrayText
+            )
+        )
     }
 }

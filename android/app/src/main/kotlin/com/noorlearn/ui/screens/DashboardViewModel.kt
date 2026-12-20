@@ -211,6 +211,18 @@ class DashboardViewModel internal constructor(
     val prayerAsrHanafi: StateFlow<Boolean> = userPreferences.prayerAsrHanafi
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val heartStateId: StateFlow<String?> = userPreferences.userHeartState
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val faithBaseline: StateFlow<String?> = userPreferences.faithBaseline
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun selectHeartState(stateId: String) {
+        viewModelScope.launch {
+            userPreferences.saveHeartState(stateId)
+        }
+    }
+
     val hasCompletedAppTour: StateFlow<Boolean?> = userPreferences.hasCompletedAppTour
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)

@@ -41,6 +41,12 @@ class UserPreferencesDataStore @Inject constructor(
         val PRIMARY_GOAL = stringPreferencesKey("primary_goal")
         val DAILY_COMMITMENT = stringPreferencesKey("daily_commitment")
 
+        // Phase 1: Empathy-first Heart State & Spiritual Baseline
+        val USER_HEART_STATE = stringPreferencesKey("user_heart_state")
+        val USER_STRUGGLE_TAGS = stringPreferencesKey("user_struggle_tags")
+        val FAITH_BASELINE = stringPreferencesKey("faith_baseline")
+        val LAST_MOOD_CHECKIN_DAY = stringPreferencesKey("last_mood_checkin_day")
+
         // Streak Tracking
         val LONGEST_STREAK = intPreferencesKey("longest_streak")
 
@@ -161,6 +167,15 @@ class UserPreferencesDataStore @Inject constructor(
     val primaryGoal: Flow<String?> = context.dataStore.data.map { it[PRIMARY_GOAL] }
     val dailyCommitment: Flow<String?> = context.dataStore.data.map { it[DAILY_COMMITMENT] }
     val longestStreak: Flow<Int> = context.dataStore.data.map { it[LONGEST_STREAK] ?: 0 }
+
+    val userHeartState: Flow<String?> = context.dataStore.data.map { it[USER_HEART_STATE] }
+    val userStruggleTags: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[USER_STRUGGLE_TAGS] ?: ""
+        if (raw.isBlank()) emptySet()
+        else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+    val faithBaseline: Flow<String?> = context.dataStore.data.map { it[FAITH_BASELINE] }
+    val lastMoodCheckinDay: Flow<String?> = context.dataStore.data.map { it[LAST_MOOD_CHECKIN_DAY] }
 
     val dailyJourneyDay: Flow<Int> = context.dataStore.data.map { it[DAILY_JOURNEY_DAY] ?: 1 }
     val dailyJourneyTasksCompleted: Flow<Set<String>> = context.dataStore.data.map { prefs ->
@@ -399,6 +414,35 @@ class UserPreferencesDataStore @Inject constructor(
             it[PRIMARY_GOAL] = goal
             it[DAILY_COMMITMENT] = commitment
             it[HAS_COMPLETED_ONBOARDING] = true
+        }
+    }
+
+    suspend fun saveEmpathyOnboarding(
+        heartState: String,
+        struggleTags: Set<String>,
+        faithBaseline: String,
+        level: String,
+        goal: String,
+        commitment: String
+    ) {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+        context.dataStore.edit {
+            it[USER_HEART_STATE] = heartState
+            it[USER_STRUGGLE_TAGS] = struggleTags.filter { tag -> tag.isNotBlank() }.sorted().joinToString(",")
+            it[FAITH_BASELINE] = faithBaseline
+            it[LAST_MOOD_CHECKIN_DAY] = today
+            it[LEARNING_LEVEL] = level
+            it[PRIMARY_GOAL] = goal
+            it[DAILY_COMMITMENT] = commitment
+            it[HAS_COMPLETED_ONBOARDING] = true
+        }
+    }
+
+    suspend fun saveHeartState(heartState: String) {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+        context.dataStore.edit {
+            it[USER_HEART_STATE] = heartState
+            it[LAST_MOOD_CHECKIN_DAY] = today
         }
     }
 

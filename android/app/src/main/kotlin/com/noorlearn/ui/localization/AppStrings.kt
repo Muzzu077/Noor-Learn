@@ -61,7 +61,14 @@ data class LocalizedStrings(
     val tasbeehTab: String,
     val duasTab: String,
     val qiblaTab: String,
-    val prophetsTab: String
+    val prophetsTab: String,
+    val heartCheckInTitle: String,
+    val foundationsTitle: String,
+    val foundationsSubtitle: String,
+    val whyIslamTab: String,
+    val healingNamesTab: String,
+    val heartSanctuaryTitle: String,
+    val beginMyPath: String
 )
 
 private val EN_STRINGS = LocalizedStrings(
@@ -127,7 +134,14 @@ private val EN_STRINGS = LocalizedStrings(
     tasbeehTab = "Tasbeeh",
     duasTab = "Duas",
     qiblaTab = "Qibla",
-    prophetsTab = "Prophets"
+    prophetsTab = "Prophets",
+    heartCheckInTitle = "How is your heart today?",
+    foundationsTitle = "Why Islam & Qur'an",
+    foundationsSubtitle = "Purpose, mercy & 12 healing Names of Allah",
+    whyIslamTab = "Why Islam & Qur'an",
+    healingNamesTab = "Healing Names",
+    heartSanctuaryTitle = "Heart Sanctuary",
+    beginMyPath = "Bismillah — Begin My Path"
 )
 
 private val TE_STRINGS = LocalizedStrings(
@@ -193,7 +207,14 @@ private val TE_STRINGS = LocalizedStrings(
     tasbeehTab = "తస్బీహ్",
     duasTab = "దుఆలు",
     qiblaTab = "కిబ్లా",
-    prophetsTab = "ప్రవక్తలు"
+    prophetsTab = "ప్రవక్తలు",
+    heartCheckInTitle = "ఈరోజు మీ మనస్సు ఎలా ఉంది?",
+    foundationsTitle = "ఇస్లాం & ఖురాన్ ఎందుకు?",
+    foundationsSubtitle = "జీవిత ఉద్దేశ్యం, కరుణ & అల్లాహ్ 12 నామాలు",
+    whyIslamTab = "ఇస్లాం & ఖురాన్",
+    healingNamesTab = "ఓదార్పు నామాలు",
+    heartSanctuaryTitle = "మనశ్శాంతి నిలయం",
+    beginMyPath = "బిస్మిల్లా — నా ప్రయాణం ప్రారంభించు"
 )
 
 private val HI_STRINGS = LocalizedStrings(
@@ -259,7 +280,14 @@ private val HI_STRINGS = LocalizedStrings(
     tasbeehTab = "तस्बीह",
     duasTab = "दुआएं",
     qiblaTab = "क़िबला",
-    prophetsTab = "पैग़ंबर"
+    prophetsTab = "पैग़ंबर",
+    heartCheckInTitle = "आज आपका दिल कैसा महसूस कर रहा है?",
+    foundationsTitle = "इस्लाम और क़ुरआन क्यों?",
+    foundationsSubtitle = "उद्देश्य, रहमत और अल्लाह के 12 सुकून देने वाले नाम",
+    whyIslamTab = "इस्लाम और क़ुरआन",
+    healingNamesTab = "सुकून के नाम",
+    heartSanctuaryTitle = "दिल का सुकून",
+    beginMyPath = "बिस्मिल्लाह — अपना सफ़र शुरू करें"
 )
 
 private val TA_STRINGS = LocalizedStrings(
@@ -325,7 +353,14 @@ private val TA_STRINGS = LocalizedStrings(
     tasbeehTab = "தஸ்பீஹ்",
     duasTab = "துஆக்கள்",
     qiblaTab = "கிப்லா",
-    prophetsTab = "நபிமார்கள்"
+    prophetsTab = "நபிமார்கள்",
+    heartCheckInTitle = "இன்று உங்கள் உள்ளம் எப்படி உள்ளது?",
+    foundationsTitle = "இஸ்லாம் & குர்ஆன் ஏன்?",
+    foundationsSubtitle = "நோக்கம், கருணை & அல்லாஹ்வின் 12 நாமங்கள்",
+    whyIslamTab = "இஸ்லாம் & குர்ஆன்",
+    healingNamesTab = "ஆறுதல் நாமங்கள்",
+    heartSanctuaryTitle = "உள்ளத்தின் அமைதி",
+    beginMyPath = "பிஸ்மில்லாஹ் — பயணத்தைத் தொடங்கு"
 )
 
 private val UR_STRINGS = LocalizedStrings(
@@ -391,7 +426,14 @@ private val UR_STRINGS = LocalizedStrings(
     tasbeehTab = "تسبیح",
     duasTab = "دعائیں",
     qiblaTab = "قبلہ",
-    prophetsTab = "انبیاء"
+    prophetsTab = "انبیاء",
+    heartCheckInTitle = "آج آپ کا دل کیسا محسوس کر رہا ہے؟",
+    foundationsTitle = "اسلام اور قرآن کیوں؟",
+    foundationsSubtitle = "مقصدِ حیات، رحمت اور اللہ کے 12 شفا بخش نام",
+    whyIslamTab = "اسلام اور قرآن",
+    healingNamesTab = "شفا بخش نام",
+    heartSanctuaryTitle = "دل کا سکون",
+    beginMyPath = "بسم اللہ — میرا سفر شروع کریں"
 )
 
 private val STRINGS_BY_LANGUAGE: Map<AppLanguage, LocalizedStrings> = mapOf(

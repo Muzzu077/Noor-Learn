@@ -2,11 +2,12 @@ package com.noorlearn.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.data.local.computeHabitCleanDays
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -110,13 +111,23 @@ class DailyJourneyViewModel @Inject constructor(
     val completedTasks: StateFlow<Set<String>> = userPreferences.dailyJourneyTasksCompleted
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    // Noor Points: 200 base + 20/streak day + 10/completed task
-    val noorPoints: StateFlow<Int> = combine(streakCount, completedTasks) { streak, completed ->
-        200 + (streak * 20) + (completed.size * 10)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 200)
+    // Persisted cumulative Noor XP (never lost when daily tasks reset)
+    val noorPoints: StateFlow<Int> = userPreferences.totalNoorXp
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 200)
+
+    val gentlePauseEnabled: StateFlow<Boolean> = userPreferences.gentlePauseEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val activeHabitIds: StateFlow<Set<String>> = userPreferences.activeHabitIds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), setOf("protect_eyes"))
+
+    val habitCleanDays: StateFlow<Int> = userPreferences.habitCleanStartMs
+        .map { startMs -> computeHabitCleanDays(startMs) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     init {
         checkDailyReset()
+        ensureHabitTimer()
     }
 
     private fun checkDailyReset() {
@@ -126,10 +137,37 @@ class DailyJourneyViewModel @Inject constructor(
         }
     }
 
+    private fun ensureHabitTimer() {
+        viewModelScope.launch {
+            userPreferences.ensureHabitTimerStarted()
+        }
+    }
+
     fun toggleTask(taskId: String) {
         viewModelScope.launch {
-            userPreferences.toggleDailyJourneyTask(taskId)
+            val nowCompleted = userPreferences.toggleDailyJourneyTask(taskId)
+            if (nowCompleted) {
+                userPreferences.addNoorXp(10)
+            }
             userPreferences.updateStreak()
+        }
+    }
+
+    fun setGentlePause(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setGentlePauseEnabled(enabled)
+        }
+    }
+
+    fun toggleActiveHabit(habitId: String) {
+        viewModelScope.launch {
+            userPreferences.toggleActiveHabit(habitId)
+        }
+    }
+
+    fun tawbahFreshStart() {
+        viewModelScope.launch {
+            userPreferences.resetHabitCleanTimer()
         }
     }
 }

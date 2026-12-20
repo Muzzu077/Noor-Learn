@@ -317,6 +317,18 @@ fun AppNavigation(
                         FaithFoundationsScreen(navController = navController, initialTab = tab)
                     }
                     composable(
+                        route = "salah_coach?tab={tab}",
+                        arguments = listOf(
+                            navArgument("tab") {
+                                type = NavType.IntType
+                                defaultValue = 0
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val tab = backStackEntry.arguments?.getInt("tab") ?: 0
+                        SalahCoachScreen(navController = navController, initialTab = tab)
+                    }
+                    composable(
                         route = "legal/{type}",
                         arguments = listOf(navArgument("type") { type = NavType.StringType })
                     ) { backStackEntry ->

@@ -95,6 +95,8 @@ fun DashboardScreen(
     val prayerMethod by viewModel.prayerMethod.collectAsState()
     val prayerAsrHanafi by viewModel.prayerAsrHanafi.collectAsState()
     val heartStateId by viewModel.heartStateId.collectAsState()
+    val dailyPrayersCompleted by viewModel.dailyPrayersCompleted.collectAsState()
+    val gentlePauseEnabled by viewModel.gentlePauseEnabled.collectAsState()
     val hasCompletedAppTour by viewModel.hasCompletedAppTour.collectAsState()
 
     val nextStep = remember(
@@ -196,7 +198,7 @@ fun DashboardScreen(
                 .height(276.dp)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(PrimaryGreenDeep, PrimaryGreen)
+                        colors = listOf(TwilightDeep, PrimaryGreenDeep, PrimaryGreen)
                     )
                 )
                 .gridBackground(dotColor = Color.White.copy(alpha = 0.05f))
@@ -393,11 +395,13 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // ─── 1B. FOUNDATIONS: WHY ISLAM, WHY QUR'AN & HEALING NAMES ─────────────
-                FoundationsQuickCard(
-                    title = strings.foundationsTitle,
-                    subtitle = strings.foundationsSubtitle,
-                    onOpenFoundations = { navController.navigate("faith_foundations") }
+                // ─── 1B. FOUNDATIONS + SALAH COACH (Jewel Quick Row) ────────────────────
+                FoundationsAndSalahRow(
+                    foundationsTitle = strings.foundationsTitle,
+                    foundationsSubtitle = strings.foundationsSubtitle,
+                    salahTitle = strings.salahCoachTitle,
+                    onOpenFoundations = { navController.navigate("faith_foundations") },
+                    onOpenSalahCoach = { navController.navigate("salah_coach") }
                 )
 
                 Spacer(modifier = Modifier.height(22.dp))
@@ -473,6 +477,10 @@ fun DashboardScreen(
                     savedLocation = savedLocation,
                     methodId = prayerMethod,
                     isHanafiAsr = prayerAsrHanafi,
+                    completedPrayers = dailyPrayersCompleted,
+                    gentlePauseEnabled = gentlePauseEnabled,
+                    onTogglePrayer = { prayerName -> viewModel.toggleDailyPrayer(prayerName) },
+                    onToggleGentlePause = { enabled -> viewModel.setGentlePause(enabled) },
                     onUpdateSettings = { method, hanafi ->
                         viewModel.updatePrayerSettings(method, hanafi)
                     },
@@ -547,12 +555,20 @@ private fun HeartCheckInStrip(
             HeartState.entries.forEach { state ->
                 val isSelected = state.id.equals(selectedStateId, ignoreCase = true)
                 val localized = SpiritualRegionalTranslations.heartState(state, appLanguage)
+                val (chipAccent, chipSoft) = when (state) {
+                    HeartState.STRESSED -> OceanCalm to OceanSoft
+                    HeartState.LOW_SPIRIT -> SunsetCoral to SunsetSoft
+                    HeartState.FIGHTING_HABITS -> TwilightIndigo to TwilightSoft
+                    HeartState.DISTANT -> RoyalPlum to RoyalPlumSoft
+                    HeartState.SEEKING_WHY -> AmberWarm to AmberSoft
+                    HeartState.PEACEFUL -> PrimaryGreen to LightGreen
+                }
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = if (isSelected) PrimaryGreen else CardWhite,
+                    color = if (isSelected) chipAccent else chipSoft,
                     border = BorderStroke(
                         1.dp,
-                        if (isSelected) GoldAccent.copy(alpha = 0.7f) else DividerLight
+                        if (isSelected) GoldAccent.copy(alpha = 0.7f) else chipAccent.copy(alpha = 0.25f)
                     ),
                     modifier = Modifier.clickable { onSelectState(state) }
                 ) {
@@ -577,68 +593,126 @@ private fun HeartCheckInStrip(
 }
 
 @Composable
-private fun FoundationsQuickCard(
-    title: String,
-    subtitle: String,
-    onOpenFoundations: () -> Unit
+private fun FoundationsAndSalahRow(
+    foundationsTitle: String,
+    foundationsSubtitle: String,
+    salahTitle: String,
+    onOpenFoundations: () -> Unit,
+    onOpenSalahCoach: () -> Unit
 ) {
-    Card(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .clickable(onClick = onOpenFoundations),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF7)),
-        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
-        elevation = CardDefaults.cardElevation(0.dp)
+            .height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        Card(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(onClick = onOpenFoundations),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = AmberSoft),
+            border = BorderStroke(1.dp, AmberWarm.copy(alpha = 0.45f)),
+            elevation = CardDefaults.cardElevation(0.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(44.dp)
-                    .background(OrangeLight, PointedArchShape)
-                    .border(1.dp, GoldAccent.copy(alpha = 0.5f), PointedArchShape),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Favorite,
-                    contentDescription = null,
-                    tint = GoldAccent,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontFamily = LibreCaslonTextFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.5.sp,
-                    color = PrimaryGreenDeep,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(AmberWarm.copy(alpha = 0.16f), PointedArchShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = null,
+                        tint = AmberDeep,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Column {
+                    Text(
+                        text = foundationsTitle,
+                        fontFamily = LibreCaslonTextFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        color = AmberDeep,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = foundationsSubtitle,
+                        fontSize = 11.sp,
                         color = GrayText,
-                        fontSize = 11.5.sp
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 14.sp
+                    )
+                }
             }
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = PrimaryGreen
-            )
+        }
+
+        Card(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(onClick = onOpenSalahCoach),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = TwilightSoft),
+            border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.35f)),
+            elevation = CardDefaults.cardElevation(0.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(TwilightIndigo.copy(alpha = 0.14f), PointedArchShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SelfImprovement,
+                        contentDescription = null,
+                        tint = TwilightDeep,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Column {
+                    Text(
+                        text = salahTitle,
+                        fontFamily = LibreCaslonTextFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        color = TwilightDeep,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Wudu & 2-Rakah guide",
+                        fontSize = 11.sp,
+                        color = GrayText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 14.sp
+                    )
+                }
+            }
         }
     }
 }
@@ -1121,8 +1195,8 @@ private fun ArabicStudioBento(
                     .weight(1f)
                     .clickable { onOpenVocab() },
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = LightGreenSoft),
-                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.2f)),
+                colors = CardDefaults.cardColors(containerColor = OceanSoft),
+                border = BorderStroke(1.dp, OceanCalm.copy(alpha = 0.28f)),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Row(
@@ -1141,7 +1215,7 @@ private fun ArabicStudioBento(
                         Icon(
                             imageVector = Icons.Filled.Translate,
                             contentDescription = "Word Builder",
-                            tint = PrimaryGreen,
+                            tint = OceanDeep,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -1150,7 +1224,7 @@ private fun ArabicStudioBento(
                             text = strings.wordBuilderTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = PrimaryGreenDeep
+                                color = OceanDeep
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1175,13 +1249,14 @@ private fun ArabicStudioBento(
                     .tourTarget(TourTargetId.AI_CHAT_CARD)
                     .clickable { onOpenAi() },
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.28f)),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(Brush.linearGradient(listOf(TwilightDeep, TwilightIndigo)))
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1189,13 +1264,13 @@ private fun ArabicStudioBento(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .background(LightGreen, RoundedCornerShape(10.dp)),
+                            .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = "Ask Noor AI",
-                            tint = PrimaryGreen,
+                            tint = OrangeLight,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -1204,17 +1279,17 @@ private fun ArabicStudioBento(
                             text = strings.askNoorTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = DarkText
+                                color = Color.White
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isSignedIn) strings.aiSubtitle else strings.chatSignInTitle,
+                            text = if (isSignedIn) strings.aiSubtitle else "Offline FAQ & live AI",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = GrayText,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp
+                                color = OrangeLight.copy(alpha = 0.85f),
+                                fontSize = 10.5.sp,
+                                lineHeight = 13.sp
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -1422,8 +1497,8 @@ private fun KnowledgeShelfBento(
                     .height(104.dp)
                     .clickable { onOpenStories() },
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = OrangeLight),
-                border = BorderStroke(1.dp, OrangeAccent.copy(alpha = 0.25f)),
+                colors = CardDefaults.cardColors(containerColor = AmberSoft),
+                border = BorderStroke(1.dp, AmberWarm.copy(alpha = 0.35f)),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Column(
@@ -1435,7 +1510,7 @@ private fun KnowledgeShelfBento(
                     Icon(
                         imageVector = Icons.Filled.AutoStories,
                         contentDescription = "Prophet Stories",
-                        tint = GoldAccent,
+                        tint = AmberDeep,
                         modifier = Modifier.size(22.dp)
                     )
                     Column {
@@ -1443,7 +1518,7 @@ private fun KnowledgeShelfBento(
                             text = strings.storiesTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = DarkText
+                                color = AmberDeep
                             )
                         )
                         Text(
@@ -1460,8 +1535,8 @@ private fun KnowledgeShelfBento(
                     .height(104.dp)
                     .clickable { onOpenJournal() },
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardWhite),
-                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.22f)),
+                colors = CardDefaults.cardColors(containerColor = RoyalPlumSoft),
+                border = BorderStroke(1.dp, RoyalPlum.copy(alpha = 0.28f)),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Row(
@@ -1474,13 +1549,13 @@ private fun KnowledgeShelfBento(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(LightGreen, RoundedCornerShape(12.dp)),
+                            .background(RoyalPlum.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.EditNote,
                             contentDescription = "Reflection Journal",
-                            tint = PrimaryGreen,
+                            tint = RoyalPlumDeep,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1489,7 +1564,7 @@ private fun KnowledgeShelfBento(
                             text = strings.journalTitle,
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = DarkText
+                                color = RoyalPlumDeep
                             )
                         )
                         Text(
@@ -1619,6 +1694,10 @@ private fun PrayerTimesCard(
     savedLocation: Triple<Double, Double, String>? = null,
     methodId: String = "MWL",
     isHanafiAsr: Boolean = false,
+    completedPrayers: Set<String> = emptySet(),
+    gentlePauseEnabled: Boolean = false,
+    onTogglePrayer: (String) -> Unit = {},
+    onToggleGentlePause: (Boolean) -> Unit = {},
     onUpdateSettings: (String, Boolean) -> Unit = { _, _ -> },
     onOpenQibla: () -> Unit = {}
 ) {
@@ -1726,44 +1805,84 @@ private fun PrayerTimesCard(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isNext) LightGreen else Color.Transparent)
+                            .background(
+                                when {
+                                    prayer.name in completedPrayers -> SuccessGreen.copy(alpha = 0.14f)
+                                    isNext -> TwilightSoft
+                                    else -> Color.Transparent
+                                }
+                            )
                             .border(
-                                width = if (isNext) 1.dp else 0.dp,
-                                color = if (isNext) PrimaryGreen.copy(alpha = 0.5f) else Color.Transparent,
+                                width = if (isNext || prayer.name in completedPrayers) 1.dp else 0.dp,
+                                color = when {
+                                    prayer.name in completedPrayers -> SuccessGreen.copy(alpha = 0.55f)
+                                    isNext -> TwilightIndigo.copy(alpha = 0.45f)
+                                    else -> Color.Transparent
+                                },
                                 shape = RoundedCornerShape(12.dp)
                             )
+                            .clickable { onTogglePrayer(prayer.name) }
                             .padding(vertical = 8.dp)
                     ) {
+                        val isDone = prayer.name in completedPrayers
                         Icon(
-                            imageVector = prayerIcon,
+                            imageVector = if (isDone) Icons.Filled.CheckCircle else prayerIcon,
                             contentDescription = prayer.name,
-                            tint = if (isNext) PrimaryGreen else GrayText,
+                            tint = when {
+                                isDone -> SuccessGreen
+                                isNext -> TwilightIndigo
+                                else -> GrayText
+                            },
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = prayer.name,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isNext) PrimaryGreen else GrayText
+                                fontWeight = if (isNext || isDone) FontWeight.Bold else FontWeight.Medium,
+                                color = when {
+                                    isDone -> SuccessGreen
+                                    isNext -> TwilightDeep
+                                    else -> GrayText
+                                }
                             )
                         )
                         Text(
                             text = prayer.time.substringBefore(" "),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isNext) PrimaryGreen else DarkText
+                                color = if (isNext) TwilightDeep else DarkText
                             )
                         )
                         Text(
                             text = prayer.time.substringAfter(" "),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 8.sp,
-                                color = if (isNext) PrimaryGreen.copy(alpha = 0.7f) else LightGrayText
+                                color = if (isNext) TwilightIndigo.copy(alpha = 0.75f) else LightGrayText
                             )
                         )
                     }
                 }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (gentlePauseEnabled) "Gentle Pause active • rest without guilt"
+                    else "Tap a prayer to check in (${completedPrayers.size}/5 today)",
+                    fontSize = 11.sp,
+                    color = if (gentlePauseEnabled) RoyalPlum else GrayText
+                )
+                Text(
+                    text = if (gentlePauseEnabled) "Resume" else "Pause Day",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RoyalPlum,
+                    modifier = Modifier.clickable { onToggleGentlePause(!gentlePauseEnabled) }
+                )
             }
         }
     }

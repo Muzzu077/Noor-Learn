@@ -68,13 +68,16 @@ data class LocalizedStrings(
     val whyIslamTab: String,
     val healingNamesTab: String,
     val heartSanctuaryTitle: String,
-    val beginMyPath: String
+    val beginMyPath: String,
+    val salahCoachTitle: String,
+    val sosResetTitle: String,
+    val habitShieldTitle: String
 )
 
 private val EN_STRINGS = LocalizedStrings(
     navHome = "Home",
     navQuran = "Qur'an",
-    navJourney = "Journey",
+    navJourney = "Sanctuary",
     navDuas = "Duas+",
     navProfile = "Profile",
     languageTitle = "Language & Spoken Audio",
@@ -141,13 +144,16 @@ private val EN_STRINGS = LocalizedStrings(
     whyIslamTab = "Why Islam & Qur'an",
     healingNamesTab = "Healing Names",
     heartSanctuaryTitle = "Heart Sanctuary",
-    beginMyPath = "Bismillah — Begin My Path"
+    beginMyPath = "Bismillah — Begin My Path",
+    salahCoachTitle = "Wudu & Salah Coach",
+    sosResetTitle = "Urgent 60s Reset",
+    habitShieldTitle = "Clean-Heart Shield"
 )
 
 private val TE_STRINGS = LocalizedStrings(
     navHome = "హోమ్",
     navQuran = "ఖురాన్",
-    navJourney = "ప్రయాణం",
+    navJourney = "శాంతి",
     navDuas = "దుఆలు+",
     navProfile = "ప్రొఫైల్",
     languageTitle = "భాష & ఆడియో అనువాదం",
@@ -214,13 +220,16 @@ private val TE_STRINGS = LocalizedStrings(
     whyIslamTab = "ఇస్లాం & ఖురాన్",
     healingNamesTab = "ఓదార్పు నామాలు",
     heartSanctuaryTitle = "మనశ్శాంతి నిలయం",
-    beginMyPath = "బిస్మిల్లా — నా ప్రయాణం ప్రారంభించు"
+    beginMyPath = "బిస్మిల్లా — నా ప్రయాణం ప్రారంభించు",
+    salahCoachTitle = "వుదూ & నమాజ్ గైడ్",
+    sosResetTitle = "60 సెకన్ల మనశ్శాంతి రీసెట్",
+    habitShieldTitle = "స్వచ్ఛ హృదయ కవచం"
 )
 
 private val HI_STRINGS = LocalizedStrings(
     navHome = "होम",
     navQuran = "क़ुरआन",
-    navJourney = "सफ़र",
+    navJourney = "सुकून",
     navDuas = "दुआ+",
     navProfile = "प्रोफ़ाइल",
     languageTitle = "भाषा और ऑडियो अनुवाद",
@@ -287,13 +296,16 @@ private val HI_STRINGS = LocalizedStrings(
     whyIslamTab = "इस्लाम और क़ुरआन",
     healingNamesTab = "सुकून के नाम",
     heartSanctuaryTitle = "दिल का सुकून",
-    beginMyPath = "बिस्मिल्लाह — अपना सफ़र शुरू करें"
+    beginMyPath = "बिस्मिल्लाह — अपना सफ़र शुरू करें",
+    salahCoachTitle = "वुज़ू और नमाज़ गाइड",
+    sosResetTitle = "60 सेकंड सुकून रीसेट",
+    habitShieldTitle = "पाक दिल शील्ड"
 )
 
 private val TA_STRINGS = LocalizedStrings(
     navHome = "முகப்பு",
     navQuran = "குர்ஆன்",
-    navJourney = "பயணம்",
+    navJourney = "அமைதி",
     navDuas = "துஆ+",
     navProfile = "சுயவிவரம்",
     languageTitle = "மொழி & குரல் மொழிபெயர்ப்பு",
@@ -360,13 +372,16 @@ private val TA_STRINGS = LocalizedStrings(
     whyIslamTab = "இஸ்லாம் & குர்ஆன்",
     healingNamesTab = "ஆறுதல் நாமங்கள்",
     heartSanctuaryTitle = "உள்ளத்தின் அமைதி",
-    beginMyPath = "பிஸ்மில்லாஹ் — பயணத்தைத் தொடங்கு"
+    beginMyPath = "பிஸ்மில்லாஹ் — பயணத்தைத் தொடங்கு",
+    salahCoachTitle = "உளூ & தொழுகை வழிகாட்டி",
+    sosResetTitle = "60 வினாடி மன அமைதி",
+    habitShieldTitle = "தூய உள்ளக் கவசம்"
 )
 
 private val UR_STRINGS = LocalizedStrings(
     navHome = "ہوم",
     navQuran = "قرآن",
-    navJourney = "سفر",
+    navJourney = "سکون",
     navDuas = "دعائیں+",
     navProfile = "پروفائل",
     languageTitle = "زبان اور صوتی ترجمہ",
@@ -433,7 +448,10 @@ private val UR_STRINGS = LocalizedStrings(
     whyIslamTab = "اسلام اور قرآن",
     healingNamesTab = "شفا بخش نام",
     heartSanctuaryTitle = "دل کا سکون",
-    beginMyPath = "بسم اللہ — میرا سفر شروع کریں"
+    beginMyPath = "بسم اللہ — میرا سفر شروع کریں",
+    salahCoachTitle = "وضو اور نماز گائیڈ",
+    sosResetTitle = "60 سیکنڈ سکون ری سیٹ",
+    habitShieldTitle = "پاک دل شیلڈ"
 )
 
 private val STRINGS_BY_LANGUAGE: Map<AppLanguage, LocalizedStrings> = mapOf(

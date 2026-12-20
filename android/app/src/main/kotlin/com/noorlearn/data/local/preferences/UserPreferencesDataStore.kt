@@ -47,6 +47,13 @@ class UserPreferencesDataStore @Inject constructor(
         val FAITH_BASELINE = stringPreferencesKey("faith_baseline")
         val LAST_MOOD_CHECKIN_DAY = stringPreferencesKey("last_mood_checkin_day")
 
+        // Phase 2: Salah Check-In, Gentle Pause, Habit Shield & Cumulative Noor XP
+        val DAILY_PRAYERS_COMPLETED = stringPreferencesKey("daily_prayers_completed")
+        val GENTLE_PAUSE_ENABLED = booleanPreferencesKey("gentle_pause_enabled")
+        val ACTIVE_HABIT_IDS = stringPreferencesKey("active_habit_ids")
+        val HABIT_CLEAN_START_MS = longPreferencesKey("habit_clean_start_ms")
+        val TOTAL_NOOR_XP = intPreferencesKey("total_noor_xp")
+
         // Streak Tracking
         val LONGEST_STREAK = intPreferencesKey("longest_streak")
 
@@ -176,6 +183,20 @@ class UserPreferencesDataStore @Inject constructor(
     }
     val faithBaseline: Flow<String?> = context.dataStore.data.map { it[FAITH_BASELINE] }
     val lastMoodCheckinDay: Flow<String?> = context.dataStore.data.map { it[LAST_MOOD_CHECKIN_DAY] }
+
+    val dailyPrayersCompleted: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[DAILY_PRAYERS_COMPLETED] ?: ""
+        if (raw.isBlank()) emptySet()
+        else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+    val gentlePauseEnabled: Flow<Boolean> = context.dataStore.data.map { it[GENTLE_PAUSE_ENABLED] ?: false }
+    val activeHabitIds: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[ACTIVE_HABIT_IDS] ?: ""
+        if (raw.isBlank()) setOf("protect_eyes")
+        else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+    val habitCleanStartMs: Flow<Long> = context.dataStore.data.map { it[HABIT_CLEAN_START_MS] ?: 0L }
+    val totalNoorXp: Flow<Int> = context.dataStore.data.map { it[TOTAL_NOOR_XP] ?: 200 }
 
     val dailyJourneyDay: Flow<Int> = context.dataStore.data.map { it[DAILY_JOURNEY_DAY] ?: 1 }
     val dailyJourneyTasksCompleted: Flow<Set<String>> = context.dataStore.data.map { prefs ->
@@ -388,7 +409,70 @@ class UserPreferencesDataStore @Inject constructor(
             if (!current.contains(taskId)) {
                 current.add(taskId)
                 prefs[DAILY_JOURNEY_TASKS_COMPLETED] = current.joinToString(",")
+                prefs[TOTAL_NOOR_XP] = (prefs[TOTAL_NOOR_XP] ?: 200) + 10
             }
+        }
+    }
+
+    suspend fun toggleDailyPrayer(prayerName: String): Boolean {
+        var isCompleted = false
+        context.dataStore.edit { prefs ->
+            val raw = prefs[DAILY_PRAYERS_COMPLETED] ?: ""
+            val current = if (raw.isBlank()) mutableSetOf()
+            else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
+
+            if (current.contains(prayerName)) {
+                current.remove(prayerName)
+                isCompleted = false
+            } else {
+                current.add(prayerName)
+                isCompleted = true
+                prefs[TOTAL_NOOR_XP] = (prefs[TOTAL_NOOR_XP] ?: 200) + 5
+            }
+            prefs[DAILY_PRAYERS_COMPLETED] = current.sorted().joinToString(",")
+        }
+        return isCompleted
+    }
+
+    suspend fun setGentlePauseEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[GENTLE_PAUSE_ENABLED] = enabled }
+    }
+
+    suspend fun toggleActiveHabit(habitId: String) {
+        context.dataStore.edit { prefs ->
+            val raw = prefs[ACTIVE_HABIT_IDS] ?: "protect_eyes"
+            val current = if (raw.isBlank()) mutableSetOf()
+            else raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
+            if (current.contains(habitId)) {
+                current.remove(habitId)
+            } else if (current.size < 3) {
+                current.add(habitId)
+            }
+            prefs[ACTIVE_HABIT_IDS] = current.joinToString(",")
+            if ((prefs[HABIT_CLEAN_START_MS] ?: 0L) <= 0L) {
+                prefs[HABIT_CLEAN_START_MS] = System.currentTimeMillis()
+            }
+        }
+    }
+
+    suspend fun resetHabitCleanTimer(nowMs: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { prefs ->
+            prefs[HABIT_CLEAN_START_MS] = nowMs
+        }
+    }
+
+    suspend fun ensureHabitTimerStarted(nowMs: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { prefs ->
+            if ((prefs[HABIT_CLEAN_START_MS] ?: 0L) <= 0L) {
+                prefs[HABIT_CLEAN_START_MS] = nowMs
+            }
+        }
+    }
+
+    suspend fun addNoorXp(points: Int) {
+        if (points <= 0) return
+        context.dataStore.edit { prefs ->
+            prefs[TOTAL_NOOR_XP] = (prefs[TOTAL_NOOR_XP] ?: 200) + points
         }
     }
 
@@ -401,8 +485,9 @@ class UserPreferencesDataStore @Inject constructor(
         context.dataStore.edit { prefs ->
             val lastDate = prefs[LAST_JOURNEY_DATE] ?: ""
             if (lastDate != todayDate) {
-                // New day — reset journey tasks
+                // New day — reset daily journey tasks and daily prayer checkboxes (never XP or clean timer!)
                 prefs[DAILY_JOURNEY_TASKS_COMPLETED] = ""
+                prefs[DAILY_PRAYERS_COMPLETED] = ""
                 prefs[LAST_JOURNEY_DATE] = todayDate
             }
         }

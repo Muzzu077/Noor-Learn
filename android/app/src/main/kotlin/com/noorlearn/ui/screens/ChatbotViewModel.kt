@@ -3,6 +3,9 @@ package com.noorlearn.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.BuildConfig
+import com.noorlearn.data.local.OfflineComfortFaq
+import com.noorlearn.data.local.dao.ChatDao
+import com.noorlearn.data.local.entity.ChatMessageEntity
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.data.speech.AndroidSpeechRecognizer
 import com.noorlearn.data.speech.SpeechState
@@ -34,6 +37,7 @@ class ChatbotViewModel @Inject constructor(
     private val askChatbotUseCase: AskChatbotUseCase,
     private val supabaseClient: SupabaseClient,
     private val speechRecognizer: AndroidSpeechRecognizer,
+    private val chatDao: ChatDao,
     userPreferences: UserPreferencesDataStore
 ) : ViewModel() {
 
@@ -57,6 +61,41 @@ class ChatbotViewModel @Inject constructor(
 
     val speechState: StateFlow<SpeechState> = speechRecognizer.state
 
+    init {
+        loadPersistedHistory()
+    }
+
+    private fun loadPersistedHistory() {
+        viewModelScope.launch {
+            runCatching {
+                val cached = chatDao.getRecentMessages(MAX_STORED_MESSAGES)
+                if (cached.isNotEmpty() && _messages.value.isEmpty()) {
+                    _messages.value = cached.map { entity ->
+                        ChatMessage(
+                            id = entity.id,
+                            text = entity.content,
+                            isUser = entity.role == "user",
+                            timestamp = entity.timestamp
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun persistMessage(message: ChatMessage) {
+        runCatching {
+            chatDao.insertMessage(
+                ChatMessageEntity(
+                    id = message.id,
+                    role = if (message.isUser) "user" else "assistant",
+                    content = message.text,
+                    timestamp = message.timestamp
+                )
+            )
+        }
+    }
+
     fun startVoiceInput(language: AppLanguage) {
         speechRecognizer.startListening(language.speechLocaleTag)
     }
@@ -75,6 +114,23 @@ class ChatbotViewModel @Inject constructor(
         speechRecognizer.reset()
     }
 
+    fun showOfflineFaq(faq: OfflineComfortFaq) {
+        val userMsg = ChatMessage(text = faq.questionEn, isUser = true)
+        val formattedAnswer = buildString {
+            append(faq.answerEn)
+            if (faq.ayahOrDua.isNotBlank()) {
+                append("\n\n")
+                append(faq.ayahOrDua)
+            }
+        }
+        val aiMsg = ChatMessage(text = formattedAnswer, isUser = false, timestamp = userMsg.timestamp + 1)
+        _messages.value = (_messages.value + userMsg + aiMsg).takeLast(MAX_STORED_MESSAGES)
+        viewModelScope.launch {
+            persistMessage(userMsg)
+            persistMessage(aiMsg)
+        }
+    }
+
     fun sendMessage(question: String) {
         if (question.isBlank() || _isLoading.value) return
 
@@ -87,11 +143,11 @@ class ChatbotViewModel @Inject constructor(
                 )
             }
 
-        val currentMessages = (_messages.value + ChatMessage(text = question.trim(), isUser = true))
-            .takeLast(MAX_STORED_MESSAGES)
-        _messages.value = currentMessages
+        val userMessage = ChatMessage(text = question.trim(), isUser = true)
+        _messages.value = (_messages.value + userMessage).takeLast(MAX_STORED_MESSAGES)
 
         viewModelScope.launch {
+            persistMessage(userMessage)
             _isLoading.value = true
             val result = askChatbotUseCase(question.trim(), recentHistory)
 
@@ -101,13 +157,17 @@ class ChatbotViewModel @Inject constructor(
                 result.exceptionOrNull()?.message
                     ?: "Sorry, I could not process your request. Check your connection."
             }
-            _messages.value = (_messages.value + ChatMessage(text = replyText, isUser = false))
-                .takeLast(MAX_STORED_MESSAGES)
+            val assistantMessage = ChatMessage(text = replyText, isUser = false)
+            _messages.value = (_messages.value + assistantMessage).takeLast(MAX_STORED_MESSAGES)
+            persistMessage(assistantMessage)
             _isLoading.value = false
         }
     }
 
     fun clearChat() {
         _messages.value = emptyList()
+        viewModelScope.launch {
+            runCatching { chatDao.clearAllMessages() }
+        }
     }
 }

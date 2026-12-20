@@ -55,6 +55,37 @@ val TaskComplete     = Color(0xFF16A34A)   // Green — completed task
 val TaskActive       = Color(0xFF0F6B5B)   // Emerald — current task
 val TaskLocked       = Color(0xFFD1D5DB)   // Gray — locked task
 
+// ─── MULTI-HUE EMOTIONAL JEWEL PALETTE (Phase 2 Visual Lift) ──
+// Midnight Sapphire / Twilight Indigo — Night calm, SOS Reset, Noor AI & Salah Coach
+val TwilightDeep     = Color(0xFF12233F)
+val TwilightIndigo   = Color(0xFF1E3A63)
+val TwilightBright   = Color(0xFF355C91)
+val TwilightSoft     = Color(0xFFECF2FA)
+
+// Sunset Terracotta / Dawn Rose — Heart Sanctuary, Sadness & Warm Mercy
+val SunsetDeep       = Color(0xFF7B342A)
+val SunsetCoral      = Color(0xFFC25B48)
+val SunsetGlow       = Color(0xFFE08B6E)
+val SunsetSoft       = Color(0xFFFDF0EB)
+
+// Royal Fig Plum — Reflection Journal, Late-Evening Gratitude & Distant Return
+val RoyalPlumDeep    = Color(0xFF3E2247)
+val RoyalPlum        = Color(0xFF633A6E)
+val RoyalPlumSoft    = Color(0xFFF5EEF7)
+
+// Saffron Honey & Dawn Amber — Why Islam, Prophet Stories & Healing Names
+val AmberDeep        = Color(0xFF7A4E0B)
+val AmberWarm        = Color(0xFFD48A1E)
+val AmberSoft        = Color(0xFFFFF5DC)
+
+// Calm Ocean Teal — Stress Relief & Word Builder Clarity
+val OceanDeep        = Color(0xFF0D4454)
+val OceanCalm        = Color(0xFF1D6E84)
+val OceanSoft        = Color(0xFFE7F5F8)
+
+// Soft Rose-Cream background accent
+val WarmBlush        = Color(0xFFFCF6F2)
+
 // ═══════════════════════════════════════════════════════════════
 // Subtle dot-grid background modifier for the "notebook" look
 // ═══════════════════════════════════════════════════════════════

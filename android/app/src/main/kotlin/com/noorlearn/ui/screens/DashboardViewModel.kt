@@ -217,9 +217,28 @@ class DashboardViewModel internal constructor(
     val faithBaseline: StateFlow<String?> = userPreferences.faithBaseline
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    val dailyPrayersCompleted: StateFlow<Set<String>> = userPreferences.dailyPrayersCompleted
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val gentlePauseEnabled: StateFlow<Boolean> = userPreferences.gentlePauseEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun selectHeartState(stateId: String) {
         viewModelScope.launch {
             userPreferences.saveHeartState(stateId)
+        }
+    }
+
+    fun toggleDailyPrayer(prayerName: String) {
+        viewModelScope.launch {
+            userPreferences.toggleDailyPrayer(prayerName)
+            userPreferences.updateStreak()
+        }
+    }
+
+    fun setGentlePause(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferences.setGentlePauseEnabled(enabled)
         }
     }
 

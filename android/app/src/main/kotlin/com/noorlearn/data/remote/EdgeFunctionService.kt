@@ -139,9 +139,24 @@ CRITICAL RULES:
         val conversation = trimmedHistory + ChatTurn(role = "user", content = sanitizedQuestion)
         val level = userPreferences.learningLevel.first() ?: "Beginner"
         val activeLanguage = userPreferences.appLanguage.first()
+        val heartState = userPreferences.userHeartState.first().orEmpty()
+        val struggleTags = userPreferences.userStruggleTags.first()
+        val faithBaseline = userPreferences.faithBaseline.first().orEmpty()
 
         val dynamicSystemPrompt = buildString {
             append(SYSTEM_PROMPT)
+            append("\n\nEmotional Empathy & Spiritual Safety Rules:")
+            append("\n• Meet users with warmth, mercy, and zero guilt. Never shame anyone for missed prayers, bad habits, or intrusive thoughts (waswasah).")
+            append("\n• If the user shares deep depression, panic, hopelessness, or self-harm thoughts, respond with gentle care, remind them of Allah's mercy AND encourage speaking to a trusted loved one, doctor, or India's free 24/7 Tele-MANAS helpline (14416).")
+            if (heartState.isNotBlank()) {
+                append("\n• User's recent heart check-in: '$heartState'.")
+            }
+            if (struggleTags.isNotEmpty()) {
+                append("\n• User's active goals/struggles: ${struggleTags.joinToString(", ")}.")
+            }
+            if (faithBaseline.isNotBlank()) {
+                append("\n• User's faith starting point: '$faithBaseline'.")
+            }
             append("\n\nNLP & Multilingual Understanding Rules:")
             append("\n• Understand natural everyday questions written in English, Telugu (తెలుగు), Tenglish (Telugu typed in English letters), Hindi (हिन्दी), Hinglish, Tamil (தமிழ்), Tanglish, Urdu (اردو), Roman Urdu, or Arabic.")
             if (activeLanguage != AppLanguage.ENGLISH) {

@@ -13,10 +13,12 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.noorlearn.data.local.OFFLINE_HEART_FAQS
 import com.noorlearn.data.speech.SpeechState
 import com.noorlearn.ui.components.LanguageQuickChip
 import com.noorlearn.ui.components.LanguageSelectionDialog
@@ -224,7 +227,7 @@ fun ChatbotScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PrimaryGreen
+                    containerColor = TwilightDeep
                 )
             )
         },
@@ -255,7 +258,7 @@ fun ChatbotScreen(
                                 .fillMaxWidth()
                                 .shadow(2.dp, RoundedCornerShape(24.dp))
                                 .background(
-                                    brush = Brush.linearGradient(listOf(PrimaryGreen, PrimaryGreenDark)),
+                                    brush = Brush.linearGradient(listOf(TwilightDeep, TwilightIndigo, PrimaryGreenDark)),
                                     shape = RoundedCornerShape(24.dp)
                                 )
                                 .padding(24.dp)
@@ -321,6 +324,47 @@ fun ChatbotScreen(
                                 viewModel.sendMessage(suggestion)
                             } else {
                                 navController.navigate("auth")
+                            }
+                        }
+
+                        if (!isSignedIn) {
+                            Spacer(modifier = Modifier.height(22.dp))
+                            Text(
+                                text = "Instant Offline Heart & Faith Answers",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = TwilightDeep,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OFFLINE_HEART_FAQS.forEach { faq ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { viewModel.showOfflineFaq(faq) },
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = TwilightSoft,
+                                        border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.2f))
+                                    ) {
+                                        Column(modifier = Modifier.padding(14.dp)) {
+                                            Text(
+                                                text = faq.categoryEn,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TwilightIndigo,
+                                                letterSpacing = 0.7.sp
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = faq.questionEn,
+                                                fontSize = 13.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = DarkText
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -429,35 +473,64 @@ fun ChatbotScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 if (!isSignedIn) {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = CardWhite,
-                        shadowElevation = 3.dp,
-                        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.35f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Quick offline chips stay accessible even while reading chat replies!
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = strings.chatSignInTitle,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = DarkText
-                            )
-                            Text(
-                                text = "Signing in with Google or Email helps prevent automated spam on community AI servers. All lessons and Qur'an reading work without signing in.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = GrayText,
-                                lineHeight = 18.sp
-                            )
-                            Button(
-                                onClick = { navController.navigate("auth") },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                                modifier = Modifier.fillMaxWidth()
+                            OFFLINE_HEART_FAQS.forEach { faq ->
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = TwilightSoft,
+                                    border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.25f)),
+                                    modifier = Modifier.clickable { viewModel.showOfflineFaq(faq) }
+                                ) {
+                                    Text(
+                                        text = faq.categoryEn.lowercase().replaceFirstChar { it.uppercase() },
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TwilightDeep
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = CardWhite,
+                            shadowElevation = 2.dp,
+                            border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.28f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(strings.signInAction, color = Color.White, fontWeight = FontWeight.Bold)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Offline answers work instantly",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = TwilightDeep
+                                    )
+                                    Text(
+                                        text = "Sign in to ask open-ended live questions.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = GrayText
+                                    )
+                                }
+                                Button(
+                                    onClick = { navController.navigate("auth") },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = TwilightIndigo),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                ) {
+                                    Text(strings.signInAction, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                }
                             }
                         }
                     }

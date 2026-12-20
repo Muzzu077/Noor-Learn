@@ -33,6 +33,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.navigation.NavController
+import com.noorlearn.data.local.HABIT_SHIELD_OPTIONS
+import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.*
 
@@ -45,6 +47,19 @@ fun DailyJourneyScreen(
     val streakCount by viewModel.streakCount.collectAsState()
     val noorPoints by viewModel.noorPoints.collectAsState()
     val completedTasks by viewModel.completedTasks.collectAsState()
+    val gentlePauseEnabled by viewModel.gentlePauseEnabled.collectAsState()
+    val activeHabitIds by viewModel.activeHabitIds.collectAsState()
+    val habitCleanDays by viewModel.habitCleanDays.collectAsState()
+    val strings = LocalStrings.current
+    var showSosSheet by remember { mutableStateOf(false) }
+
+    if (showSosSheet) {
+        UrgentHeartResetSheet(
+            onDismiss = { showSosSheet = false },
+            onOpenSanctuary = { navController.navigate("heart_sanctuary/FIGHTING_HABITS") },
+            onTawbahFreshStart = { viewModel.tawbahFreshStart() }
+        )
+    }
 
     // Task state computation
     val taskStates = remember(completedTasks) {
@@ -72,16 +87,16 @@ fun DailyJourneyScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Daily Journey", fontWeight = FontWeight.Bold, color = PrimaryGreen, fontFamily = LibreCaslonTextFontFamily)
+                    Text(strings.navJourney, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = LibreCaslonTextFontFamily)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PrimaryGreen)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CardWhite,
-                    titleContentColor = PrimaryGreen
+                    containerColor = TwilightDeep,
+                    titleContentColor = Color.White
                 )
             )
         },
@@ -91,7 +106,7 @@ fun DailyJourneyScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(BeigeBackground)
-                .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
+                .gridBackground(dotColor = TwilightIndigo.copy(alpha = 0.04f))
                 .padding(padding)
         ) {
             Column(
@@ -100,18 +115,18 @@ fun DailyJourneyScreen(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Curved decorative header block
+                // Jewel-toned Sanctuary Header (Twilight Indigo -> Emerald Aurora)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(130.dp)
                         .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(PrimaryGreen, AccentTeal)
+                            brush = Brush.linearGradient(
+                                colors = listOf(TwilightDeep, TwilightIndigo, PrimaryGreen)
                             ),
-                            shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+                            shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                         )
-                        .mosqueSilhouette(color = Color.White.copy(alpha = 0.04f))
+                        .mosqueSilhouette(color = Color.White.copy(alpha = 0.05f))
                         .padding(20.dp)
                 ) {
                     Row(
@@ -119,9 +134,13 @@ fun DailyJourneyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("The Path of Light", style = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
-                            Text("$progressPercent% completed today", style = MaterialTheme.typography.bodyMedium.copy(color = OrangeLight.copy(alpha = 0.85f)))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Sanctuary & Rhythm", style = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.Bold))
+                            Text(
+                                if (gentlePauseEnabled) "Gentle Pause active • zero streak pressure"
+                                else "$progressPercent% completed today",
+                                style = MaterialTheme.typography.bodyMedium.copy(color = OrangeLight.copy(alpha = 0.9f))
+                            )
                         }
 
                         // Streak badge
@@ -129,7 +148,7 @@ fun DailyJourneyScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier
-                                .background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(20.dp))
+                                .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text("🔥", fontSize = 16.sp)
@@ -138,20 +157,21 @@ fun DailyJourneyScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 // Stats Dashboard Bar
                 Card(
                     modifier = Modifier
-                        .fillMaxWidth(0.9f)
-                        .shadow(4.dp, RoundedCornerShape(16.dp), ambientColor = Color.Black.copy(alpha = 0.05f)),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = CardWhite)
+                        .fillMaxWidth(0.92f)
+                        .shadow(4.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = 0.05f)),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardWhite),
+                    border = BorderStroke(1.dp, DividerLight)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(
@@ -159,20 +179,195 @@ fun DailyJourneyScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("$noorPoints", style = MaterialTheme.typography.titleLarge.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold))
-                            Text("NOOR POINTS", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                            Text("NOOR XP", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
                         }
                         Box(modifier = Modifier.height(30.dp).width(1.dp).background(DividerLight))
                         Column(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("$completedCount/${viewModel.tasks.size}", style = MaterialTheme.typography.titleLarge.copy(color = GoldAccent, fontWeight = FontWeight.Bold))
-                            Text("TASKS DONE", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                            Text("$habitCleanDays", style = MaterialTheme.typography.titleLarge.copy(color = TwilightIndigo, fontWeight = FontWeight.Bold))
+                            Text("CLEAN DAYS", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
+                        }
+                        Box(modifier = Modifier.height(30.dp).width(1.dp).background(DividerLight))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("$completedCount/${viewModel.tasks.size}", style = MaterialTheme.typography.titleLarge.copy(color = AmberWarm, fontWeight = FontWeight.Bold))
+                            Text("TODAY", style = MaterialTheme.typography.labelSmall.copy(color = GrayText))
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // ─── URGENT 60s HEART RESET (SOS for urges / anger / waswasah) ───
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth(0.92f)
+                        .clickable { showSosSheet = true },
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    border = BorderStroke(1.dp, AmberWarm.copy(alpha = 0.55f)),
+                    elevation = CardDefaults.cardElevation(0.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Brush.linearGradient(listOf(TwilightDeep, RoyalPlumDeep)))
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(AmberWarm.copy(alpha = 0.2f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Shield, contentDescription = null, tint = OrangeLight, modifier = Modifier.size(25.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.sosResetTitle, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.5.sp)
+                            Text(
+                                "Craving, bad thoughts or anger? Pause for 10 calm Istighfar.",
+                                color = Color.White.copy(alpha = 0.82f),
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp
+                            )
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = OrangeLight)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ─── QUICK SANCTUARY DOORS (Salah Coach & Why Islam) ───
+                Row(
+                    modifier = Modifier.fillMaxWidth(0.92f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { navController.navigate("salah_coach") },
+                        shape = RoundedCornerShape(18.dp),
+                        color = TwilightSoft,
+                        border = BorderStroke(1.dp, TwilightIndigo.copy(alpha = 0.25f))
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Default.SelfImprovement, contentDescription = null, tint = TwilightIndigo, modifier = Modifier.size(22.dp))
+                            Text(strings.salahCoachTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TwilightDeep)
+                            Text("Wudu & 2-Rakah guide", fontSize = 11.sp, color = GrayText)
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { navController.navigate("faith_foundations") },
+                        shape = RoundedCornerShape(18.dp),
+                        color = AmberSoft,
+                        border = BorderStroke(1.dp, AmberWarm.copy(alpha = 0.35f))
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = AmberWarm, modifier = Modifier.size(22.dp))
+                            Text(strings.foundationsTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = AmberDeep)
+                            Text("Purpose & 12 Names", fontSize = 11.sp, color = GrayText)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ─── CLEAN-HEART HABIT SHIELD (Zero-shame replacement tracker) ───
+                Card(
+                    modifier = Modifier.fillMaxWidth(0.92f),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = WarmBlush),
+                    border = BorderStroke(1.dp, SunsetCoral.copy(alpha = 0.28f))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(strings.habitShieldTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = SunsetDeep)
+                                Text("Tap up to 3 gentle focus areas", fontSize = 11.5.sp, color = GrayText)
+                            }
+                            TextButton(onClick = { viewModel.tawbahFreshStart() }) {
+                                Text("Tawbah Reset", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = SunsetCoral)
+                            }
+                        }
+                        HABIT_SHIELD_OPTIONS.forEach { habit ->
+                            val active = habit.id in activeHabitIds
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.toggleActiveHabit(habit.id) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (active) Color.White else SunsetSoft.copy(alpha = 0.6f),
+                                border = BorderStroke(1.dp, if (active) SunsetCoral.copy(alpha = 0.55f) else DividerLight)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(habit.emoji, fontSize = 16.sp)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(habit.titleEn, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = DarkText)
+                                        Text(habit.replacementEn, fontSize = 11.sp, color = GrayText)
+                                    }
+                                    if (active) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SunsetCoral, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ─── GENTLE PAUSE (Excused / Zero-Guilt Day) ───
+                Surface(
+                    modifier = Modifier.fillMaxWidth(0.92f),
+                    shape = RoundedCornerShape(16.dp),
+                    color = RoyalPlumSoft,
+                    border = BorderStroke(1.dp, RoyalPlum.copy(alpha = 0.25f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Gentle Pause (Excused Day)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = RoyalPlumDeep)
+                            Text("Rest guilt-free during illness, travel or cycles.", fontSize = 11.sp, color = GrayText)
+                        }
+                        Switch(
+                            checked = gentlePauseEnabled,
+                            onCheckedChange = { viewModel.setGentlePause(it) }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                Text(
+                    text = "TODAY'S PATH OF LIGHT",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = GrayText,
+                        letterSpacing = 1.sp
+                    )
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Gamified Staggered Timeline Path
                 Column(

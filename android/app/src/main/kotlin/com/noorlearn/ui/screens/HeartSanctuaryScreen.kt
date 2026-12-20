@@ -88,6 +88,9 @@ import com.noorlearn.ui.localization.LocalAppLanguage
 import com.noorlearn.ui.localization.LocalStrings
 import com.noorlearn.ui.navigation.navigateToBottomTab
 import com.noorlearn.ui.theme.AccentTeal
+import com.noorlearn.ui.theme.AmberDeep
+import com.noorlearn.ui.theme.AmberSoft
+import com.noorlearn.ui.theme.AmberWarm
 import com.noorlearn.ui.theme.ArabicFontFamily
 import com.noorlearn.ui.theme.BeigeBackground
 import com.noorlearn.ui.theme.CardWhite
@@ -97,10 +100,22 @@ import com.noorlearn.ui.theme.GoldAccent
 import com.noorlearn.ui.theme.GrayText
 import com.noorlearn.ui.theme.LibreCaslonTextFontFamily
 import com.noorlearn.ui.theme.LightGreen
+import com.noorlearn.ui.theme.OceanCalm
+import com.noorlearn.ui.theme.OceanDeep
+import com.noorlearn.ui.theme.OceanSoft
 import com.noorlearn.ui.theme.OrangeLight
 import com.noorlearn.ui.theme.PrimaryGreen
 import com.noorlearn.ui.theme.PrimaryGreenDeep
+import com.noorlearn.ui.theme.RoyalPlum
+import com.noorlearn.ui.theme.RoyalPlumDeep
+import com.noorlearn.ui.theme.RoyalPlumSoft
 import com.noorlearn.ui.theme.SuccessGreen
+import com.noorlearn.ui.theme.SunsetCoral
+import com.noorlearn.ui.theme.SunsetDeep
+import com.noorlearn.ui.theme.SunsetSoft
+import com.noorlearn.ui.theme.TwilightDeep
+import com.noorlearn.ui.theme.TwilightIndigo
+import com.noorlearn.ui.theme.TwilightSoft
 import com.noorlearn.ui.theme.UrduFontFamily
 import com.noorlearn.ui.theme.gridBackground
 import kotlinx.coroutines.delay
@@ -133,6 +148,16 @@ fun HeartSanctuaryScreen(
 
     val translationFontFamily = if (appLanguage.code == "ur") UrduFontFamily else MaterialTheme.typography.bodyMedium.fontFamily
 
+    // Per-mood emotional jewel theme (moves app far beyond plain green & white!)
+    val (accentDark, accentMain, accentSoft) = when (activeState) {
+        HeartState.STRESSED -> Triple(OceanDeep, OceanCalm, OceanSoft)
+        HeartState.LOW_SPIRIT -> Triple(SunsetDeep, SunsetCoral, SunsetSoft)
+        HeartState.FIGHTING_HABITS -> Triple(TwilightDeep, TwilightIndigo, TwilightSoft)
+        HeartState.DISTANT -> Triple(RoyalPlumDeep, RoyalPlum, RoyalPlumSoft)
+        HeartState.SEEKING_WHY -> Triple(AmberDeep, AmberWarm, AmberSoft)
+        HeartState.PEACEFUL -> Triple(PrimaryGreenDeep, PrimaryGreen, LightGreen)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -142,13 +167,13 @@ fun HeartSanctuaryScreen(
                             text = strings.heartSanctuaryTitle,
                             fontFamily = LibreCaslonTextFontFamily,
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryGreen,
+                            color = Color.White,
                             fontSize = 19.sp
                         )
                         Text(
                             text = localized.title,
                             fontSize = 11.5.sp,
-                            color = GrayText
+                            color = OrangeLight.copy(alpha = 0.92f)
                         )
                     }
                 },
@@ -157,20 +182,17 @@ fun HeartSanctuaryScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = PrimaryGreen
+                            tint = Color.White
                         )
                     }
                 },
                 actions = {
                     LanguageQuickChip(
                         onClick = { showLanguageDialog = true },
-                        containerColor = LightGreen,
-                        contentColor = PrimaryGreen,
-                        borderColor = PrimaryGreen.copy(alpha = 0.25f),
                         modifier = Modifier.padding(end = 10.dp)
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BeigeBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = accentDark)
             )
         },
         containerColor = BeigeBackground
@@ -178,16 +200,20 @@ fun HeartSanctuaryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(BeigeBackground)
-                .gridBackground(dotColor = PrimaryGreen.copy(alpha = 0.04f))
+                .background(Brush.verticalGradient(listOf(accentSoft, BeigeBackground, BeigeBackground)))
+                .gridBackground(dotColor = accentMain.copy(alpha = 0.04f))
                 .padding(padding)
         ) {
             // Quick Mood Switcher Strip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(listOf(accentDark, accentMain)),
+                        shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+                    )
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HeartState.entries.forEach { state ->
@@ -195,10 +221,10 @@ fun HeartSanctuaryScreen(
                     val chipText = SpiritualRegionalTranslations.heartState(state, appLanguage).shortLabel
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = if (isSelected) PrimaryGreen else CardWhite,
+                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.14f),
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) GoldAccent.copy(alpha = 0.6f) else DividerLight
+                            if (isSelected) GoldAccent.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.25f)
                         ),
                         modifier = Modifier.clickable {
                             speechController.stop()
@@ -216,7 +242,7 @@ fun HeartSanctuaryScreen(
                                 text = chipText,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else DarkText
+                                color = if (isSelected) accentDark else Color.White
                             )
                         }
                     }
@@ -501,26 +527,26 @@ private fun BreathingDhikrStep(
         )
     }
 
-    // Breathing Pacer Circle
+    // Breathing Pacer Circle (compact so Dhikr + transliteration + audio fit above the fold!)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(230.dp),
+            .height(172.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(210.dp)) {
+        Canvas(modifier = Modifier.size(164.dp)) {
             val maxR = size.minDimension / 2f
             drawCircle(
                 color = PrimaryGreen.copy(alpha = 0.08f),
                 radius = maxR
             )
             drawCircle(
-                color = GoldAccent.copy(alpha = 0.18f),
+                color = GoldAccent.copy(alpha = 0.2f),
                 radius = maxR * ringScale
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(AccentTeal, PrimaryGreenDeep)
+                    colors = listOf(AccentTeal, TwilightDeep)
                 ),
                 radius = maxR * (ringScale * 0.80f)
             )
@@ -528,13 +554,13 @@ private fun BreathingDhikrStep(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = if (remainingSeconds > 0) "${remainingSeconds}s" else "✓",
-                fontSize = 30.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
                 text = if (phase == 0) "Inhale" else if (phase == 1) "Hold" else "Exhale",
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
                 color = OrangeLight,
                 fontWeight = FontWeight.SemiBold
             )

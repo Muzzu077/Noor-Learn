@@ -2,6 +2,7 @@ package com.noorlearn.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,14 +68,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.noorlearn.audio.SurahPlaybackController
+import com.noorlearn.audio.computeSeekTargetMs
+import com.noorlearn.audio.formatPlaybackTime
 import androidx.navigation.NavController
 import com.noorlearn.domain.model.Ayah
 import com.noorlearn.data.speech.SpeechState
@@ -122,6 +118,15 @@ fun AyahReaderScreen(
     val context = LocalContext.current
     val appLanguage = LocalAppLanguage.current
     val strings = LocalStrings.current
+
+    // Keep the screen awake while reading the Qur'an (both Surah & Juz Mushaf modes)
+    DisposableEffect(context) {
+        val window = context.findActivity()?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
     val vocabLookupIndex = remember(context) {
         val catalog = runCatching {
             val raw = context.assets.open("arabic_vocabulary.json").bufferedReader().use { it.readText() }
@@ -607,6 +612,11 @@ fun AyahReaderScreen(
                 selectedReciter = selectedReciter,
                 onReciterSelected = { viewModel.selectReciter(it) },
                 surahName = audioSurahName.ifBlank { surahName },
+                targetRoute = if (juzNumber != null) {
+                    "juz_reader/$juzNumber"
+                } else {
+                    "ayah_reader/$surahId/${audioSurahName.ifBlank { surahName }}?ayah=${visibleAyah?.ayahNumber ?: initialAyahNumber}"
+                },
                 isFavorite = visibleAyah?.id in bookmarkedAyahIds,
                 onToggleFavorite = { visibleAyah?.let { viewModel.toggleBookmark(it.id) } },
                 modifier = Modifier.align(Alignment.BottomCenter)
@@ -651,86 +661,61 @@ fun SurahAudioPlayer(
     selectedReciter: Reciter,
     onReciterSelected: (Reciter) -> Unit,
     surahName: String,
+    targetRoute: String = "surah_list",
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var isPlaying by remember { mutableStateOf(false) }
+    val playbackState by SurahPlaybackController.state.collectAsState()
     var isExpanded by remember { mutableStateOf(false) }
     var showReciterPicker by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var duration by remember { mutableLongStateOf(0L) }
+    var reciterSwitchOldUrl by remember { mutableStateOf<String?>(null) }
 
-    val exoPlayer = remember {
-        ExoPlayer.Builder(context).build().apply {
-            val audioAttributes = AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .build()
-            setAudioAttributes(audioAttributes, true)
-            
-            addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(state: Int) {
-                    if (state == Player.STATE_ENDED) {
-                        isPlaying = false
-                        progress = 0f
-                    }
-                }
+    LaunchedEffect(Unit) {
+        SurahPlaybackController.connect(context)
+    }
 
-                override fun onIsPlayingChanged(playing: Boolean) {
-                    isPlaying = playing
-                }
+    val isCurrentTrackLoaded = !audioUrl.isNullOrBlank() && playbackState.activeUrl == audioUrl
+    val isPlaying = isCurrentTrackLoaded && playbackState.isPlaying
+    val isBuffering = isCurrentTrackLoaded && playbackState.isBuffering
+    val progress = if (isCurrentTrackLoaded) playbackState.progress else 0f
+    val positionMs = if (isCurrentTrackLoaded) playbackState.positionMs else 0L
+    val durationMs = if (isCurrentTrackLoaded) playbackState.durationMs else 0L
+    val playbackSpeed = playbackState.playbackSpeed
 
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    android.util.Log.e("AyahReaderScreen", "ExoPlayer playback error", error)
-                    Toast.makeText(context, "Audio error: ${error.localizedMessage}", Toast.LENGTH_SHORT).show()
-                    isPlaying = false
-                }
-            })
+    // If the user switched reciters while listening, auto-play only once the NEW reciter URL arrives
+    LaunchedEffect(audioUrl, reciterSwitchOldUrl) {
+        val oldUrl = reciterSwitchOldUrl
+        if (oldUrl != null && !audioUrl.isNullOrBlank() && audioUrl != oldUrl) {
+            reciterSwitchOldUrl = null
+            SurahPlaybackController.playOrToggle(
+                context = context,
+                audioUrl = audioUrl,
+                surahName = surahName,
+                reciterName = selectedReciter.name,
+                targetRoute = targetRoute
+            )
         }
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                exoPlayer.pause()
-                isPlaying = false
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
+    LaunchedEffect(playbackState.errorMessage) {
+        val err = playbackState.errorMessage
+        if (!err.isNullOrBlank() && isCurrentTrackLoaded) {
+            Toast.makeText(context, "Audio error: $err", Toast.LENGTH_SHORT).show()
+            SurahPlaybackController.clearError()
         }
     }
 
-    LaunchedEffect(isPlaying) {
-        while (isPlaying) {
-            val pos = exoPlayer.currentPosition
-            val dur = exoPlayer.duration
-            if (dur > 0) {
-                progress = pos.toFloat() / dur.toFloat()
-                duration = dur
-            }
-            kotlinx.coroutines.delay(500)
-        }
-    }
-
-    LaunchedEffect(audioUrl) {
-        if (audioUrl != null) {
-            exoPlayer.stop()
-            exoPlayer.clearMediaItems()
-            exoPlayer.setMediaItem(MediaItem.fromUri(audioUrl))
-            exoPlayer.prepare()
-            isPlaying = false
-            progress = 0f
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            exoPlayer.release()
+    val handlePlayPause: () -> Unit = {
+        if (!audioUrl.isNullOrBlank()) {
+            SurahPlaybackController.playOrToggle(
+                context = context,
+                audioUrl = audioUrl,
+                surahName = surahName,
+                reciterName = selectedReciter.name,
+                targetRoute = targetRoute
+            )
         }
     }
 
@@ -826,18 +811,14 @@ fun SurahAudioPlayer(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (isAudioLoading) {
+                        if (isAudioLoading || isBuffering) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(24.dp),
                                 color = PrimaryGreen,
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            IconButton(
-                                onClick = {
-                                    if (isPlaying) exoPlayer.pause() else exoPlayer.play()
-                                }
-                            ) {
+                            IconButton(onClick = handlePlayPause) {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                     contentDescription = "Play/Pause",
@@ -963,6 +944,7 @@ fun SurahAudioPlayer(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
+                                            reciterSwitchOldUrl = if (isPlaying && reciter.id != selectedReciter.id) audioUrl else null
                                             onReciterSelected(reciter)
                                             showReciterPicker = false
                                         }
@@ -972,6 +954,7 @@ fun SurahAudioPlayer(
                                     RadioButton(
                                         selected = reciter.id == selectedReciter.id,
                                         onClick = {
+                                            reciterSwitchOldUrl = if (isPlaying && reciter.id != selectedReciter.id) audioUrl else null
                                             onReciterSelected(reciter)
                                             showReciterPicker = false
                                         },
@@ -998,10 +981,11 @@ fun SurahAudioPlayer(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Slider(
                         value = progress,
+                        enabled = isCurrentTrackLoaded && durationMs > 0L,
                         onValueChange = { newProgress ->
-                            progress = newProgress
-                            val newPosition = (newProgress * duration).toLong()
-                            exoPlayer.seekTo(newPosition)
+                            if (durationMs > 0L) {
+                                SurahPlaybackController.seekTo((newProgress * durationMs).toLong())
+                            }
                         },
                         colors = SliderDefaults.colors(
                             thumbColor = OrangeAccent,
@@ -1016,12 +1000,12 @@ fun SurahAudioPlayer(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            formatTime((progress * duration).toLong()),
+                            formatPlaybackTime(positionMs),
                             style = MaterialTheme.typography.labelSmall,
                             color = GrayText
                         )
                         Text(
-                            formatTime(duration),
+                            formatPlaybackTime(durationMs),
                             style = MaterialTheme.typography.labelSmall,
                             color = GrayText
                         )
@@ -1035,24 +1019,22 @@ fun SurahAudioPlayer(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
                     TextButton(
                         onClick = {
-                            playbackSpeed = when (playbackSpeed) {
+                            val nextSpeed = when (playbackSpeed) {
                                 1.0f -> 1.25f
                                 1.25f -> 1.5f
                                 else -> 1.0f
                             }
-                            exoPlayer.setPlaybackSpeed(playbackSpeed)
+                            SurahPlaybackController.setPlaybackSpeed(nextSpeed)
                         }
                     ) {
                         Text("${playbackSpeed}x", color = PrimaryGreen, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                     }
 
                     IconButton(
-                        onClick = {
-                            exoPlayer.seekTo(maxOf(0, exoPlayer.currentPosition - 10_000))
-                        }
+                        enabled = isCurrentTrackLoaded,
+                        onClick = { SurahPlaybackController.seekBy(-10_000L) }
                     ) {
                         Icon(
                             Icons.Filled.Replay10,
@@ -1063,26 +1045,31 @@ fun SurahAudioPlayer(
                     }
 
                     IconButton(
-                        onClick = {
-                            if (isPlaying) exoPlayer.pause() else exoPlayer.play()
-                        },
+                        onClick = handlePlayPause,
                         modifier = Modifier
                             .size(72.dp)
                             .background(OrangeAccent, shape = CircleShape)
                             .shadow(6.dp, CircleShape, ambientColor = OrangeAccent.copy(alpha = 0.2f))
                     ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(36.dp)
-                        )
+                        if (isBuffering) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp),
+                                color = Color.White,
+                                strokeWidth = 2.5.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
                     }
 
                     IconButton(
-                        onClick = {
-                            exoPlayer.seekTo(minOf(exoPlayer.duration, exoPlayer.currentPosition + 10_000))
-                        }
+                        enabled = isCurrentTrackLoaded,
+                        onClick = { SurahPlaybackController.seekBy(10_000L) }
                     ) {
                         Icon(
                             Icons.Filled.Forward10,
@@ -1104,13 +1091,6 @@ fun SurahAudioPlayer(
             }
         }
     }
-}
-
-private fun formatTime(ms: Long): String {
-    val totalSeconds = ms / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

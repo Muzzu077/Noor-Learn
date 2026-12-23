@@ -1,15 +1,31 @@
 package com.noorlearn.ui.navigation
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,9 +33,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.noorlearn.audio.SurahPlaybackController
+import com.noorlearn.ui.localization.tr
+import com.noorlearn.ui.theme.CardWhite
+import com.noorlearn.ui.theme.DarkText
+import com.noorlearn.ui.theme.DividerLight
+import com.noorlearn.ui.theme.LightGreen
+import com.noorlearn.ui.theme.OrangeAccent
+import com.noorlearn.ui.theme.PrimaryTextAccent
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
@@ -103,6 +134,12 @@ fun AppNavigation(
     val appLanguage by authViewModel.appLanguage.collectAsState()
     val strings = remember(appLanguage) { stringsFor(appLanguage) }
     val appTourController = remember { AppTourController() }
+    val context = LocalContext.current
+    val playbackState by SurahPlaybackController.state.collectAsState()
+
+    LaunchedEffect(Unit) {
+        SurahPlaybackController.connect(context)
+    }
 
     LaunchedEffect(pendingNotificationRoute, hasCompletedOnboarding, authLoading) {
         val route = pendingNotificationRoute ?: return@LaunchedEffect
@@ -144,45 +181,133 @@ fun AppNavigation(
                 bottomBar = {
                     // Only show bottom bar on main tabs
                     if (isBottomBarRoute) {
-                        NavigationBar(
-                            containerColor = BeigeBackground,
-                            contentColor = PrimaryGreen
-                        ) {
-                            val currentDestination = navBackStackEntry?.destination
-                            items.forEach { screen ->
-                                val itemTourModifier = when (screen) {
-                                    Screen.Quran -> Modifier.tourTarget(TourTargetId.NAV_QURAN)
-                                    Screen.Tools -> Modifier.tourTarget(TourTargetId.NAV_TOOLS)
-                                    Screen.Profile -> Modifier.tourTarget(TourTargetId.NAV_PROFILE)
-                                    else -> Modifier
-                                }
-                                val navTitle = when (screen) {
-                                    Screen.Home -> strings.navHome
-                                    Screen.Quran -> strings.navQuran
-                                    Screen.Journey -> strings.navJourney
-                                    Screen.Tools -> strings.navDuas
-                                    Screen.Profile -> strings.navProfile
-                                }
-                                NavigationBarItem(
-                                    modifier = itemTourModifier,
-                                    icon = { Icon(screen.icon, contentDescription = navTitle) },
-                                    label = { Text(navTitle) },
-                                    selected = currentDestination?.hierarchy?.any {
-                                        val baseRoute = it.route?.substringBefore("?") ?: ""
-                                        val screenBaseRoute = screen.route.substringBefore("?")
-                                        baseRoute == screenBaseRoute
-                                    } == true,
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = PrimaryGreen,
-                                        selectedTextColor = PrimaryGreen,
-                                        indicatorColor = PrimaryGreen.copy(alpha = 0.2f),
-                                        unselectedIconColor = GrayText,
-                                        unselectedTextColor = GrayText
-                                    ),
-                                    onClick = {
-                                        navController.navigateToBottomTab(screen.route)
+                        Column {
+                            if (playbackState.hasActiveTrack) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .clickable {
+                                            navController.navigate(playbackState.targetRoute) {
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = CardWhite,
+                                    border = BorderStroke(1.dp, DividerLight),
+                                    shadowElevation = 4.dp
+                                ) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .background(LightGreen, CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                                    contentDescription = null,
+                                                    tint = PrimaryTextAccent,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = playbackState.surahName.ifBlank { tr("Qur'an Recitation") },
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = DarkText,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = playbackState.reciterName.ifBlank { tr("Playing in background") },
+                                                    fontSize = 11.sp,
+                                                    color = GrayText,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { SurahPlaybackController.togglePlayPause() },
+                                                modifier = Modifier.size(36.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (playbackState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                    contentDescription = if (playbackState.isPlaying) "Pause" else "Play",
+                                                    tint = PrimaryTextAccent
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { SurahPlaybackController.stopAndClear() },
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Close,
+                                                    contentDescription = "Stop",
+                                                    tint = GrayText,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { playbackState.progress },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(2.5.dp),
+                                            color = OrangeAccent,
+                                            trackColor = Color.Transparent
+                                        )
                                     }
-                                )
+                                }
+                            }
+                            NavigationBar(
+                                containerColor = BeigeBackground,
+                                contentColor = PrimaryGreen
+                            ) {
+                                val currentDestination = navBackStackEntry?.destination
+                                items.forEach { screen ->
+                                    val itemTourModifier = when (screen) {
+                                        Screen.Quran -> Modifier.tourTarget(TourTargetId.NAV_QURAN)
+                                        Screen.Tools -> Modifier.tourTarget(TourTargetId.NAV_TOOLS)
+                                        Screen.Profile -> Modifier.tourTarget(TourTargetId.NAV_PROFILE)
+                                        else -> Modifier
+                                    }
+                                    val navTitle = when (screen) {
+                                        Screen.Home -> strings.navHome
+                                        Screen.Quran -> strings.navQuran
+                                        Screen.Journey -> strings.navJourney
+                                        Screen.Tools -> strings.navDuas
+                                        Screen.Profile -> strings.navProfile
+                                    }
+                                    NavigationBarItem(
+                                        modifier = itemTourModifier,
+                                        icon = { Icon(screen.icon, contentDescription = navTitle) },
+                                        label = { Text(navTitle) },
+                                        selected = currentDestination?.hierarchy?.any {
+                                            val baseRoute = it.route?.substringBefore("?") ?: ""
+                                            val screenBaseRoute = screen.route.substringBefore("?")
+                                            baseRoute == screenBaseRoute
+                                        } == true,
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = PrimaryGreen,
+                                            selectedTextColor = PrimaryGreen,
+                                            indicatorColor = PrimaryGreen.copy(alpha = 0.2f),
+                                            unselectedIconColor = GrayText,
+                                            unselectedTextColor = GrayText
+                                        ),
+                                        onClick = {
+                                            navController.navigateToBottomTab(screen.route)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

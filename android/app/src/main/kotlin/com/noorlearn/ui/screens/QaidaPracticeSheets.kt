@@ -133,10 +133,10 @@ internal fun joinLettersIntoWord(letters: List<ArabicLetterForm>): String {
     return letters.joinToString(separator = "") { it.letter }
 }
 
-private val TRACING_INK_COLORS = listOf(
+private fun tracingInkColors(): List<Color> = listOf(
     PrimaryGreen,
     GoldAccent,
-    Color(0xFF1F2421)
+    DarkText
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,7 +155,8 @@ fun QaidaTracingSheet(
         mutableIntStateOf(initialIndex.coerceIn(0, (traceableItems.size - 1).coerceAtLeast(0)))
     }
     var inkIndex by remember { mutableIntStateOf(0) }
-    val inkColor = TRACING_INK_COLORS[inkIndex]
+    val inkColors = tracingInkColors()
+    val inkColor = inkColors[inkIndex.coerceIn(0, inkColors.lastIndex)]
     val active = traceableItems.getOrNull(currentIndex) ?: return
 
     val strokes = remember(active.id) { mutableStateListOf<List<Offset>>() }
@@ -213,7 +214,7 @@ fun QaidaTracingSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Ink:", fontSize = 12.sp, color = GrayText)
-                    TRACING_INK_COLORS.forEachIndexed { idx, swatch ->
+                    inkColors.forEachIndexed { idx, swatch ->
                         val selected = idx == inkIndex
                         Box(
                             modifier = Modifier

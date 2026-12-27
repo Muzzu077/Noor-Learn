@@ -1,5 +1,6 @@
 package com.noorlearn.ui.screens
 
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.animateFloatAsState
@@ -346,7 +347,13 @@ fun HeartSanctuaryScreen(
                                 )
                             },
                             onOpenSurah = {
-                                navController.navigate("ayah_reader/${activeState.ayahSurahId}/Surah?ayah=${activeState.ayahNumber}")
+                                val resolvedSurahName = activeState.ayahReference
+                                    .substringBeforeLast(" ")
+                                    .trim()
+                                    .ifBlank { "Surah ${activeState.ayahSurahId}" }
+                                navController.navigate(
+                                    "ayah_reader/${activeState.ayahSurahId}/${Uri.encode(resolvedSurahName)}?ayah=${activeState.ayahNumber}"
+                                )
                             }
                         )
 
@@ -961,7 +968,7 @@ private fun DuaAndMicroStep(
                             text = tr("Saved privately to your Reflection Journal."),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = PrimaryGreenDeep
+                            color = PrimaryTextAccent
                         )
                     }
                 }

@@ -1284,7 +1284,7 @@ fun AyahCard(
                                 if (w.rootLetters.isNotBlank()) "  •  Root: ${w.rootLetters}" else "",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             fontSize = 11.5.sp,
-                            color = AmberDeep
+                            color = AmberInk
                         )
                     }
                 }

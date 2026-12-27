@@ -675,11 +675,11 @@ private fun PersonalizedPlanStepContent(
             border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f))
         ) {
             Text(
-                text = "“Ya Allah, I begin this small step seeking peace, understanding, and closeness to You.”",
+                text = tr("“Ya Allah, I begin this small step seeking peace, understanding, and closeness to You.”"),
                 modifier = Modifier.padding(14.dp),
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontStyle = FontStyle.Italic,
-                    color = PrimaryGreenDeep,
+                    color = PrimaryTextAccent,
                     lineHeight = 19.sp
                 ),
                 textAlign = TextAlign.Center

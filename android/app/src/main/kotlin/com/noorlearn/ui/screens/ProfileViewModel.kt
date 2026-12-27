@@ -3,6 +3,8 @@ package com.noorlearn.ui.screens
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.noorlearn.data.local.dao.ChatDao
+import com.noorlearn.data.local.dao.RecitationLogDao
 import com.noorlearn.data.local.dao.ReflectionDao
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
 import com.noorlearn.data.update.AppUpdateManager
@@ -36,6 +38,8 @@ class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val quranRepository: QuranRepository,
     private val reflectionDao: ReflectionDao,
+    private val recitationLogDao: RecitationLogDao,
+    private val chatDao: ChatDao,
     private val appUpdateManager: AppUpdateManager,
     private val supabaseClient: SupabaseClient
 ) : ViewModel() {
@@ -295,7 +299,10 @@ class ProfileViewModel @Inject constructor(
             if (result.isSuccess) {
                 if (!currentUserId.isNullOrBlank()) {
                     runCatching { reflectionDao.deleteReflectionsForUser(currentUserId) }
+                    runCatching { recitationLogDao.deleteLogsForUser(currentUserId) }
                 }
+                runCatching { recitationLogDao.deleteLogsForUser("guest") }
+                runCatching { chatDao.clearAllMessages() }
                 userPreferences.clearAll()
                 _isSignedOut.value = true
             } else {

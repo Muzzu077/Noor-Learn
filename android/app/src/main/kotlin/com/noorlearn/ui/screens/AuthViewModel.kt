@@ -1,5 +1,6 @@
 package com.noorlearn.ui.screens
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.noorlearn.BuildConfig
@@ -7,7 +8,9 @@ import com.noorlearn.domain.model.AppLanguage
 import com.noorlearn.domain.model.User
 import com.noorlearn.domain.repository.AuthRepository
 import com.noorlearn.data.local.preferences.UserPreferencesDataStore
+import com.noorlearn.notifications.CloudPushManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -38,6 +41,7 @@ private data class RemoteUserProfileRow(
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val authRepository: AuthRepository,
     private val userPreferences: UserPreferencesDataStore,
     private val supabaseClient: SupabaseClient
@@ -62,6 +66,7 @@ class AuthViewModel @Inject constructor(
     fun setAppLanguage(language: AppLanguage) {
         viewModelScope.launch {
             userPreferences.saveAppLanguage(language)
+            runCatching { CloudPushManager.syncTopics(context, language, userPreferences) }
         }
     }
     

@@ -21,7 +21,7 @@ graph TD
 
 ### Key Technical Specs
 1. **Presentation Layer (MVVM)**: Built entirely using **Jetpack Compose** and **Material 3**. State management is driven by Kotlin `StateFlow` coupled with Hilt ViewModels.
-2. **Domain Layer**: Contains pure Kotlin data mohttps://github.com/semarketir/quranjsondels, repository abstractions, and modular `UseCases` (e.g., `SubmitRecitationUseCase`, `AskChatbotUseCase`).
+2. **Domain Layer**: Contains pure Kotlin data models, repository abstractions, and modular `UseCases` (e.g., `SubmitRecitationUseCase`, `AskChatbotUseCase`).
 3. **Data Layer (Offline-First)**:
    - **Local Cache**: [Room Database](file:///home/muzzu/Projects/Noor-Learn/android/app/src/main/kotlin/com/noorlearn/data/local/NoorLearnDatabase.kt) stores surah indices, ayah texts, and user reflections offline.
    - **Key-Value Settings**: [DataStore Preferences](file:///home/muzzu/Projects/Noor-Learn/android/app/src/main/kotlin/com/noorlearn/data/local/preferences/UserPreferencesDataStore.kt) manages user streaks, completed tasks, and onboarding metadata.
@@ -110,5 +110,34 @@ NoorLearn utilizes a unified local-remote data synchronisation structure:
 | **Hadith** | No | Yes | Hadith database and daily wisdoms |
 | **Prophet Story** | No | Yes | Historical biographies |
 | **Reflection Log** | Yes (`ReflectionEntity`) | No | Personal journal notes |
-| **Recitation Log** | No | Yes | Audio evaluation history |
+| **Recitation Log** | Yes (`RecitationLogEntity`) | Yes | Offline-first audio evaluation history |
+| **Chat History** | Yes (`ChatMessageEntity`) | No | Persisted Noor AI & offline FAQ conversation |
 | **Bookmark** | No (Preference Store ID list) | Yes | Saved verses |
+
+---
+
+## ✨ Recent Platform Upgrades (v1.1.0 – v1.5.1)
+
+- **Empathy-First Spiritual Sanctuary**: 6-step heart-centered onboarding, **Heart Sanctuary** (breathing dhikr, Qur'an comfort, prophetic dua, reflection & Tele-MANAS `14416` care note), **Faith Foundations** ("Why Islam & Why Qur'an" + 12 Healing Names), **Wudu & 2-Rakah Salah Coach**, **Clean-Heart Habit Shield**, **60s Urgent Reset SOS**, and **Gentle Pause**.
+- **Full 5-Language Support**: English, Telugu (`te`), Hindi (`hi`), Tamil (`ta`), and Urdu (`ur`, with Nastaliq typography) across UI, 72 Duas, Worship Coach, Foundations, 30 Juz summaries, Legal & Privacy, and notifications.
+- **Midnight Sanctuary Dark Mode**: Snapshot-reactive dark theme with high-contrast jewel accents and automatic status/navigation bar styling.
+- **Connected Qur'an & Audio Experience**:
+  - **Keep Screen Awake** (`FLAG_KEEP_SCREEN_ON`) while reading Surahs or Juz Mushaf.
+  - **Background Surah Playback** (`SurahPlaybackService` via Media3 `MediaSessionService`) with lockscreen controls, Recent Apps survival, Noor Learn emblem artwork, and a global mini-player bar.
+  - Per-Ayah audio playback, Word-to-Verse vocabulary chips, Surah Al-Fatihah coverage %, and Listening Recall Quiz.
+- **Offline + Hybrid Cloud Notifications**:
+  - `AlarmManager` exact reminders for **Daily Qur'an**, **Midday Heart Check-In**, **Evening Reflection**, and **customizable local Masjid 5-prayer timings** (`±` min offsets, exact time overrides, and lead-time alerts).
+  - Online GitHub Release & Supabase `cloud_announcements` polling, plus optional **Firebase Cloud Messaging (FCM)** closed-app push ([docs/CLOUD_PUSH_AND_FIREBASE.md](docs/CLOUD_PUSH_AND_FIREBASE.md)).
+
+---
+
+## 📄 License & Copyright
+
+**Copyright © 2026 Muzammil (Muzzu077) — NoorLearn. All Rights Reserved.**
+
+This project is **proprietary software** — not open source. Copying, cloning, redistributing, modifying, sublicensing, or reusing NoorLearn's original source code, UI/UX design, branding, or custom content without written permission is strictly prohibited. See [LICENSE](LICENSE) for full terms.
+
+### Third-Party Attributions
+- 30-Juz boundary index (`android/app/src/main/assets/juz_data.json`): MIT License, Semar Ketir (`semarketir/quranjson`) — see [juz_LICENSE.txt](android/app/src/main/assets/juz_LICENSE.txt).
+- Fonts (Noto Naskh Arabic, Noto Nastaliq Urdu, Libre Caslon Text, Plus Jakarta Sans) and Android/Media3/Supabase/Firebase libraries remain under their respective licenses.
+- The Holy Qur'an Arabic text and authentic religious texts are excluded from proprietary copyright claims.

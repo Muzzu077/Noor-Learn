@@ -47,11 +47,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,7 +106,17 @@ fun PrayerTimingCustomizationDialog(
     var offsetsMap by remember(offsetsRaw) { mutableStateOf(PrayerCustomizations.parseOffsets(offsetsRaw)) }
     var overridesMap by remember(overridesRaw) { mutableStateOf(PrayerCustomizations.parseOverrides(overridesRaw)) }
     var selectedLead by remember(leadMinutes) { mutableIntStateOf(leadMinutes) }
-    val exactAllowed = remember { ReminderScheduler.canScheduleExact(context) }
+    var exactAllowed by remember { mutableStateOf(ReminderScheduler.canScheduleExact(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                exactAllowed = ReminderScheduler.canScheduleExact(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val baseCalendar = remember(savedLocation) {
         if (savedLocation == null) PrayerTimesHelper.defaultCalendar() else Calendar.getInstance()

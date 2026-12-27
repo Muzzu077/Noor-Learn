@@ -130,7 +130,7 @@ fun UrgentHeartResetSheet(
             }
 
             Text(
-                text = "Pause right here. Cravings, anger, and dark thoughts peak like a wave and pass. Let's ride out the next 60 seconds together.",
+                text = tr("Pause right here. Cravings, anger, and dark thoughts peak like a wave and pass. Let's ride out the next 60 seconds together."),
                 fontSize = 13.sp,
                 color = Color.White.copy(alpha = 0.84f),
                 lineHeight = 19.sp,

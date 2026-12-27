@@ -161,7 +161,7 @@ fun VocabularyBuilderScreen(
                             },
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = OceanSoft,
-                                contentColor = OceanDeep
+                                contentColor = OceanInk
                             ),
                             modifier = Modifier.size(34.dp).padding(end = 2.dp)
                         ) {
@@ -309,7 +309,7 @@ fun VocabularyBuilderScreen(
                                     text = tr("✨ This deck covers $fatihahCoverage% of Surah Al-Fatihah words"),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = OceanDeep
+                                    color = OceanInk
                                 )
                             }
                         }
@@ -639,7 +639,7 @@ private fun VocabCardFront(
                         text = if (isSpellPlaying) stopLabel else spellLettersLabel,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isSpellPlaying) PrimaryGreen else PrimaryGreenDeep
+                        color = if (isSpellPlaying) PrimaryGreen else PrimaryTextAccent
                     )
                 }
             }
@@ -893,7 +893,7 @@ private fun VocabQuizDialog(
                                     text = tr("🎧 Tap Listen & pick the meaning"),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = OceanDeep,
+                                    color = OceanInk,
                                     textAlign = TextAlign.Center
                                 )
                             }

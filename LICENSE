@@ -1,0 +1,55 @@
+NOORLEARN PROPRIETARY SOFTWARE LICENSE
+Copyright (c) 2026 Muzammil (Muzzu077) — NoorLearn. All Rights Reserved.
+
+NOTICE: This repository and the accompanying NoorLearn software are proprietary
+and confidential. THIS IS NOT OPEN-SOURCE SOFTWARE.
+
+1. Ownership
+All original source code, architecture, UI/UX designs, visual assets, branding,
+app icons, logos, original regional localization packs, database schemas,
+backend Edge Functions, build workflows, documentation, and compiled binaries
+comprising NoorLearn (collectively, the "Software") are the exclusive property
+of Muzammil (GitHub: Muzzu077) and are protected by copyright and applicable
+intellectual property laws.
+
+2. Restrictions — No Unauthorized Copying or Reuse
+Except as expressly permitted in writing by the copyright holder, you may NOT:
+  a. Copy, reproduce, duplicate, clone, or mirror the Software or any
+     substantial portion of it;
+  b. Redistribute, publish, sublicense, sell, rent, lease, or otherwise
+     transfer the Software or any derived application/APK;
+  c. Modify, adapt, translate, merge, or create derivative works based on the
+     Software;
+  d. Use the NoorLearn name, logo, emblem, visual identity, or branding in any
+     other app, service, or website; or
+  e. Incorporate any part of the Software into another product, commercial or
+     non-commercial, including AI training datasets or code generators.
+
+3. Third-Party & Public/Sacred Content Excluded
+This license applies strictly to the original NoorLearn Software listed in
+Section 1. It does NOT claim ownership over:
+  - The Holy Qur'an Arabic text and authentic religious/historical texts;
+  - Third-party open-source software libraries, SDKs, or build tools (which
+    remain governed by their respective licenses);
+  - Bundled open-source fonts (Noto Naskh Arabic, Noto Nastaliq Urdu, Libre
+    Caslon Text, Plus Jakarta Sans — OFL); or
+  - The 30-Juz index boundary dataset attributed in
+    android/app/src/main/assets/juz_LICENSE.txt (MIT License, Semar Ketir).
+
+4. Limited Personal Viewing
+Where this repository is made publicly visible solely for portfolio review or
+downloading official signed releases from GitHub Releases, you may view the
+repository and install unmodified official NoorLearn releases for personal,
+non-commercial use only. No other license or right is granted by implication,
+estoppel, or otherwise.
+
+5. No Warranty & Limitation of Liability
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE
+USE OF OR INABILITY TO USE THE SOFTWARE.
+
+6. Permissions & Licensing Inquiries
+To request written permission for any use outside personal viewing/installation,
+contact: support@noorlearn.app (Repository: https://github.com/Muzzu077/Noor-Learn).

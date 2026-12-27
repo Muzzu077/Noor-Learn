@@ -101,6 +101,7 @@ import com.noorlearn.ui.theme.OrangeLight
 import com.noorlearn.ui.theme.PointedArchShape
 import com.noorlearn.ui.theme.PrimaryGreen
 import com.noorlearn.ui.theme.PrimaryGreenDeep
+import com.noorlearn.ui.theme.PrimaryTextAccent
 import com.noorlearn.ui.theme.SuccessGreen
 import com.noorlearn.ui.theme.arabesqueBorder
 import com.noorlearn.ui.theme.gridBackground
@@ -549,7 +550,7 @@ fun QaidaItemTile(
                     fontFamily = ArabicFontFamily,
                     fontSize = arabicSize,
                     lineHeight = arabicSize * 1.45f,
-                    color = if (isPlaying) PrimaryGreenDeep else DarkText,
+                    color = if (isPlaying) PrimaryTextAccent else DarkText,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

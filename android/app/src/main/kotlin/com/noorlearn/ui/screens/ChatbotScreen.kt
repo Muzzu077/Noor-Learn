@@ -334,7 +334,7 @@ fun ChatbotScreen(
                             Text(
                                 text = tr("Instant Offline Heart & Faith Answers"),
                                 style = MaterialTheme.typography.titleSmall.copy(
-                                    color = TwilightDeep,
+                                    color = TwilightInk,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 modifier = Modifier.padding(bottom = 8.dp)
@@ -495,7 +495,7 @@ fun ChatbotScreen(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = TwilightDeep
+                                        color = TwilightInk
                                     )
                                 }
                             }
@@ -517,7 +517,7 @@ fun ChatbotScreen(
                                     Text(
                                         text = tr("Offline answers work instantly"),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = TwilightDeep
+                                        color = TwilightInk
                                     )
                                     Text(
                                         text = tr("Sign in to ask open-ended live questions."),
